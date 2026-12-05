@@ -11,7 +11,8 @@ Simulator(python=None)
 | `python` | The interpreter that runs handlers. Default: the one running the simulator (`sys.executable`) |
 | `start()` / `stop()` | Begin and end serving Lambda calls; also `with Simulator():`. `stop()` removes the unpacked code |
 | `calls` | The calls served so far: `[(operation name, parameters), ...]` |
-| `engine` | The state (`engine.functions`, `engine.invocations`), for assertions in tests |
+| `engine` | The state (`engine.functions`, `engine.invocations`, `engine.delivered`, `engine.layers`), for assertions in tests |
+| `add_destination(arn, callback=None)` | Make an ARN (an SQS queue, an SNS topic, an event bus) valid as a destination of asynchronous invocations; `callback(record)` receives each invocation record |
 
 Only the `lambda` service is served. Other services' clients are not touched.
 
@@ -22,7 +23,11 @@ Only the `lambda` service is served. Other services' clients are not touched.
 | Functions | `CreateFunction`, `GetFunction`, `GetFunctionConfiguration`, `UpdateFunctionCode`, `UpdateFunctionConfiguration`, `DeleteFunction`, `ListFunctions` |
 | Versions | `PublishVersion`, `ListVersionsByFunction` |
 | Aliases | `CreateAlias`, `GetAlias`, `UpdateAlias`, `DeleteAlias`, `ListAliases` |
-| Invoke | `Invoke` (every invocation type, a qualifier, the log tail) |
+| Invoke | `Invoke` (every invocation type, a qualifier, the log tail, the client context) |
+| Asynchronous invocation | `PutFunctionEventInvokeConfig`, `UpdateFunctionEventInvokeConfig`, `GetFunctionEventInvokeConfig`, `DeleteFunctionEventInvokeConfig`, `ListFunctionEventInvokeConfigs` |
+| Function URLs | `CreateFunctionUrlConfig`, `GetFunctionUrlConfig`, `UpdateFunctionUrlConfig`, `DeleteFunctionUrlConfig`, `ListFunctionUrlConfigs` (the configuration; no HTTP endpoint is served) |
+| Permissions | `AddPermission`, `RemovePermission`, `GetPolicy` (the policy document is built and returned; nothing is enforced) |
+| Layers | `PublishLayerVersion`, `GetLayerVersion`, `ListLayerVersions`, `DeleteLayerVersion`; the Layers of a function put each layer's python directory on the import path |
 | Concurrency | `PutFunctionConcurrency`, `GetFunctionConcurrency`, `DeleteFunctionConcurrency` |
 | Tags | `TagResource`, `UntagResource`, `ListTags` |
 
@@ -40,7 +45,10 @@ Any other operation raises `NotSimulated`.
 | Invoke results | JSON of the returned value; bytes returned as they are; `FunctionError: Unhandled` with `errorMessage`, `errorType`, `requestId`, `stackTrace` in the runtime's format with `/var/task/` paths |
 | Start-up errors | `Runtime.HandlerNotFound`, `Runtime.ImportModuleError`, `Runtime.MalformedHandlerName`, `Runtime.UserCodeSyntaxError`, `Runtime.MarshalError` |
 | Timeouts | `Sandbox.Timedout` with Lambda's message after the function's `Timeout` |
-| Reserved concurrency 0 | `TooManyRequestsException` on Invoke |
+| Reserved concurrency 0 | `TooManyRequestsException` on a synchronous Invoke; an `Event` invocation is accepted (202) and not run |
+| Order of checks on Invoke | as on real Lambda: payload size (6 MB, 1 MB for `Event`), then the payload's JSON with the service's own messages, then the client context, then the function |
+| Asynchronous invocations | an error is retried twice, or `MaximumRetryAttempts` times; then the invocation record goes to the `OnFailure` destination, a success to `OnSuccess`. Attempts follow at once (real Lambda waits one and two minutes) |
+| What a handler sees | the context attributes and the environment variable names of the python3.12 runtime, `TZ` and `LANG` as there; the paths are local ones |
 
 ## Errors
 

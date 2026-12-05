@@ -80,3 +80,35 @@ def test_outside_the_scope_says_so(lam):
                             Code={"ZipFile": package(index="x")})
     with pytest.raises(NotSimulated, match="CreateEventSourceMapping"):
         lam.create_event_source_mapping(FunctionName="fn", EventSourceArn="arn:aws:sqs:us-east-1:123456789012:q")
+
+
+def test_asynchronous_invocation_retries_and_destination():
+    """An Event invocation that fails is retried, then its record goes to the OnFailure destination."""
+    import io
+    import json
+    import zipfile
+
+    import boto3
+
+    from lambda_simulator import Simulator
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as z:
+        z.writestr("handler.py", "def handler(event, context):\n    raise ValueError('no: ' + str(event['n']))\n")
+    got = []
+    queue = "arn:aws:sqs:us-east-1:123456789012:failures"
+    with Simulator() as sim:
+        sim.add_destination(queue, got.append)
+        lam = boto3.client("lambda", region_name="us-east-1", aws_access_key_id="x", aws_secret_access_key="x")
+        lam.create_function(FunctionName="worker", Runtime="python3.12", Role="arn:aws:iam::123456789012:role/r",
+                            Handler="handler.handler", Code={"ZipFile": buf.getvalue()})
+        lam.put_function_event_invoke_config(FunctionName="worker", MaximumRetryAttempts=1,
+                                             DestinationConfig={"OnFailure": {"Destination": queue}})
+        assert lam.invoke(FunctionName="worker", InvocationType="Event", Payload=json.dumps({"n": 7}))["StatusCode"] == 202
+        attempts = [i for i in sim.engine.invocations if i["InvocationType"] == "Event"]
+        assert [i["Attempt"] for i in attempts] == [1, 2]
+        assert len(got) == 1
+        record = got[0]
+        assert record["requestContext"]["condition"] == "RetriesExhausted"
+        assert record["requestContext"]["approximateInvokeCount"] == 2
+        assert record["requestPayload"] == {"n": 7}
+        assert record["responsePayload"]["errorMessage"] == "no: 7"

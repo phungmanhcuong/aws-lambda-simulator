@@ -60,6 +60,11 @@ class Simulator:
         self._clients = []
         self.engine.close()
 
+    def add_destination(self, arn: str, callback=None):
+        """Make `arn` valid as a destination of asynchronous invocations (real Lambda accepts only destinations that
+        exist). `callback(record)` is called with each invocation record sent there."""
+        self.engine.destinations[arn] = callback
+
     __enter__ = start
 
     def __exit__(self, *exc):
