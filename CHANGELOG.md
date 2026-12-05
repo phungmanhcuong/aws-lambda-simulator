@@ -3,6 +3,12 @@
 All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+- A function as a destination of asynchronous invocations is refused by default, with Lambda's message for an
+  execution role that may not invoke it, as in every recording; `Simulator(role_can_invoke=True)` accepts it.
+
 ## [0.2.1] - 2026-12-05
 
 ### Fixed

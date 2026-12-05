@@ -22,7 +22,7 @@ file systems.
 | A boto3 call inside the handler | goes to AWS (or fails without credentials): the simulators of this family patch only the process they run in |
 | `InvocationType="Event"` | runs at once; retries and destinations follow the event invoke configuration, and a destination is delivered to the hook (`sim.add_destination`) or to another simulated function |
 | State and timing | A function or version is `Active` at the next call. On real Lambda some changes take seconds: an alias that was just moved, or reserved concurrency that was just set to 0, can still act on the old value, and a version's `RevisionId` changes once when its internal work ends |
-| IAM | The role is not checked, except that a role of another account is refused. Real Lambda refuses a function destination when the role may not invoke it; here it is accepted |
+| IAM | The role is not checked, except that a role of another account is refused, and a function destination is refused as Lambda refuses it for a role with only the basic execution policy (every recording); `Simulator(role_can_invoke=True)` accepts it, for a role that may invoke the destination |
 | Log tail | The handler's output between `START` and `REPORT` lines with invented durations |
 | Invalid JSON payload | The error code is real Lambda's; the parser detail in the message is Python's |
 | Alias routing | `RoutingConfig` is stored and returned; invocations always go to `FunctionVersion` |

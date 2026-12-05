@@ -24,8 +24,9 @@ class Simulator:
             boto3.client("lambda").invoke(FunctionName="resize")
     """
 
-    def __init__(self, python=None):
+    def __init__(self, python=None, role_can_invoke: bool = False):
         self.engine = Engine(python=python)
+        self.engine.role_can_invoke = role_can_invoke      # may the execution role invoke a destination function
         self.calls: list = []
         self._clients: list = []
         self._original = None

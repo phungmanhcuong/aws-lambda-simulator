@@ -13,6 +13,7 @@ Simulator(python=None)
 | `calls` | The calls served so far: `[(operation name, parameters), ...]` |
 | `engine` | The state (`engine.functions`, `engine.invocations`, `engine.delivered`, `engine.layers`), for assertions in tests |
 | `add_destination(arn, callback=None)` | Make an ARN (an SQS queue, an SNS topic, an event bus) valid as a destination of asynchronous invocations; `callback(record)` receives each invocation record |
+| `Simulator(role_can_invoke=True)` | The execution role may invoke other functions: a function is accepted as an `OnSuccess` or `OnFailure` destination. By default it is refused with Lambda's message for a role without that permission |
 
 Only the `lambda` service is served. Other services' clients are not touched.
 

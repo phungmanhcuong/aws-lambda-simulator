@@ -75,6 +75,10 @@ class Extras:
                                  "((eusc-)?[a-z]{2}((-gov)|(-iso([a-z]?)))?-[a-z]+-\\d{1})?:(\\d{12})?:(.*)")
             if arn.split(":")[2] == "lambda" and arn.split(":")[6:7] == [fn.name]:
                 raise invalid("You can't specify the function as a destination for itself.")
+            if arn.split(":")[2] == "lambda" and arn not in self.destinations and not getattr(self, "role_can_invoke", False):
+                # Lambda checks that the execution role may invoke the destination; a role with only the basic execution
+                # policy may not (every recording). Simulator(role_can_invoke=True) for a role that may.
+                raise invalid(f"The function execution role does not have permissions to call InvokeFunction on {arn}")
             if arn not in self.destinations and not (arn.split(":")[2] == "lambda" and arn.split(":")[6:7] and
                                                      arn.split(":")[6] in self.functions):
                 raise invalid(f"The destination ARN {arn} is invalid.")
