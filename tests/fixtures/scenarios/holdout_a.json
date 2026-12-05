@@ -1,0 +1,3804 @@
+[
+ {
+  "name": "simplejson_decimal_namedtuple_and_unicode_return",
+  "service": "lambda",
+  "resources": {
+   "f1": "function"
+  },
+  "expect": "Python 3.12 awslambdaric uses simplejson (serializing Decimal as JSON number, namedtuple as object, and raw UTF-8 unicode) whereas stdlib json emulators fail on Decimal or serialize namedtuple as a list; returning a set raises Runtime.MarshalError on $LATEST while v1 still succeeds.",
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "handler.handler",
+     "Publish": true,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "handler.py": "from collections import namedtuple\nfrom decimal import Decimal\n\nPoint = namedtuple('Point', ['x', 'y'])\n\ndef handler(event, context):\n    return {'dec': Decimal('12.30'), 'pt': Point(3, 4), 'uni': 'caf\\u00e9', 'int_key': {1: 'one'}}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Qualifier": "1",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionCode",
+    "params": {
+     "FunctionName": "${f1}",
+     "ZipFile": {
+      "$zip": {
+       "handler.py": "def handler(event, context):\n    if event.get('mode') == 'nan':\n        return {'v': float('nan')}\n    return {'bad': {1, 2}}\n"
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"mode\": \"nan\"}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"mode\": \"set\"}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}:1",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "marshal_error_types_vs_valid_scalars",
+  "service": "lambda",
+  "resources": {
+   "f1": "function"
+  },
+  "expect": "Handlers may return bare JSON scalars (None->null, 0, False, empty string, list) while non-serializable types (bytes, date, generator) return StatusCode 200 with FunctionError Unhandled and errorType Runtime.MarshalError.",
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "handler.handler",
+     "Publish": true,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "handler.py": "import datetime\n\ndef handler(event, context):\n    m = event['mode']\n    if m == 'none':\n        return None\n    if m == 'zero':\n        return 0\n    if m == 'false':\n        return False\n    if m == 'empty':\n        return ''\n    if m == 'list':\n        return [1, None, True]\n    if m == 'bytes':\n        return b'abc'\n    if m == 'date':\n        return datetime.date(2025, 1, 2)\n    if m == 'gen':\n        return (x for x in range(3))\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "CreateAlias",
+    "params": {
+     "FunctionName": "${f1}",
+     "Name": "prod",
+     "FunctionVersion": "1"
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}:prod",
+     "Payload": {
+      "$bytes": "{\"mode\": \"none\"}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}:prod",
+     "Payload": {
+      "$bytes": "{\"mode\": \"zero\"}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}:prod",
+     "Payload": {
+      "$bytes": "{\"mode\": \"false\"}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}:prod",
+     "Payload": {
+      "$bytes": "{\"mode\": \"empty\"}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}:prod",
+     "Payload": {
+      "$bytes": "{\"mode\": \"list\"}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}:prod",
+     "Payload": {
+      "$bytes": "{\"mode\": \"bytes\"}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}:prod",
+     "Payload": {
+      "$bytes": "{\"mode\": \"date\"}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}:prod",
+     "Payload": {
+      "$bytes": "{\"mode\": \"gen\"}"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "non_object_and_empty_invoke_payloads",
+  "service": "lambda",
+  "resources": {
+   "f1": "function"
+  },
+  "expect": "Omitted or empty Payload becomes {} in Python, JSON primitives (null, array, int, string) pass through with their native Python types, and malformed JSON fails with InvalidRequestContentException before reaching the handler.",
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "handler.handler",
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "handler.py": "def handler(event, context):\n    return {'type': type(event).__name__, 'val': event}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "CreateAlias",
+    "params": {
+     "FunctionName": "${f1}",
+     "Name": "live",
+     "FunctionVersion": "$LATEST"
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}:live"
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}:live",
+     "Payload": {
+      "$bytes": ""
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}:live",
+     "Payload": {
+      "$bytes": "null"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}:live",
+     "Payload": {
+      "$bytes": "[1, \"two\", false]"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}:live",
+     "Payload": {
+      "$bytes": "42"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}:live",
+     "Payload": {
+      "$bytes": "\"hello\""
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}:live",
+     "Payload": {
+      "$bytes": "{bad"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}:live",
+     "InvocationType": "DryRun",
+     "Payload": {
+      "$bytes": "{bad"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "handler_slash_path_and_relative_package_imports",
+  "service": "lambda",
+  "resources": {
+   "f1": "function"
+  },
+  "expect": "Python Lambda replaces '/' with '.' in Handler module paths, enabling relative package imports and preserving dotted __name__, and changing Handler on $LATEST does not alter published version 1.",
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "pkg/sub/mod.entry",
+     "Publish": true,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "pkg/__init__.py": "PKG = 'root'\n",
+        "pkg/sub/__init__.py": "",
+        "pkg/sub/helper.py": "from .. import PKG\nVAL = PKG + ':sub'\n",
+        "pkg/sub/mod.py": "from .helper import VAL\n\ndef entry(event, context):\n    return {'fn': 'entry', 'mod': __name__, 'val': VAL}\n\ndef alt(event, context):\n    return {'fn': 'alt', 'mod': __name__, 'val': VAL}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "Handler": "pkg/sub/mod.alt"
+    }
+   },
+   {
+    "op": "GetFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "Qualifier": "1"
+    }
+   },
+   {
+    "op": "GetFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Qualifier": "1",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "handler_resolution_errors_matrix",
+  "service": "lambda",
+  "resources": {
+   "f1": "function"
+  },
+  "expect": "awslambdaric emits distinct errorType values (Runtime.MalformedHandlerName, Runtime.ImportModuleError, Runtime.HandlerNotFound, TypeError for non-callable, Runtime.UserCodeSyntaxError) all with StatusCode 200 and FunctionError Unhandled.",
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "nodot",
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "mod.py": "not_callable = 123\ndef ok(event, context):\n    return {'ok': True}\n",
+        "broken.py": "def bad(:\n    pass\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "Handler": "ghost.handler"
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "Handler": "mod.missing"
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "Handler": "mod.not_callable"
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "Handler": "broken.bad"
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "Handler": "mod.ok"
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "callable_object_staticmethod_partial_and_async_handlers",
+  "service": "lambda",
+  "resources": {
+   "f1": "function"
+  },
+  "expect": "Callable instances and functools.partial work as handlers, wrong-arity handlers raise TypeError, and async def handlers are NOT awaited (returning an unserializable coroutine that triggers Runtime.MarshalError).",
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "handler.runner",
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "handler.py": "import functools\n\nclass Runner:\n    def __call__(self, event, context):\n        return {'kind': 'callable_obj', 'x': event.get('x')}\n\nrunner = Runner()\n\ndef _base(tag, event, context):\n    return {'kind': tag, 'x': event.get('x')}\n\npartial_fn = functools.partial(_base, 'partial')\n\ndef one_arg(event):\n    return event\n\ndef three_args(event, context, extra):\n    return extra\n\nasync def async_fn(event, context):\n    return {'kind': 'async'}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"x\": 7}"
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "Handler": "handler.partial_fn"
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"x\": 8}"
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "Handler": "handler.one_arg"
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "Handler": "handler.three_args"
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "Handler": "handler.async_fn"
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "system_exit_and_custom_exception_formatting",
+  "service": "lambda",
+  "resources": {
+   "f1": "function"
+  },
+  "expect": "Custom Exception subclasses report unqualified class name in errorType with FunctionError Unhandled, sys.exit(0) terminates the runtime with Runtime.ExitError instead of succeeding, and a subsequent normal invoke still succeeds cleanly.",
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "handler.handler",
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "handler.py": "import sys\n\nclass CustomDomainError(ValueError):\n    pass\n\ndef handler(event, context):\n    m = event['mode']\n    if m == 'custom':\n        raise CustomDomainError('bad domain')\n    if m == 'exit0':\n        sys.exit(0)\n    if m == 'exit2':\n        sys.exit(2)\n    return {'recovered': True}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"mode\": \"custom\"}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"mode\": \"exit0\"}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"mode\": \"exit2\"}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"mode\": \"ok\"}"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "import_time_exception_vs_import_error_and_version_snapshot",
+  "service": "lambda",
+  "resources": {
+   "f1": "function"
+  },
+  "expect": "A non-ImportError exception raised at module top-level during import reports its real errorType (ValueError, not Runtime.ImportModuleError), and fixing $LATEST leaves published version 1 failing while $LATEST succeeds.",
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "handler.handler",
+     "Publish": true,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "handler.py": "raise ValueError('init failed')\n\ndef handler(event, context):\n    return {'never': True}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}:1",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionCode",
+    "params": {
+     "FunctionName": "${f1}",
+     "Publish": true,
+     "ZipFile": {
+      "$zip": {
+       "handler.py": "import nonexistent_module_xyz\n\ndef handler(event, context):\n    return {'never': True}\n"
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}:2",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionCode",
+    "params": {
+     "FunctionName": "${f1}",
+     "ZipFile": {
+      "$zip": {
+       "handler.py": "def handler(event, context):\n    return {'fixed': True}\n"
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}:1",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "timeout_snapshot_per_version_vs_latest",
+  "service": "lambda",
+  "resources": {
+   "f1": "function"
+  },
+  "expect": "Timeout is snapshotted per published version: v1 (1s timeout) times out with FunctionError Unhandled on a 1.5s sleep while $LATEST (updated to 3s timeout) succeeds on the same payload.",
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "handler.handler",
+     "Timeout": 1,
+     "Publish": true,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "handler.py": "import time\n\ndef handler(event, context):\n    time.sleep(event['sec'])\n    return {'slept': event['sec'], 'ver': context.function_version}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "Timeout": 3
+    }
+   },
+   {
+    "op": "CreateAlias",
+    "params": {
+     "FunctionName": "${f1}",
+     "Name": "slow1",
+     "FunctionVersion": "1"
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}:slow1",
+     "Payload": {
+      "$bytes": "{\"sec\": 1.5}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"sec\": 1.5}"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "context_types_and_invoked_arn_across_qualifiers",
+  "service": "lambda",
+  "resources": {
+   "f1": "function"
+  },
+  "expect": "context.memory_limit_in_mb is a str (not int) snapshotted per version, context.function_version is the resolved version (never the alias name), and context.invoked_function_arn suffix differs between unqualified, explicit $LATEST, version 1, and alias.",
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "handler.handler",
+     "MemorySize": 128,
+     "Timeout": 3,
+     "Publish": true,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "handler.py": "import os\n\ndef handler(event, context):\n    arn = context.invoked_function_arn\n    name = context.function_name\n    rem = context.get_remaining_time_in_millis()\n    return {\n        'mem_type': type(context.memory_limit_in_mb).__name__,\n        'mem_val': context.memory_limit_in_mb,\n        'ver': context.function_version,\n        'env_ver': os.environ.get('AWS_LAMBDA_FUNCTION_VERSION'),\n        'name_matches_env': name == os.environ.get('AWS_LAMBDA_FUNCTION_NAME'),\n        'arn_unqual': arn.endswith(':' + name),\n        'arn_latest': arn.endswith(':' + name + ':$LATEST'),\n        'arn_v1': arn.endswith(':' + name + ':1'),\n        'arn_alias': arn.endswith(':' + name + ':v1alias'),\n        'rem_ok': isinstance(rem, int) and 0 < rem <= 3000,\n        'has_req_id': isinstance(context.aws_request_id, str) and len(context.aws_request_id) > 0,\n        'cog_id_none': context.identity is None or context.identity.cognito_identity_id is None,\n        'cc_is_none': context.client_context is None\n    }\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "CreateAlias",
+    "params": {
+     "FunctionName": "${f1}",
+     "Name": "v1alias",
+     "FunctionVersion": "1"
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "MemorySize": 256
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Qualifier": "$LATEST",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Qualifier": "1",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Qualifier": "v1alias",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "client_context_parsing_invalid_and_async_invocation",
+  "service": "lambda",
+  "resources": {
+   "f1": "function"
+  },
+  "expect": "Valid base64 JSON ClientContext populates context.client_context.custom, .env, and .client.app_title (with omitted fields None); invalid base64 or valid-base64 non-JSON raises InvalidParameterValueException; Event invocation accepts or drops ClientContext with 202.",
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "handler.handler",
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "handler.py": "def handler(event, context):\n    cc = context.client_context\n    if cc is None:\n        return {'cc': None}\n    return {\n        'custom': cc.custom,\n        'env': cc.env,\n        'title': cc.client.app_title,\n        'inst': cc.client.installation_id\n    }\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "ClientContext": "eyJjdXN0b20iOnsiayI6InYifSwiZW52Ijp7ImEiOiJiIn0sImNsaWVudCI6eyJhcHBfdGl0bGUiOiJUIn19",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "ClientContext": "!!!not-base64!!!",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "ClientContext": "bm90LWpzb24h",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "InvocationType": "DryRun",
+     "ClientContext": "bm90LWpzb24h",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "InvocationType": "Event",
+     "ClientContext": "eyJjdXN0b20iOnsiayI6InYifSwiZW52Ijp7ImEiOiJiIn0sImNsaWVudCI6eyJhcHBfdGl0bGUiOiJUIn19",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "runtime_env_vars_tz_override_and_readonly_task_root",
+  "service": "lambda",
+  "resources": {
+   "f1": "function"
+  },
+  "expect": "Python 3.12 sets AWS_EXECUTION_ENV, LAMBDA_TASK_ROOT=/var/task, _HANDLER, cwd=/var/task (read-only) with writable /tmp; TZ is user-overridable (not reserved), whereas setting reserved AWS_REGION fails with InvalidParameterValueException.",
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "handler.handler",
+     "Environment": {
+      "Variables": {
+       "TZ": "Asia/Tokyo",
+       "APP_STAGE": "alpha"
+      }
+     },
+     "Publish": true,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "handler.py": "import os, time\n\ndef handler(event, context):\n    ro_blocked = False\n    try:\n        with open('/var/task/_probe.tmp', 'w') as f:\n            f.write('x')\n    except OSError:\n        ro_blocked = True\n    with open('/tmp/_probe_once', 'w') as f:\n        f.write('ok')\n    with open('/tmp/_probe_once', 'r') as f:\n        tmp_val = f.read()\n    os.remove('/tmp/_probe_once')\n    return {\n        'exec_env': os.environ.get('AWS_EXECUTION_ENV'),\n        'task_root': os.environ.get('LAMBDA_TASK_ROOT'),\n        'handler_env': os.environ.get('_HANDLER'),\n        'cwd': os.getcwd(),\n        'tz': os.environ.get('TZ'),\n        'tzname0': time.tzname[0],\n        'app': os.environ.get('APP_STAGE'),\n        'mem_env': os.environ.get('AWS_LAMBDA_FUNCTION_MEMORY_SIZE'),\n        'ro_blocked': ro_blocked,\n        'tmp_val': tmp_val\n    }\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "Environment": {
+      "Variables": {
+       "AWS_REGION": "us-west-2"
+      }
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "Environment": {
+      "Variables": {
+       "_HANDLER": "other.fn"
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}:1",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "environment_variables_replace_preserve_and_clear",
+  "service": "lambda",
+  "resources": {
+   "f1": "function"
+  },
+  "expect": "UpdateFunctionConfiguration with Environment replaces (never merges) existing keys, omitting Environment preserves keys, passing Variables={} clears all user keys (and GetFunctionConfiguration omits Environment), while published v1 keeps its snapshot.",
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "handler.handler",
+     "Environment": {
+      "Variables": {
+       "A": "1",
+       "SHARED": "v1"
+      }
+     },
+     "Publish": true,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "handler.py": "import os\n\ndef handler(event, context):\n    return {k: os.environ.get(k) for k in ('A', 'B', 'SHARED')}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "Environment": {
+      "Variables": {
+       "B": "2"
+      }
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "Description": "preserve-env"
+    }
+   },
+   {
+    "op": "GetFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}:1",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "Environment": {
+      "Variables": {}
+     }
+    }
+   },
+   {
+    "op": "GetFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}:1",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "zip_replacement_removes_old_data_files_while_version_keeps_them",
+  "service": "lambda",
+  "resources": {
+   "f1": "function"
+  },
+  "expect": "UpdateFunctionCode completely replaces the zip so previously uploaded data files disappear from /var/task on $LATEST (catching emulators that unzip over an existing dir), while published v1 still reads the original data file.",
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "handler.handler",
+     "Publish": true,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "handler.py": "import os\n\ndef handler(event, context):\n    files = sorted(os.listdir('data')) if os.path.isdir('data') else []\n    contents = {f: open('data/' + f).read() for f in files}\n    return {'ver': context.function_version, 'contents': contents}\n",
+        "data/old.txt": "from-v1"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionCode",
+    "params": {
+     "FunctionName": "${f1}",
+     "ZipFile": {
+      "$zip": {
+       "handler.py": "import os\n\ndef handler(event, context):\n    files = sorted(os.listdir('data')) if os.path.isdir('data') else []\n    contents = {f: open('data/' + f).read() for f in files}\n    return {'ver': context.function_version, 'contents': contents}\n",
+       "data/new.txt": "from-latest"
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}:1",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "pythonpath_vendor_import_isolated_by_version",
+  "service": "lambda",
+  "resources": {
+   "f1": "function"
+  },
+  "expect": "Setting PYTHONPATH=/var/task/vendor in Environment lets Python 3.12 import modules from a zip subdirectory; clearing Environment on $LATEST causes ModuleNotFoundError on $LATEST while published v1 still imports it.",
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "handler.handler",
+     "Environment": {
+      "Variables": {
+       "PYTHONPATH": "/var/task/vendor"
+      }
+     },
+     "Publish": true,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "vendor/mylib.py": "TAG = 'vendored-ok'\n",
+        "handler.py": "def handler(event, context):\n    import mylib\n    return {'tag': mylib.TAG, 'ver': context.function_version}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "Environment": {
+      "Variables": {}
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}:1",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "publish_version_idempotent_dedup_ignores_new_description",
+  "service": "lambda",
+  "resources": {
+   "f1": "function"
+  },
+  "expect": "Calling PublishVersion twice without modifying code or configuration returns existing version 1 (ignoring the second call's Description instead of publishing version 2); a Timeout-only config update then produces version 2.",
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "handler.handler",
+     "Timeout": 3,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "handler.py": "def handler(event, context):\n    return {'v': context.function_version}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "PublishVersion",
+    "params": {
+     "FunctionName": "${f1}",
+     "Description": "first-desc"
+    }
+   },
+   {
+    "op": "PublishVersion",
+    "params": {
+     "FunctionName": "${f1}",
+     "Description": "should-be-ignored"
+    }
+   },
+   {
+    "op": "ListVersionsByFunction",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "Timeout": 2
+    }
+   },
+   {
+    "op": "PublishVersion",
+    "params": {
+     "FunctionName": "${f1}",
+     "Description": "second-desc"
+    }
+   },
+   {
+    "op": "ListVersionsByFunction",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}:2",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "create_function_publish_true_version_and_dedup",
+  "service": "lambda",
+  "resources": {
+   "f1": "function"
+  },
+  "expect": "CreateFunction with Publish=true returns Version='1' (not '$LATEST'), GetFunction unqualified returns Version='$LATEST', and an immediate PublishVersion deduplicates back to version 1.",
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "handler.handler",
+     "Description": "initial",
+     "Publish": true,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "handler.py": "def handler(event, context):\n    return {'v': context.function_version}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "GetFunction",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "GetFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Qualifier": "1"
+    }
+   },
+   {
+    "op": "PublishVersion",
+    "params": {
+     "FunctionName": "${f1}",
+     "Description": "dup"
+    }
+   },
+   {
+    "op": "ListVersionsByFunction",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}:1",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "update_function_code_dry_run_and_publish_flag",
+  "service": "lambda",
+  "resources": {
+   "f1": "function"
+  },
+  "expect": "UpdateFunctionCode with DryRun=true (even with Publish=true) validates RevisionId without updating code, bumping RevisionId, or publishing a version; a subsequent real UpdateFunctionCode using the original RevisionId succeeds and publishes v1.",
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "handler.handler",
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "handler.py": "def handler(event, context):\n    return {'code': 'v0'}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionCode",
+    "params": {
+     "FunctionName": "${f1}",
+     "DryRun": true,
+     "Publish": true,
+     "ZipFile": {
+      "$zip": {
+       "handler.py": "def handler(event, context):\n    return {'code': 'v1'}\n"
+      }
+     }
+    }
+   },
+   {
+    "op": "ListVersionsByFunction",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionCode",
+    "params": {
+     "FunctionName": "${f1}",
+     "DryRun": true,
+     "RevisionId": "00000000-0000-0000-0000-000000000000",
+     "ZipFile": {
+      "$zip": {
+       "handler.py": "def handler(event, context):\n    return {'code': 'v1'}\n"
+      }
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionCode",
+    "params": {
+     "FunctionName": "${f1}",
+     "Publish": true,
+     "RevisionId": "${0.RevisionId}",
+     "ZipFile": {
+      "$zip": {
+       "handler.py": "def handler(event, context):\n    return {'code': 'v1'}\n"
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}:1",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "delete_version_monotonic_numbering_and_republish",
+  "service": "lambda",
+  "resources": {
+   "f1": "function"
+  },
+  "expect": "Deleting version 1 never allows version number 1 to be reused: calling PublishVersion immediately (no changes) and after a config change yields monotonically increasing version numbers, and invoking deleted version 1 returns ResourceNotFoundException.",
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "handler.handler",
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "handler.py": "def handler(event, context):\n    return {'v': context.function_version}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "PublishVersion",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "DeleteFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Qualifier": "1"
+    }
+   },
+   {
+    "op": "PublishVersion",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "ListVersionsByFunction",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "Description": "after-delete"
+    }
+   },
+   {
+    "op": "PublishVersion",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "ListVersionsByFunction",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Qualifier": "1",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Qualifier": "${6.Version}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "delete_and_recreate_function_version_sequence",
+  "service": "lambda",
+  "resources": {
+   "f1": "function"
+  },
+  "expect": "Tests whether deleting an entire function and recreating it with the exact same name resets published version numbering to 1 or preserves monotonic numbering as stated in AWS docs.",
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "handler.handler",
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "handler.py": "def handler(event, context):\n    return {'gen': 1, 'v': context.function_version}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "PublishVersion",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "DeleteFunction",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "handler.handler",
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "handler.py": "def handler(event, context):\n    return {'gen': 2, 'v': context.function_version}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "PublishVersion",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "ListVersionsByFunction",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Qualifier": "${4.Version}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "revision_id_optimistic_locking_and_non_bumping_ops",
+  "service": "lambda",
+  "resources": {
+   "f1": "function"
+  },
+  "expect": "Tests whether TagResource/PutFunctionConcurrency leave RevisionId unchanged, and verifies stale RevisionId fails with PreconditionFailedException on UpdateFunctionConfiguration, UpdateFunctionCode, and PublishVersion.",
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "handler.handler",
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "handler.py": "def handler(event, context):\n    return {'ok': True}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "TagResource",
+    "params": {
+     "Resource": "${0.FunctionArn}",
+     "Tags": {
+      "team": "core"
+     }
+    }
+   },
+   {
+    "op": "PutFunctionConcurrency",
+    "params": {
+     "FunctionName": "${f1}",
+     "ReservedConcurrentExecutions": 2
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "Description": "after-tag-and-conc",
+     "RevisionId": "${0.RevisionId}"
+    }
+   },
+   {
+    "op": "GetFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "Description": "bumped",
+     "RevisionId": "${4.RevisionId}"
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "Description": "stale",
+     "RevisionId": "${4.RevisionId}"
+    }
+   },
+   {
+    "op": "UpdateFunctionCode",
+    "params": {
+     "FunctionName": "${f1}",
+     "RevisionId": "${4.RevisionId}",
+     "ZipFile": {
+      "$zip": {
+       "handler.py": "def handler(event, context):\n    return {'ok': False}\n"
+      }
+     }
+    }
+   },
+   {
+    "op": "PublishVersion",
+    "params": {
+     "FunctionName": "${f1}",
+     "RevisionId": "${4.RevisionId}"
+    }
+   },
+   {
+    "op": "PublishVersion",
+    "params": {
+     "FunctionName": "${f1}",
+     "RevisionId": "${5.RevisionId}"
+    }
+   }
+  ]
+ },
+ {
+  "name": "publish_version_codesha256_and_revision_id_checks",
+  "service": "lambda",
+  "resources": {
+   "f1": "function"
+  },
+  "expect": "PublishVersion validates both CodeSha256 (InvalidParameterValueException on mismatch) and RevisionId (PreconditionFailedException on mismatch); updating code invalidates the old CodeSha256 even with the new RevisionId.",
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "handler.handler",
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "handler.py": "def handler(event, context):\n    return {'c': 1}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "PublishVersion",
+    "params": {
+     "FunctionName": "${f1}",
+     "CodeSha256": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+    }
+   },
+   {
+    "op": "PublishVersion",
+    "params": {
+     "FunctionName": "${f1}",
+     "CodeSha256": "${0.CodeSha256}",
+     "RevisionId": "${0.RevisionId}"
+    }
+   },
+   {
+    "op": "UpdateFunctionCode",
+    "params": {
+     "FunctionName": "${f1}",
+     "ZipFile": {
+      "$zip": {
+       "handler.py": "def handler(event, context):\n    return {'c': 2}\n"
+      }
+     }
+    }
+   },
+   {
+    "op": "PublishVersion",
+    "params": {
+     "FunctionName": "${f1}",
+     "CodeSha256": "${0.CodeSha256}",
+     "RevisionId": "${3.RevisionId}"
+    }
+   },
+   {
+    "op": "PublishVersion",
+    "params": {
+     "FunctionName": "${f1}",
+     "CodeSha256": "${3.CodeSha256}",
+     "RevisionId": "${0.RevisionId}"
+    }
+   },
+   {
+    "op": "PublishVersion",
+    "params": {
+     "FunctionName": "${f1}",
+     "CodeSha256": "${3.CodeSha256}",
+     "RevisionId": "${3.RevisionId}"
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}:2",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "update_code_and_config_reject_qualified_targets",
+  "service": "lambda",
+  "resources": {
+   "f1": "function"
+  },
+  "expect": "UpdateFunctionCode and UpdateFunctionConfiguration reject published version and alias qualifiers with InvalidParameterValueException, and also test whether explicit :$LATEST is accepted or rejected on updates.",
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "handler.handler",
+     "Publish": true,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "handler.py": "def handler(event, context):\n    return {'ok': 1}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "CreateAlias",
+    "params": {
+     "FunctionName": "${f1}",
+     "Name": "live",
+     "FunctionVersion": "1"
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}:1",
+     "Description": "fail-version"
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}:live",
+     "Description": "fail-alias"
+    }
+   },
+   {
+    "op": "UpdateFunctionCode",
+    "params": {
+     "FunctionName": "${f1}:1",
+     "ZipFile": {
+      "$zip": {
+       "handler.py": "def handler(event, context):\n    return {'ok': 2}\n"
+      }
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionCode",
+    "params": {
+     "FunctionName": "${f1}:live",
+     "ZipFile": {
+      "$zip": {
+       "handler.py": "def handler(event, context):\n    return {'ok': 2}\n"
+      }
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}:$LATEST",
+     "Description": "explicit-latest"
+    }
+   },
+   {
+    "op": "UpdateFunctionCode",
+    "params": {
+     "FunctionName": "${f1}:$LATEST",
+     "ZipFile": {
+      "$zip": {
+       "handler.py": "def handler(event, context):\n    return {'ok': 3}\n"
+      }
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "list_versions_pagination_and_numeric_ordering",
+  "service": "lambda",
+  "resources": {
+   "f1": "function"
+  },
+  "expect": "ListVersionsByFunction lists $LATEST first followed by versions in ascending numeric order (2 before 10, not lexicographic '1','10','2') and paginates accurately via MaxItems and NextMarker.",
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "handler.handler",
+     "Publish": true,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "handler.py": "def handler(e, c):\n    return 1\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionCode",
+    "params": {
+     "FunctionName": "${f1}",
+     "Publish": true,
+     "ZipFile": {
+      "$zip": {
+       "handler.py": "def handler(e, c):\n    return 2\n"
+      }
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionCode",
+    "params": {
+     "FunctionName": "${f1}",
+     "Publish": true,
+     "ZipFile": {
+      "$zip": {
+       "handler.py": "def handler(e, c):\n    return 3\n"
+      }
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionCode",
+    "params": {
+     "FunctionName": "${f1}",
+     "Publish": true,
+     "ZipFile": {
+      "$zip": {
+       "handler.py": "def handler(e, c):\n    return 4\n"
+      }
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionCode",
+    "params": {
+     "FunctionName": "${f1}",
+     "Publish": true,
+     "ZipFile": {
+      "$zip": {
+       "handler.py": "def handler(e, c):\n    return 5\n"
+      }
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionCode",
+    "params": {
+     "FunctionName": "${f1}",
+     "Publish": true,
+     "ZipFile": {
+      "$zip": {
+       "handler.py": "def handler(e, c):\n    return 6\n"
+      }
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionCode",
+    "params": {
+     "FunctionName": "${f1}",
+     "Publish": true,
+     "ZipFile": {
+      "$zip": {
+       "handler.py": "def handler(e, c):\n    return 7\n"
+      }
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionCode",
+    "params": {
+     "FunctionName": "${f1}",
+     "Publish": true,
+     "ZipFile": {
+      "$zip": {
+       "handler.py": "def handler(e, c):\n    return 8\n"
+      }
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionCode",
+    "params": {
+     "FunctionName": "${f1}",
+     "Publish": true,
+     "ZipFile": {
+      "$zip": {
+       "handler.py": "def handler(e, c):\n    return 9\n"
+      }
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionCode",
+    "params": {
+     "FunctionName": "${f1}",
+     "Publish": true,
+     "ZipFile": {
+      "$zip": {
+       "handler.py": "def handler(e, c):\n    return 10\n"
+      }
+     }
+    }
+   },
+   {
+    "op": "ListVersionsByFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "MaxItems": 4
+    }
+   },
+   {
+    "op": "ListVersionsByFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "MaxItems": 4,
+     "Marker": "${10.NextMarker}"
+    }
+   },
+   {
+    "op": "ListVersionsByFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "MaxItems": 4,
+     "Marker": "${11.NextMarker}"
+    }
+   }
+  ]
+ },
+ {
+  "name": "alias_latest_retarget_to_version_and_stale_revision",
+  "service": "lambda",
+  "resources": {
+   "f1": "function"
+  },
+  "expect": "An alias pointing to $LATEST tracks $LATEST updates immediately with ExecutedVersion='$LATEST'; retargeting it to v1 locks it to v1 code/env while $LATEST moves on, and UpdateAlias enforces RevisionId optimistic locking.",
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "handler.handler",
+     "Environment": {
+      "Variables": {
+       "TAG": "e1"
+      }
+     },
+     "Publish": true,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "handler.py": "import os\ndef handler(e, c):\n    return {'code': 'c1', 'tag': os.environ.get('TAG'), 'ver': c.function_version}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "CreateAlias",
+    "params": {
+     "FunctionName": "${f1}",
+     "Name": "dev",
+     "FunctionVersion": "$LATEST",
+     "Description": "tracks-latest"
+    }
+   },
+   {
+    "op": "UpdateFunctionCode",
+    "params": {
+     "FunctionName": "${f1}",
+     "ZipFile": {
+      "$zip": {
+       "handler.py": "import os\ndef handler(e, c):\n    return {'code': 'c2', 'tag': os.environ.get('TAG'), 'ver': c.function_version}\n"
+      }
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "Environment": {
+      "Variables": {
+       "TAG": "e2"
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}:dev",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "UpdateAlias",
+    "params": {
+     "FunctionName": "${f1}",
+     "Name": "dev",
+     "FunctionVersion": "1",
+     "RevisionId": "${1.RevisionId}"
+    }
+   },
+   {
+    "op": "UpdateAlias",
+    "params": {
+     "FunctionName": "${f1}",
+     "Name": "dev",
+     "Description": "stale-rev",
+     "RevisionId": "${1.RevisionId}"
+    }
+   },
+   {
+    "op": "UpdateAlias",
+    "params": {
+     "FunctionName": "${f1}",
+     "Name": "dev",
+     "Description": "fresh-rev",
+     "RevisionId": "${5.RevisionId}"
+    }
+   },
+   {
+    "op": "GetAlias",
+    "params": {
+     "FunctionName": "${f1}",
+     "Name": "dev"
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}:dev",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "weighted_alias_routing_config_rules_and_clearing",
+  "service": "lambda",
+  "resources": {
+   "f1": "function"
+  },
+  "expect": "RoutingConfig rejects $LATEST as primary or additional version, rejects self-reference, >1 additional version, and weight >1.0; UpdateAlias without RoutingConfig preserves it, while AdditionalVersionWeights={} clears it cleanly.",
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "handler.handler",
+     "Publish": true,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "handler.py": "def handler(e, c):\n    return {'v': c.function_version}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionCode",
+    "params": {
+     "FunctionName": "${f1}",
+     "Publish": true,
+     "ZipFile": {
+      "$zip": {
+       "handler.py": "def handler(e, c):\n    return {'v': c.function_version, 'r': 2}\n"
+      }
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionCode",
+    "params": {
+     "FunctionName": "${f1}",
+     "Publish": true,
+     "ZipFile": {
+      "$zip": {
+       "handler.py": "def handler(e, c):\n    return {'v': c.function_version, 'r': 3}\n"
+      }
+     }
+    }
+   },
+   {
+    "op": "CreateAlias",
+    "params": {
+     "FunctionName": "${f1}",
+     "Name": "bad_latest",
+     "FunctionVersion": "$LATEST",
+     "RoutingConfig": {
+      "AdditionalVersionWeights": {
+       "1": 0.5
+      }
+     }
+    }
+   },
+   {
+    "op": "CreateAlias",
+    "params": {
+     "FunctionName": "${f1}",
+     "Name": "bad_target",
+     "FunctionVersion": "1",
+     "RoutingConfig": {
+      "AdditionalVersionWeights": {
+       "$LATEST": 0.5
+      }
+     }
+    }
+   },
+   {
+    "op": "CreateAlias",
+    "params": {
+     "FunctionName": "${f1}",
+     "Name": "bad_self",
+     "FunctionVersion": "1",
+     "RoutingConfig": {
+      "AdditionalVersionWeights": {
+       "1": 0.5
+      }
+     }
+    }
+   },
+   {
+    "op": "CreateAlias",
+    "params": {
+     "FunctionName": "${f1}",
+     "Name": "bad_two",
+     "FunctionVersion": "1",
+     "RoutingConfig": {
+      "AdditionalVersionWeights": {
+       "2": 0.3,
+       "3": 0.3
+      }
+     }
+    }
+   },
+   {
+    "op": "CreateAlias",
+    "params": {
+     "FunctionName": "${f1}",
+     "Name": "bad_weight",
+     "FunctionVersion": "1",
+     "RoutingConfig": {
+      "AdditionalVersionWeights": {
+       "2": 1.1
+      }
+     }
+    }
+   },
+   {
+    "op": "CreateAlias",
+    "params": {
+     "FunctionName": "${f1}",
+     "Name": "canary",
+     "FunctionVersion": "1",
+     "RoutingConfig": {
+      "AdditionalVersionWeights": {
+       "2": 0.25
+      }
+     }
+    }
+   },
+   {
+    "op": "UpdateAlias",
+    "params": {
+     "FunctionName": "${f1}",
+     "Name": "canary",
+     "Description": "keep-routing"
+    }
+   },
+   {
+    "op": "GetAlias",
+    "params": {
+     "FunctionName": "${f1}",
+     "Name": "canary"
+    }
+   },
+   {
+    "op": "UpdateAlias",
+    "params": {
+     "FunctionName": "${f1}",
+     "Name": "canary",
+     "RoutingConfig": {
+      "AdditionalVersionWeights": {}
+     }
+    }
+   },
+   {
+    "op": "GetAlias",
+    "params": {
+     "FunctionName": "${f1}",
+     "Name": "canary"
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}:canary",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "delete_version_blocked_by_alias_primary_and_weighted_routing",
+  "service": "lambda",
+  "resources": {
+   "f1": "function"
+  },
+  "expect": "DeleteFunction with a version Qualifier fails with ResourceConflictException if ANY alias references that version either as primary FunctionVersion OR inside AdditionalVersionWeights; clearing weights unblocks v2 while v1 stays blocked until alias deletion.",
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "handler.handler",
+     "Publish": true,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "handler.py": "def handler(e, c):\n    return 1\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionCode",
+    "params": {
+     "FunctionName": "${f1}",
+     "Publish": true,
+     "ZipFile": {
+      "$zip": {
+       "handler.py": "def handler(e, c):\n    return 2\n"
+      }
+     }
+    }
+   },
+   {
+    "op": "CreateAlias",
+    "params": {
+     "FunctionName": "${f1}",
+     "Name": "split",
+     "FunctionVersion": "1",
+     "RoutingConfig": {
+      "AdditionalVersionWeights": {
+       "2": 0.5
+      }
+     }
+    }
+   },
+   {
+    "op": "DeleteFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Qualifier": "1"
+    }
+   },
+   {
+    "op": "DeleteFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Qualifier": "2"
+    }
+   },
+   {
+    "op": "UpdateAlias",
+    "params": {
+     "FunctionName": "${f1}",
+     "Name": "split",
+     "RoutingConfig": {
+      "AdditionalVersionWeights": {}
+     }
+    }
+   },
+   {
+    "op": "DeleteFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Qualifier": "2"
+    }
+   },
+   {
+    "op": "DeleteFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Qualifier": "1"
+    }
+   },
+   {
+    "op": "DeleteAlias",
+    "params": {
+     "FunctionName": "${f1}",
+     "Name": "split"
+    }
+   },
+   {
+    "op": "DeleteFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Qualifier": "1"
+    }
+   },
+   {
+    "op": "ListVersionsByFunction",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   }
+  ]
+ },
+ {
+  "name": "delete_function_qualifier_invalid_targets_and_cascade",
+  "service": "lambda",
+  "resources": {
+   "f1": "function"
+  },
+  "expect": "DeleteFunction rejects Qualifier='$LATEST', rejects an alias name as Qualifier, and rejects mismatched embedded+param qualifiers, yet unqualified DeleteFunction succeeds even with active versions and aliases, cascading-deleting everything.",
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "handler.handler",
+     "Publish": true,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "handler.py": "def handler(e, c):\n    return 1\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "CreateAlias",
+    "params": {
+     "FunctionName": "${f1}",
+     "Name": "live",
+     "FunctionVersion": "1"
+    }
+   },
+   {
+    "op": "DeleteFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Qualifier": "$LATEST"
+    }
+   },
+   {
+    "op": "DeleteFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Qualifier": "live"
+    }
+   },
+   {
+    "op": "DeleteFunction",
+    "params": {
+     "FunctionName": "${f1}:1",
+     "Qualifier": "2"
+    }
+   },
+   {
+    "op": "DeleteFunction",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "GetFunction",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "GetAlias",
+    "params": {
+     "FunctionName": "${f1}",
+     "Name": "live"
+    }
+   },
+   {
+    "op": "ListVersionsByFunction",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   }
+  ]
+ },
+ {
+  "name": "alias_name_validation_and_list_aliases_version_filter",
+  "service": "lambda",
+  "resources": {
+   "f1": "function"
+  },
+  "expect": "Alias names cannot be purely numeric ('123') or '$LATEST' or contain '.', while '1a' and 'v-1_0' succeed; ListAliases(FunctionVersion='1') tests whether aliases referencing v1 only in AdditionalVersionWeights are included, and paginates with MaxItems/Marker.",
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "handler.handler",
+     "Publish": true,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "handler.py": "def handler(e, c):\n    return 1\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionCode",
+    "params": {
+     "FunctionName": "${f1}",
+     "Publish": true,
+     "ZipFile": {
+      "$zip": {
+       "handler.py": "def handler(e, c):\n    return 2\n"
+      }
+     }
+    }
+   },
+   {
+    "op": "CreateAlias",
+    "params": {
+     "FunctionName": "${f1}",
+     "Name": "123",
+     "FunctionVersion": "1"
+    }
+   },
+   {
+    "op": "CreateAlias",
+    "params": {
+     "FunctionName": "${f1}",
+     "Name": "$LATEST",
+     "FunctionVersion": "1"
+    }
+   },
+   {
+    "op": "CreateAlias",
+    "params": {
+     "FunctionName": "${f1}",
+     "Name": "bad.dot",
+     "FunctionVersion": "1"
+    }
+   },
+   {
+    "op": "CreateAlias",
+    "params": {
+     "FunctionName": "${f1}",
+     "Name": "1a",
+     "FunctionVersion": "1"
+    }
+   },
+   {
+    "op": "CreateAlias",
+    "params": {
+     "FunctionName": "${f1}",
+     "Name": "v-1_0",
+     "FunctionVersion": "2",
+     "RoutingConfig": {
+      "AdditionalVersionWeights": {
+       "1": 0.2
+      }
+     }
+    }
+   },
+   {
+    "op": "CreateAlias",
+    "params": {
+     "FunctionName": "${f1}",
+     "Name": "z_latest",
+     "FunctionVersion": "$LATEST"
+    }
+   },
+   {
+    "op": "ListAliases",
+    "params": {
+     "FunctionName": "${f1}",
+     "FunctionVersion": "1"
+    }
+   },
+   {
+    "op": "ListAliases",
+    "params": {
+     "FunctionName": "${f1}",
+     "FunctionVersion": "$LATEST"
+    }
+   },
+   {
+    "op": "ListAliases",
+    "params": {
+     "FunctionName": "${f1}",
+     "MaxItems": 2
+    }
+   },
+   {
+    "op": "ListAliases",
+    "params": {
+     "FunctionName": "${f1}",
+     "MaxItems": 2,
+     "Marker": "${10.NextMarker}"
+    }
+   }
+  ]
+ },
+ {
+  "name": "qualifier_in_function_name_and_param_matching",
+  "service": "lambda",
+  "resources": {
+   "f1": "function"
+  },
+  "expect": "Specifying the same qualifier in both FunctionName and Qualifier succeeds, while any mismatch (including alias 'live' vs its target version '1') raises InvalidParameterValueException; GetFunction with alias qualifier returns Version='1' and qualified FunctionArn.",
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "handler.handler",
+     "Publish": true,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "handler.py": "def handler(e, c):\n    return {'v': c.function_version}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "CreateAlias",
+    "params": {
+     "FunctionName": "${f1}",
+     "Name": "live",
+     "FunctionVersion": "1"
+    }
+   },
+   {
+    "op": "GetFunction",
+    "params": {
+     "FunctionName": "${f1}:1",
+     "Qualifier": "1"
+    }
+   },
+   {
+    "op": "GetFunction",
+    "params": {
+     "FunctionName": "${f1}:live",
+     "Qualifier": "live"
+    }
+   },
+   {
+    "op": "GetFunction",
+    "params": {
+     "FunctionName": "${f1}:$LATEST",
+     "Qualifier": "$LATEST"
+    }
+   },
+   {
+    "op": "GetFunction",
+    "params": {
+     "FunctionName": "${f1}:live",
+     "Qualifier": "1"
+    }
+   },
+   {
+    "op": "GetFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}:1",
+     "Qualifier": "2"
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}:live",
+     "Qualifier": "live",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}:live",
+     "Qualifier": "1",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}:1",
+     "Qualifier": "$LATEST",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "reserved_concurrency_zero_throttling_and_idempotent_delete",
+  "service": "lambda",
+  "resources": {
+   "f1": "function"
+  },
+  "expect": "GetFunctionConcurrency returns {} when unset (not 404 or 0), PutFunctionConcurrency(0) throttles RequestResponse, Event, version, and alias invocations with TooManyRequestsException (testing DryRun too), and DeleteFunctionConcurrency is idempotent and unblocks invoke.",
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "handler.handler",
+     "Publish": true,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "handler.py": "def handler(e, c):\n    return {'ran': True}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "CreateAlias",
+    "params": {
+     "FunctionName": "${f1}",
+     "Name": "live",
+     "FunctionVersion": "1"
+    }
+   },
+   {
+    "op": "GetFunctionConcurrency",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "PutFunctionConcurrency",
+    "params": {
+     "FunctionName": "${f1}",
+     "ReservedConcurrentExecutions": 0
+    }
+   },
+   {
+    "op": "GetFunctionConcurrency",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}:live",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "InvocationType": "Event",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "InvocationType": "DryRun",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "DeleteFunctionConcurrency",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "DeleteFunctionConcurrency",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}:live",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "get_function_qualified_omits_concurrency_and_concurrency_ops_reject_qualifier",
+  "service": "lambda",
+  "resources": {
+   "f1": "function"
+  },
+  "expect": "Unqualified GetFunction includes Concurrency and Tags, whereas qualified GetFunction (even Qualifier='$LATEST', '1', or alias) omits Concurrency; Put/Get/DeleteFunctionConcurrency all reject qualified function names.",
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "handler.handler",
+     "Tags": {
+      "env": "prod"
+     },
+     "Publish": true,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "handler.py": "def handler(e, c):\n    return 1\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "CreateAlias",
+    "params": {
+     "FunctionName": "${f1}",
+     "Name": "live",
+     "FunctionVersion": "1"
+    }
+   },
+   {
+    "op": "PutFunctionConcurrency",
+    "params": {
+     "FunctionName": "${f1}",
+     "ReservedConcurrentExecutions": 3
+    }
+   },
+   {
+    "op": "GetFunction",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "GetFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Qualifier": "$LATEST"
+    }
+   },
+   {
+    "op": "GetFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Qualifier": "1"
+    }
+   },
+   {
+    "op": "GetFunction",
+    "params": {
+     "FunctionName": "${f1}:live"
+    }
+   },
+   {
+    "op": "PutFunctionConcurrency",
+    "params": {
+     "FunctionName": "${f1}:1",
+     "ReservedConcurrentExecutions": 2
+    }
+   },
+   {
+    "op": "GetFunctionConcurrency",
+    "params": {
+     "FunctionName": "${f1}:1"
+    }
+   },
+   {
+    "op": "DeleteFunctionConcurrency",
+    "params": {
+     "FunctionName": "${f1}:live"
+    }
+   }
+  ]
+ },
+ {
+  "name": "tags_lifecycle_qualified_arn_rejection_and_reserved_prefix",
+  "service": "lambda",
+  "resources": {
+   "f1": "function"
+  },
+  "expect": "Tags support empty string values and overwrite-merge on TagResource, UntagResource ignores missing keys idempotently, and TagResource/ListTags reject version ARNs, alias ARNs, and reserved 'aws:' key prefixes with InvalidParameterValueException.",
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "handler.handler",
+     "Tags": {
+      "env": "dev",
+      "empty_val": ""
+     },
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "handler.py": "def handler(e, c):\n    return 1\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "PublishVersion",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "CreateAlias",
+    "params": {
+     "FunctionName": "${f1}",
+     "Name": "live",
+     "FunctionVersion": "1"
+    }
+   },
+   {
+    "op": "TagResource",
+    "params": {
+     "Resource": "${0.FunctionArn}",
+     "Tags": {
+      "env": "prod",
+      "owner": "qa"
+     }
+    }
+   },
+   {
+    "op": "ListTags",
+    "params": {
+     "Resource": "${0.FunctionArn}"
+    }
+   },
+   {
+    "op": "TagResource",
+    "params": {
+     "Resource": "${1.FunctionArn}",
+     "Tags": {
+      "bad": "ver"
+     }
+    }
+   },
+   {
+    "op": "TagResource",
+    "params": {
+     "Resource": "${2.AliasArn}",
+     "Tags": {
+      "bad": "alias"
+     }
+    }
+   },
+   {
+    "op": "ListTags",
+    "params": {
+     "Resource": "${1.FunctionArn}"
+    }
+   },
+   {
+    "op": "TagResource",
+    "params": {
+     "Resource": "${0.FunctionArn}",
+     "Tags": {
+      "aws:reserved": "1"
+     }
+    }
+   },
+   {
+    "op": "UntagResource",
+    "params": {
+     "Resource": "${0.FunctionArn}",
+     "TagKeys": [
+      "empty_val",
+      "does_not_exist"
+     ]
+    }
+   },
+   {
+    "op": "ListTags",
+    "params": {
+     "Resource": "${0.FunctionArn}"
+    }
+   },
+   {
+    "op": "TagResource",
+    "params": {
+     "Resource": "${0.FunctionArn}",
+     "Tags": {}
+    }
+   }
+  ]
+ },
+ {
+  "name": "invoke_dry_run_and_event_with_log_type_tail",
+  "service": "lambda",
+  "resources": {
+   "f1": "function"
+  },
+  "expect": "DryRun returns 204 without executing a failing handler (still rejecting nonexistent qualifiers), Event returns 202 without ExecutedVersion or FunctionError, and LogType='Tail' with Event/DryRun tests whether Lambda silently ignores or rejects Tail on non-sync calls.",
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "handler.handler",
+     "Publish": true,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "handler.py": "def handler(event, context):\n    if event.get('fail'):\n        raise RuntimeError('should not run on DryRun')\n    return {'ok': True}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "InvocationType": "DryRun",
+     "Payload": {
+      "$bytes": "{\"fail\": true}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Qualifier": "1",
+     "InvocationType": "DryRun",
+     "Payload": {
+      "$bytes": "{\"fail\": true}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Qualifier": "99",
+     "InvocationType": "DryRun",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "InvocationType": "DryRun",
+     "LogType": "Tail",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "InvocationType": "Event",
+     "LogType": "Tail",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "InvocationType": "Event",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "InvocationType": "RequestResponse",
+     "LogType": "None",
+     "Payload": {
+      "$bytes": "{\"fail\": false}"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "invoke_by_arn_and_two_function_isolation_same_code",
+  "service": "lambda",
+  "resources": {
+   "f1": "function",
+   "f2": "function"
+  },
+  "expect": "Invoking via full unqualified, version, and alias ARNs works identically to names, while two functions with identical zip bytes share CodeSha256 yet completely isolate aliases, tags, concurrency, and environment.",
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "handler.handler",
+     "Environment": {
+      "Variables": {
+       "WHO": "f1"
+      }
+     },
+     "Tags": {
+      "fn": "one"
+     },
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "handler.py": "import os\ndef handler(e, c):\n    return {'who': os.environ.get('WHO'), 'ver': c.function_version}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "PublishVersion",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "CreateAlias",
+    "params": {
+     "FunctionName": "${f1}",
+     "Name": "live",
+     "FunctionVersion": "1"
+    }
+   },
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f2}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "handler.handler",
+     "Environment": {
+      "Variables": {
+       "WHO": "f2"
+      }
+     },
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "handler.py": "import os\ndef handler(e, c):\n    return {'who': os.environ.get('WHO'), 'ver': c.function_version}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "PutFunctionConcurrency",
+    "params": {
+     "FunctionName": "${f1}",
+     "ReservedConcurrentExecutions": 0
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${3.FunctionArn}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "DeleteFunctionConcurrency",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${0.FunctionArn}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${1.FunctionArn}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${2.AliasArn}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "ListTags",
+    "params": {
+     "Resource": "${3.FunctionArn}"
+    }
+   }
+  ]
+ },
+ {
+  "name": "error_precedence_missing_function_vs_invalid_params",
+  "service": "lambda",
+  "resources": {
+   "f1": "function"
+  },
+  "expect": "When a function does not exist AND a request parameter is invalid, Lambda enforces strict validation-before-lookup vs lookup-before-validation precedence (e.g., ValidationException/InvalidParameterValueException vs ResourceNotFoundException).",
+  "steps": [
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "MemorySize": 127
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "Timeout": 0
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}:1",
+     "Qualifier": "2",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{not-json"
+     }
+    }
+   },
+   {
+    "op": "CreateAlias",
+    "params": {
+     "FunctionName": "${f1}",
+     "Name": "123",
+     "FunctionVersion": "1"
+    }
+   },
+   {
+    "op": "PutFunctionConcurrency",
+    "params": {
+     "FunctionName": "${f1}",
+     "ReservedConcurrentExecutions": -1
+    }
+   },
+   {
+    "op": "DeleteFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Qualifier": "$LATEST"
+    }
+   },
+   {
+    "op": "GetFunction",
+    "params": {
+     "FunctionName": "${f1}:1",
+     "Qualifier": "2"
+    }
+   }
+  ]
+ },
+ {
+  "name": "error_precedence_duplicate_create_vs_invalid_config",
+  "service": "lambda",
+  "resources": {
+   "f1": "function"
+  },
+  "expect": "When CreateFunction specifies an already-existing FunctionName AND an invalid parameter (MemorySize 127, Timeout 0, deprecated Runtime, or reserved AWS_REGION env var), tests whether schema/parameter validation fires before ResourceConflictException.",
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "handler.handler",
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "handler.py": "def handler(e, c):\n    return 1\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "handler.handler",
+     "MemorySize": 127,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "handler.py": "def handler(e, c):\n    return 1\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "handler.handler",
+     "Timeout": 0,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "handler.py": "def handler(e, c):\n    return 1\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python2.7",
+     "Role": "${role}",
+     "Handler": "handler.handler",
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "handler.py": "def handler(e, c):\n    return 1\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "handler.handler",
+     "Environment": {
+      "Variables": {
+       "AWS_REGION": "us-east-1"
+      }
+     },
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "handler.py": "def handler(e, c):\n    return 1\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "handler.handler",
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "handler.py": "def handler(e, c):\n    return 1\n"
+       }
+      }
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "error_precedence_publish_alias_and_delete_conflicts",
+  "service": "lambda",
+  "resources": {
+   "f1": "function"
+  },
+  "expect": "Simultaneous dual-error calls test exact AWS error precedence: PublishVersion bad RevisionId + bad CodeSha256, CreateAlias duplicate name + nonexistent version/bad RoutingConfig, UpdateAlias bad RevisionId + missing alias/version, and DeleteFunction mismatch + missing version.",
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "handler.handler",
+     "Publish": true,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "handler.py": "def handler(e, c):\n    return 1\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "CreateAlias",
+    "params": {
+     "FunctionName": "${f1}",
+     "Name": "live",
+     "FunctionVersion": "1"
+    }
+   },
+   {
+    "op": "PublishVersion",
+    "params": {
+     "FunctionName": "${f1}",
+     "RevisionId": "00000000-0000-0000-0000-000000000000",
+     "CodeSha256": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+    }
+   },
+   {
+    "op": "CreateAlias",
+    "params": {
+     "FunctionName": "${f1}",
+     "Name": "live",
+     "FunctionVersion": "99"
+    }
+   },
+   {
+    "op": "CreateAlias",
+    "params": {
+     "FunctionName": "${f1}",
+     "Name": "live",
+     "FunctionVersion": "$LATEST",
+     "RoutingConfig": {
+      "AdditionalVersionWeights": {
+       "1": 0.5
+      }
+     }
+    }
+   },
+   {
+    "op": "UpdateAlias",
+    "params": {
+     "FunctionName": "${f1}",
+     "Name": "nope",
+     "FunctionVersion": "1",
+     "RevisionId": "00000000-0000-0000-0000-000000000000"
+    }
+   },
+   {
+    "op": "UpdateAlias",
+    "params": {
+     "FunctionName": "${f1}",
+     "Name": "live",
+     "FunctionVersion": "99",
+     "RevisionId": "00000000-0000-0000-0000-000000000000"
+    }
+   },
+   {
+    "op": "UpdateAlias",
+    "params": {
+     "FunctionName": "${f1}",
+     "Name": "live",
+     "FunctionVersion": "$LATEST",
+     "RoutingConfig": {
+      "AdditionalVersionWeights": {
+       "1": 0.5
+      }
+     },
+     "RevisionId": "00000000-0000-0000-0000-000000000000"
+    }
+   },
+   {
+    "op": "DeleteFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Qualifier": "99"
+    }
+   },
+   {
+    "op": "DeleteFunction",
+    "params": {
+     "FunctionName": "${f1}:1",
+     "Qualifier": "99"
+    }
+   }
+  ]
+ },
+ {
+  "name": "error_precedence_concurrency_throttle_vs_bad_invoke",
+  "service": "lambda",
+  "resources": {
+   "f1": "function"
+  },
+  "expect": "With ReservedConcurrentExecutions=0, tests whether malformed JSON payload, invalid ClientContext, qualifier mismatch, or nonexistent qualifier errors fire before or after TooManyRequestsException.",
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "handler.handler",
+     "Publish": true,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "handler.py": "def handler(e, c):\n    return 1\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "PutFunctionConcurrency",
+    "params": {
+     "FunctionName": "${f1}",
+     "ReservedConcurrentExecutions": 0
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Qualifier": "99",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}:1",
+     "Qualifier": "2",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{bad"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "ClientContext": "!!!not-base64!!!",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "error_precedence_update_preconditions_and_alias_delete",
+  "service": "lambda",
+  "resources": {
+   "f1": "function"
+  },
+  "expect": "Tests precedence between PreconditionFailedException (bad RevisionId) vs InvalidParameterValueException/ValidationException (reserved env var, MemorySize 127, EphemeralStorage 511, qualified :1 target), plus DeleteAlias on missing vs invalid numeric alias names.",
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "handler.handler",
+     "Publish": true,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "handler.py": "def handler(e, c):\n    return 1\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "RevisionId": "00000000-0000-0000-0000-000000000000",
+     "Environment": {
+      "Variables": {
+       "AWS_REGION": "us-east-1"
+      }
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "RevisionId": "00000000-0000-0000-0000-000000000000",
+     "MemorySize": 127
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "RevisionId": "00000000-0000-0000-0000-000000000000",
+     "EphemeralStorage": {
+      "Size": 511
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}:1",
+     "RevisionId": "00000000-0000-0000-0000-000000000000",
+     "Timeout": 2
+    }
+   },
+   {
+    "op": "UpdateFunctionCode",
+    "params": {
+     "FunctionName": "${f1}:1",
+     "RevisionId": "00000000-0000-0000-0000-000000000000",
+     "ZipFile": {
+      "$zip": {
+       "handler.py": "def handler(e, c):\n    return 2\n"
+      }
+     }
+    }
+   },
+   {
+    "op": "DeleteAlias",
+    "params": {
+     "FunctionName": "${f1}",
+     "Name": "missing"
+    }
+   },
+   {
+    "op": "DeleteAlias",
+    "params": {
+     "FunctionName": "${f1}",
+     "Name": "123"
+    }
+   }
+  ]
+ }
+]

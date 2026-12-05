@@ -22,7 +22,7 @@ Only the `lambda` service is served. Other services' clients are not touched.
 | Functions | `CreateFunction`, `GetFunction`, `GetFunctionConfiguration`, `UpdateFunctionCode`, `UpdateFunctionConfiguration`, `DeleteFunction`, `ListFunctions` |
 | Versions | `PublishVersion`, `ListVersionsByFunction` |
 | Aliases | `CreateAlias`, `GetAlias`, `UpdateAlias`, `DeleteAlias`, `ListAliases` |
-| Invoke | `Invoke` with `RequestResponse`, `Event` and `DryRun`, `Qualifier`, `LogType="Tail"` |
+| Invoke | `Invoke` (every invocation type, a qualifier, the log tail) |
 | Concurrency | `PutFunctionConcurrency`, `GetFunctionConcurrency`, `DeleteFunctionConcurrency` |
 | Tags | `TagResource`, `UntagResource`, `ListTags` |
 

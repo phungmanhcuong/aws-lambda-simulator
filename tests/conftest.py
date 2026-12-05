@@ -22,7 +22,7 @@ def scenario_files() -> list:
 
 def replay(scenario: dict) -> dict:
     """Run one scenario in a fresh simulator and return its masked recording."""
-    with Simulator() as sim:
+    with Simulator():
         client = boto3.client("lambda", region_name=simlab.REGION, aws_access_key_id="testing",
                               aws_secret_access_key="testing")
         return simlab.mask(simlab.run(scenario, client))

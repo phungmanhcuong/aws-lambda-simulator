@@ -10,7 +10,9 @@ import simlab
 from conftest import FIX, load, replay, scenario_files
 
 # share of scenarios that must agree, per recording file (measured; raise when a fix raises it)
-FLOORS = {"base.json": 0.92, "gemini_r1a.json": 0.94, "gemini_r1b.json": 0.80}
+FLOORS = {"base.json": 0.92, "gemini_r1a.json": 0.94, "gemini_r1b.json": 0.80,
+          # the held-out file was scored once with the engine frozen; its misses are listed in docs/limits.md, not fixed
+          "holdout_a.json": 0.65}
 
 
 @pytest.mark.parametrize("name", scenario_files())

@@ -123,11 +123,20 @@ have answered. Details: [how it works](docs/how-it-works.md).
 The same scenarios, run on real Lambda and on each emulator ([method and every number](docs/comparison.md)):
 
 <!-- scores -->
+Held-out scenarios (40 scenarios, 345 calls; the engine was frozen before they were written and not changed after):
+
+| | aws-lambda-simulator | moto 5.2 |
+|---|---|---|
+| Scenarios that agree with real Lambda | 27 of 40 | 0 of 40 |
+| Calls with the same outcome (success, or the same error) | 95.7% | 66.1% |
+| Calls with the same response fields and values | 93.6% | 9.6% |
 <!-- /scores -->
 
 > [!NOTE]
 > The held-out numbers are the ones to expect on calls nobody has recorded yet. The numbers on the scenarios the
-> engine was developed and corrected on, and every difference, are in the [comparison](docs/comparison.md).
+> engine was developed and corrected on, and every difference, are in the [comparison](docs/comparison.md). moto was
+> run without Docker, so it could not execute the handlers; handlers here run in your own Python, not in Lambda's
+> runtime ([limits](docs/limits.md)).
 
 ## Documentation
 
@@ -136,7 +145,7 @@ The same scenarios, run on real Lambda and on each emulator ([method and every n
 | [Getting started](docs/getting-started.md) | Install, pytest fixture, packaging a handler, what the handler sees |
 | [Reference](docs/reference.md) | The operations simulated, and `Simulator` |
 | [How it works](docs/how-it-works.md) | The botocore hook, the engine, how recordings become tests |
-| [Comparison](docs/comparison.md) | Agreement with real Lambda, next to moto and LocalStack |
+| [Comparison](docs/comparison.md) | Agreement with real Lambda, next to moto |
 | [Real Lambda findings](docs/real-lambda-findings.md) | Behaviours of real Lambda that surprised the first version of the engine |
 | [Limits](docs/limits.md) | What is not simulated |
 

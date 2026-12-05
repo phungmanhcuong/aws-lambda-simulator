@@ -29,6 +29,24 @@ configuration.
 | Alias routing | `RoutingConfig` is stored and returned; invocations always go to `FunctionVersion` |
 | Messages | Error codes follow the recordings; messages are exact for the recorded cases and may differ in wording elsewhere |
 
+## Differences the held-out scenarios found
+
+The held-out file was scored once and the engine was not changed afterwards, so these remain (13 of 40 scenarios):
+
+| Topic | Real Lambda | The simulator |
+|---|---|---|
+| Order of checks on `Invoke` | the payload is checked first: invalid JSON is `InvalidRequestContentException` also for a missing function or one with reserved concurrency 0 | the function and its concurrency are checked first |
+| Payloads that are JSON only loosely (some non-standard literals) | refused | passed to the handler |
+| `InvocationType="Event"` with reserved concurrency 0 | accepted (202): the event is queued | `TooManyRequestsException` |
+| `PublishVersion` with both a wrong `RevisionId` and a wrong `CodeSha256` | `PreconditionFailedException` | the code hash is reported |
+| Alias and tag validation | an alias name is validated before the function is looked up; some tag keys are refused; `DeleteAlias` validates the name | the lookup comes first; those keys and names are accepted |
+| `CreateFunction` right after deleting a function of that name, version numbers after re-creation | as recorded in [the findings](real-lambda-findings.md): numbers can continue | start again at 1 |
+| `UpdateFunctionCode` with `DryRun` | `State` can read `Pending` / "being restored" | `Active` |
+
+moto was run without Docker, so it could not execute handlers; its numbers in the [comparison](comparison.md) are
+for its management API and for how it answers `Invoke` without a container runtime. LocalStack is not in the
+comparison: the version that starts without a licence could not start functions on the test host.
+
 ## What "checked against real Lambda" covers
 
 The recordings are the scenarios in `tests/fixtures/scenarios`: what is in them is checked; what is not is the
