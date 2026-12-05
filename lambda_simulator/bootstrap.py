@@ -212,8 +212,8 @@ def main():
     as JSON lines on stdin; for each one the result goes to its result file and a line to the done pipe."""
     root, handler, done_fd = os.path.realpath(sys.argv[1]), sys.argv[2], int(sys.argv[3])
     env = dict(os.environ)
-    for key in [k for k in os.environ if k.startswith("_SIM_")]:      # the simulator's own: not for the handler to see
-        del os.environ[key]
+    for key in [k for k in os.environ if k.startswith("_SIM_") or k == "__CF_USER_TEXT_ENCODING"]:
+        del os.environ[key]       # the simulator's own, and the one macOS adds to every process: not for the handler
     MOUNTS["/var/task"] = root
     if env.get("_SIM_OPT"):
         MOUNTS["/opt"] = env["_SIM_OPT"]

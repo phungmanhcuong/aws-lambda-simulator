@@ -415,7 +415,10 @@ class Engine(Extras, Streams):
         sha, size = self._store_code(p["ZipFile"])
         if p.get("DryRun"):
             fn.changes -= 1
-            return self._view(fn, {**fn.latest, "CodeSha256": sha, "CodeSize": size}, asked)
+            # a dry run answers as a function being restored, in every recording
+            return self._view(fn, {**fn.latest, "CodeSha256": sha, "CodeSize": size, "State": "Pending",
+                                   "StateReason": "The function is being restored.", "StateReasonCode": "Restoring",
+                                   "LastUpdateStatus": "Successful"}, asked)
         c = fn.latest
         c.update(CodeSha256=sha, CodeSize=size, LastModified=self._now())
         if p.get("Architectures"):
