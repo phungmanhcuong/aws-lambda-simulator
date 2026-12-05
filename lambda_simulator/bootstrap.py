@@ -258,7 +258,10 @@ def main():
     install_mounts()
     sys.path.insert(0, "/var/task")
     if env.get("_SIM_OPT"):
-        sys.path.insert(1, "/opt/python")
+        # as on Lambda: the layer's site-packages of the function's runtime first, then /opt/python
+        runtime = os.environ.get("AWS_EXECUTION_ENV", "").replace("AWS_Lambda_python", "") or "3.12"
+        sys.path.insert(1, f"/opt/python/lib/python{runtime}/site-packages")
+        sys.path.insert(2, "/opt/python")
     requests = os.fdopen(os.dup(0), "rb")
     lock = threading.Lock()
     state = {"func": None, "request": None}

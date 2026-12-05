@@ -11,7 +11,8 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 - `/var/task` and `/opt` are read-only for the handler (a write is `OSError`, EROFS), as on Lambda; a missing
-  function is reported before a reserved environment variable in `UpdateFunctionConfiguration`.
+  function is reported before a reserved environment variable in `UpdateFunctionConfiguration`. A layer's
+  `python/lib/python3.X/site-packages` (for the function's runtime) is on the import path before `python/`, as on Lambda.
 
 ## [0.2.1] - 2026-12-05
 
