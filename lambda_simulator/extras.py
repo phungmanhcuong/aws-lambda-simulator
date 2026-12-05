@@ -91,7 +91,8 @@ class Extras:
             raise invalid("You must specify at least one of error handling or destination setting.")
         fn.invoke_configs[q] = {"LastModified": self._moment(), "MaximumRetryAttempts": p.get("MaximumRetryAttempts"),
                                 "MaximumEventAgeInSeconds": p.get("MaximumEventAgeInSeconds"),
-                                "DestinationConfig": copy.deepcopy(p.get("DestinationConfig") or {})}
+                                "DestinationConfig": copy.deepcopy(p.get("DestinationConfig") or {}),
+                                "_seq": self._next_seq()}
         return self._invoke_view(fn, q)
 
     def op_UpdateFunctionEventInvokeConfig(self, p):
@@ -103,7 +104,7 @@ class Extras:
                 c[key] = p[key]
         if p.get("DestinationConfig") is not None:
             c["DestinationConfig"] = copy.deepcopy(p["DestinationConfig"])
-        c["LastModified"] = self._moment()
+        c["LastModified"], c["_seq"] = self._moment(), self._next_seq()
         return self._invoke_view(fn, q)
 
     def op_GetFunctionEventInvokeConfig(self, p):
@@ -119,8 +120,14 @@ class Extras:
 
     def op_ListFunctionEventInvokeConfigs(self, p):
         fn, _ = self._find(p)
-        order = sorted(fn.invoke_configs, key=lambda q: (q == "$LATEST", q))
+        # aliases first, then the others oldest change first (three recordings)
+        order = sorted(fn.invoke_configs, key=lambda q: (0 if q not in (None, "$LATEST") and not str(q).isdigit() else 1,
+                                                         fn.invoke_configs[q].get("_seq", 0)))
         return self._paged([self._invoke_view(fn, q) for q in order], p, "FunctionEventInvokeConfigs")
+
+    def _next_seq(self) -> int:
+        self.__dict__["_config_seq"] = self.__dict__.get("_config_seq", 0) + 1
+        return self.__dict__["_config_seq"]
 
     @staticmethod
     def _moment() -> datetime.datetime:

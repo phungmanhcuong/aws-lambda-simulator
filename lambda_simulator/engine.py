@@ -265,6 +265,10 @@ class Engine(Extras, Streams):
                 raise NotSimulated(f"lambda runtime {runtime!r} is not simulated: only Python runtimes run here")
             raise constraint(runtime, "runtime", "Member must satisfy enum value set: ["
                              + ", ".join(sorted(RUNTIMES | OTHER_RUNTIMES)) + "]")
+        logging_ = p.get("LoggingConfig") or {}
+        if logging_.get("LogFormat") == "Text" and (logging_.get("ApplicationLogLevel") or logging_.get("SystemLogLevel")):
+            raise invalid('LogLevel is not supported when LogFormat is set to "Text". Remove LogLevel from your request or '
+                          'change the LogFormat to "JSON" and try again.')
         bad = [k for k in (p.get("Environment") or {}).get("Variables") or {} if k in RESERVED_ENV]
         if bad:
             raise invalid("Lambda was unable to configure your environment variables because the environment variables "
