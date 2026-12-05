@@ -15,7 +15,7 @@ from decimal import Decimal
 
 # What each runtime shows above the user's frames when the module fails while it is imported (recorded on
 # python3.11, python3.12 and python3.13); the bootstrap runs on the function's own Python, so its version picks them.
-_VERSION = "%d.%d" % sys.version_info[:2]
+_VERSION = os.environ.get("AWS_EXECUTION_ENV", "").replace("AWS_Lambda_python", "") or "%d.%d" % sys.version_info[:2]
 _IMPORT_LINES = {"3.11": (126, 1204, 1176, 1147, 690, 940, 241), "3.12": (90, 1387, 1360, 1331, 935, 999, 488),
                  "3.13": (88, 1404, 1369, 1340, 935, 1027, 488)}
 _RUNTIME = _VERSION if _VERSION in _IMPORT_LINES else "3.12"

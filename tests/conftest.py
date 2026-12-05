@@ -16,13 +16,22 @@ from lambda_simulator import Simulator  # noqa: E402
 FIX = HERE / "fixtures"
 
 
+VERSIONS = ("3.11", "3.12", "3.13")
+
+
 def scenario_files() -> list:
-    return sorted(p.name for p in (FIX / "real").glob("*.json"))
+    return sorted(p.name for p in (FIX / "real@3.12").glob("*.json"))
 
 
-def replay(scenario: dict) -> dict:
-    """Run one scenario in a fresh simulator and return its masked recording."""
-    with Simulator():
+def runtime_of(scenario: dict, version: str) -> dict:
+    """The scenario with python3.12 (the runtime the files were written for) changed to python<version>."""
+    return json.loads(json.dumps(scenario).replace('"python3.12"', f'"python{version}"'))
+
+
+def replay(scenario: dict, version: str = "3.12") -> dict:
+    """Run one scenario in a fresh simulator of a runtime and return its masked recording."""
+    scenario = runtime_of(scenario, version)
+    with Simulator(version=version):
         client = boto3.client("lambda", region_name=simlab.REGION, aws_access_key_id="testing",
                               aws_secret_access_key="testing")
         return simlab.mask(simlab.run(scenario, client))

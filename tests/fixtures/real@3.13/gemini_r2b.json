@@ -10,7 +10,7 @@
     "response": {
      "FunctionName": "${f1}",
      "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}",
-     "Runtime": "python3.12",
+     "Runtime": "python3.13",
      "Role": "${role}",
      "Handler": "lambda_function.lambda_handler",
      "CodeSize": 194,
@@ -54,7 +54,7 @@
     "response": {
      "FunctionName": "${f2}",
      "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f2}",
-     "Runtime": "python3.12",
+     "Runtime": "python3.13",
      "Role": "${role}",
      "Handler": "lambda_function.lambda_handler",
      "CodeSize": 196,
@@ -229,7 +229,7 @@
     "response": {
      "FunctionName": "${f1}",
      "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}",
-     "Runtime": "python3.12",
+     "Runtime": "python3.13",
      "Role": "${role}",
      "Handler": "lambda_function.lambda_handler",
      "CodeSize": 194,
@@ -273,7 +273,7 @@
     "response": {
      "FunctionName": "${f2}",
      "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f2}",
-     "Runtime": "python3.12",
+     "Runtime": "python3.13",
      "Role": "${role}",
      "Handler": "lambda_function.lambda_handler",
      "CodeSize": 196,
@@ -317,7 +317,7 @@
     "response": {
      "FunctionName": "${f1}",
      "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}:1",
-     "Runtime": "python3.12",
+     "Runtime": "python3.13",
      "Role": "${role}",
      "Handler": "lambda_function.lambda_handler",
      "CodeSize": 194,
@@ -539,7 +539,7 @@
     "response": {
      "FunctionName": "${f1}",
      "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}",
-     "Runtime": "python3.12",
+     "Runtime": "python3.13",
      "Role": "${role}",
      "Handler": "lambda_function.lambda_handler",
      "CodeSize": 194,
@@ -583,7 +583,7 @@
     "response": {
      "FunctionName": "${f2}",
      "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f2}",
-     "Runtime": "python3.12",
+     "Runtime": "python3.13",
      "Role": "${role}",
      "Handler": "lambda_function.lambda_handler",
      "CodeSize": 194,
@@ -744,7 +744,7 @@
     "response": {
      "FunctionName": "${f1}",
      "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}",
-     "Runtime": "python3.12",
+     "Runtime": "python3.13",
      "Role": "${role}",
      "Handler": "lambda_function.lambda_handler",
      "CodeSize": 194,
@@ -788,7 +788,7 @@
     "response": {
      "FunctionName": "${f2}",
      "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f2}",
-     "Runtime": "python3.12",
+     "Runtime": "python3.13",
      "Role": "${role}",
      "Handler": "lambda_function.lambda_handler",
      "CodeSize": 196,
@@ -832,7 +832,7 @@
     "response": {
      "FunctionName": "${f1}",
      "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}:1",
-     "Runtime": "python3.12",
+     "Runtime": "python3.13",
      "Role": "${role}",
      "Handler": "lambda_function.lambda_handler",
      "CodeSize": 194,
@@ -875,7 +875,7 @@
     "response": {
      "FunctionName": "${f2}",
      "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f2}:1",
-     "Runtime": "python3.12",
+     "Runtime": "python3.13",
      "Role": "${role}",
      "Handler": "lambda_function.lambda_handler",
      "CodeSize": 196,
@@ -1004,7 +1004,7 @@
     "response": {
      "FunctionName": "${f1}",
      "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}",
-     "Runtime": "python3.12",
+     "Runtime": "python3.13",
      "Role": "${role}",
      "Handler": "lambda_function.lambda_handler",
      "CodeSize": 271,
@@ -1048,7 +1048,7 @@
     "response": {
      "FunctionName": "${f2}",
      "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f2}",
-     "Runtime": "python3.12",
+     "Runtime": "python3.13",
      "Role": "${role}",
      "Handler": "lambda_function.lambda_handler",
      "CodeSize": 200,
@@ -1158,15 +1158,11 @@
    },
    {
     "op": "Invoke",
-    "ok": true,
-    "status": 200,
-    "response": {
-     "StatusCode": 200,
-     "ExecutedVersion": "$LATEST",
-     "Payload": {
-      "$len": 20,
-      "$text": "{\"ok\": true, \"v\": 2}"
-     }
+    "ok": false,
+    "status": 429,
+    "error": {
+     "Code": "TooManyRequestsException",
+     "Message": "Rate Exceeded."
     }
    },
    {
@@ -1188,7 +1184,7 @@
     "response": {
      "FunctionName": "${f1}",
      "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}",
-     "Runtime": "python3.12",
+     "Runtime": "python3.13",
      "Role": "${role}",
      "Handler": "lambda_function.lambda_handler",
      "CodeSize": 194,
@@ -1392,7 +1388,7 @@
     "response": {
      "FunctionName": "${f1}",
      "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}",
-     "Runtime": "python3.12",
+     "Runtime": "python3.13",
      "Role": "${role}",
      "Handler": "lambda_function.lambda_handler",
      "CodeSize": 194,
@@ -1671,7 +1667,7 @@
     "response": {
      "FunctionName": "${f1}",
      "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}",
-     "Runtime": "python3.12",
+     "Runtime": "python3.13",
      "Role": "${role}",
      "Handler": "lambda_function.lambda_handler",
      "CodeSize": 194,
@@ -1868,7 +1864,7 @@
     "response": {
      "FunctionName": "${f1}",
      "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}",
-     "Runtime": "python3.12",
+     "Runtime": "python3.13",
      "Role": "${role}",
      "Handler": "lambda_function.lambda_handler",
      "CodeSize": 194,
@@ -1912,7 +1908,7 @@
     "response": {
      "FunctionName": "${f1}",
      "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}:1",
-     "Runtime": "python3.12",
+     "Runtime": "python3.13",
      "Role": "${role}",
      "Handler": "lambda_function.lambda_handler",
      "CodeSize": 194,
@@ -2053,11 +2049,11 @@
       },
       {
        "FunctionUrl": "https://<url-id>.lambda-url.ap-southeast-1.on.aws/",
-       "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}:a2",
+       "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}",
        "CreationTime": "<date>",
        "LastModifiedTime": "<date>",
        "AuthType": "AWS_IAM",
-       "InvokeMode": "RESPONSE_STREAM"
+       "InvokeMode": "BUFFERED"
       }
      ],
      "NextMarker": "<Marker#5>"
@@ -2071,11 +2067,11 @@
      "FunctionUrlConfigs": [
       {
        "FunctionUrl": "https://<url-id>.lambda-url.ap-southeast-1.on.aws/",
-       "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}",
+       "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}:a2",
        "CreationTime": "<date>",
        "LastModifiedTime": "<date>",
        "AuthType": "AWS_IAM",
-       "InvokeMode": "BUFFERED"
+       "InvokeMode": "RESPONSE_STREAM"
       }
      ]
     }
@@ -2115,19 +2111,19 @@
       },
       {
        "FunctionUrl": "https://<url-id>.lambda-url.ap-southeast-1.on.aws/",
-       "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}:a2",
-       "CreationTime": "<date>",
-       "LastModifiedTime": "<date>",
-       "AuthType": "AWS_IAM",
-       "InvokeMode": "RESPONSE_STREAM"
-      },
-      {
-       "FunctionUrl": "https://<url-id>.lambda-url.ap-southeast-1.on.aws/",
        "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}",
        "CreationTime": "<date>",
        "LastModifiedTime": "<date>",
        "AuthType": "AWS_IAM",
        "InvokeMode": "BUFFERED"
+      },
+      {
+       "FunctionUrl": "https://<url-id>.lambda-url.ap-southeast-1.on.aws/",
+       "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}:a2",
+       "CreationTime": "<date>",
+       "LastModifiedTime": "<date>",
+       "AuthType": "AWS_IAM",
+       "InvokeMode": "RESPONSE_STREAM"
       }
      ]
     }
@@ -2145,7 +2141,7 @@
     "response": {
      "FunctionName": "${f1}",
      "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}",
-     "Runtime": "python3.12",
+     "Runtime": "python3.13",
      "Role": "${role}",
      "Handler": "lambda_function.lambda_handler",
      "CodeSize": 210,
@@ -2333,7 +2329,7 @@
       "x86_64"
      ],
      "CompatibleRuntimes": [
-      "python3.12"
+      "python3.13"
      ],
      "LicenseInfo": "MIT"
     }
@@ -2399,7 +2395,7 @@
         "x86_64"
        ],
        "CompatibleRuntimes": [
-        "python3.12"
+        "python3.13"
        ],
        "LicenseInfo": "MIT"
       }
@@ -2465,7 +2461,7 @@
         "x86_64"
        ],
        "CompatibleRuntimes": [
-        "python3.12"
+        "python3.13"
        ],
        "LicenseInfo": "MIT"
       }
@@ -2515,7 +2511,7 @@
       "x86_64"
      ],
      "CompatibleRuntimes": [
-      "python3.12"
+      "python3.13"
      ]
     }
    },
@@ -2539,7 +2535,7 @@
      ],
      "CompatibleRuntimes": [
       "python3.11",
-      "python3.12"
+      "python3.13"
      ]
     }
    },
@@ -2599,7 +2595,7 @@
        ],
        "CompatibleRuntimes": [
         "python3.11",
-        "python3.12"
+        "python3.13"
        ]
       },
       {
@@ -2610,7 +2606,7 @@
         "x86_64"
        ],
        "CompatibleRuntimes": [
-        "python3.12"
+        "python3.13"
        ]
       }
      ]
@@ -2643,7 +2639,7 @@
        ],
        "CompatibleRuntimes": [
         "python3.11",
-        "python3.12"
+        "python3.13"
        ]
       }
      ]
@@ -2664,7 +2660,7 @@
        ],
        "CompatibleRuntimes": [
         "python3.11",
-        "python3.12"
+        "python3.13"
        ]
       }
      ]
@@ -2712,7 +2708,7 @@
        ],
        "CompatibleRuntimes": [
         "python3.11",
-        "python3.12"
+        "python3.13"
        ]
       },
       {
@@ -2723,7 +2719,7 @@
         "x86_64"
        ],
        "CompatibleRuntimes": [
-        "python3.12"
+        "python3.13"
        ]
       }
      ]
@@ -2753,7 +2749,7 @@
     "status": 400,
     "error": {
      "Code": "ValidationException",
-     "Message": "1 validation error detected: Value '[python3.8, python3.9, python3.10, python3.11, python3.12, python3.13, nodejs16.x, nodejs18.x, nodejs20.x, nodejs22.x, java11, java17, java21, ruby3.2, ruby3.3, dotnet8]' at 'compatibleRuntimes' failed to satisfy constraint: Member must have length less than or equal to 15"
+     "Message": "1 validation error detected: Value '[python3.8, python3.9, python3.10, python3.11, python3.13, python3.13, nodejs16.x, nodejs18.x, nodejs20.x, nodejs22.x, java11, java17, java21, ruby3.2, ruby3.3, dotnet8]' at 'compatibleRuntimes' failed to satisfy constraint: Member must have length less than or equal to 15"
     }
    },
    {
@@ -2901,7 +2897,7 @@
      "CreatedDate": "<date>",
      "Version": 1,
      "CompatibleRuntimes": [
-      "python3.12"
+      "python3.13"
      ]
     }
    },
@@ -2912,7 +2908,7 @@
     "response": {
      "FunctionName": "${f1}",
      "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}",
-     "Runtime": "python3.12",
+     "Runtime": "python3.13",
      "Role": "${role}",
      "Handler": "lambda_function.lambda_handler",
      "CodeSize": 250,
@@ -2994,7 +2990,7 @@
     "response": {
      "FunctionName": "${f1}",
      "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}",
-     "Runtime": "python3.12",
+     "Runtime": "python3.13",
      "Role": "${role}",
      "Handler": "lambda_function.lambda_handler",
      "CodeSize": 250,
@@ -3286,7 +3282,7 @@
     "response": {
      "FunctionName": "${f1}",
      "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}",
-     "Runtime": "python3.12",
+     "Runtime": "python3.13",
      "Role": "${role}",
      "Handler": "lambda_function.lambda_handler",
      "CodeSize": 194,
@@ -3330,7 +3326,7 @@
     "response": {
      "FunctionName": "${f1}",
      "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}:1",
-     "Runtime": "python3.12",
+     "Runtime": "python3.13",
      "Role": "${role}",
      "Handler": "lambda_function.lambda_handler",
      "CodeSize": 194,
@@ -3373,7 +3369,7 @@
     "response": {
      "FunctionName": "${f1}",
      "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}",
-     "Runtime": "python3.12",
+     "Runtime": "python3.13",
      "Role": "${role}",
      "Handler": "lambda_function.lambda_handler",
      "CodeSize": 194,
@@ -3418,7 +3414,7 @@
     "response": {
      "FunctionName": "${f1}",
      "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}:2",
-     "Runtime": "python3.12",
+     "Runtime": "python3.13",
      "Role": "${role}",
      "Handler": "lambda_function.lambda_handler",
      "CodeSize": 194,
@@ -3461,7 +3457,7 @@
     "response": {
      "FunctionName": "${f1}",
      "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}",
-     "Runtime": "python3.12",
+     "Runtime": "python3.13",
      "Role": "${role}",
      "Handler": "lambda_function.lambda_handler",
      "CodeSize": 194,
@@ -3506,7 +3502,7 @@
     "response": {
      "FunctionName": "${f1}",
      "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}:3",
-     "Runtime": "python3.12",
+     "Runtime": "python3.13",
      "Role": "${role}",
      "Handler": "lambda_function.lambda_handler",
      "CodeSize": 194,
@@ -3668,7 +3664,7 @@
     "response": {
      "FunctionName": "${f1}",
      "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}",
-     "Runtime": "python3.12",
+     "Runtime": "python3.13",
      "Role": "${role}",
      "Handler": "lambda_function.lambda_handler",
      "CodeSize": 194,
@@ -3712,7 +3708,7 @@
     "response": {
      "FunctionName": "${f1}",
      "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}:1",
-     "Runtime": "python3.12",
+     "Runtime": "python3.13",
      "Role": "${role}",
      "Handler": "lambda_function.lambda_handler",
      "CodeSize": 194,
@@ -3755,7 +3751,7 @@
     "response": {
      "FunctionName": "${f1}",
      "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}",
-     "Runtime": "python3.12",
+     "Runtime": "python3.13",
      "Role": "${role}",
      "Handler": "lambda_function.lambda_handler",
      "CodeSize": 194,
@@ -3800,7 +3796,7 @@
     "response": {
      "FunctionName": "${f1}",
      "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}:2",
-     "Runtime": "python3.12",
+     "Runtime": "python3.13",
      "Role": "${role}",
      "Handler": "lambda_function.lambda_handler",
      "CodeSize": 194,
@@ -3843,7 +3839,7 @@
     "response": {
      "FunctionName": "${f1}",
      "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}",
-     "Runtime": "python3.12",
+     "Runtime": "python3.13",
      "Role": "${role}",
      "Handler": "lambda_function.lambda_handler",
      "CodeSize": 194,
@@ -3888,7 +3884,7 @@
     "response": {
      "FunctionName": "${f1}",
      "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}:3",
-     "Runtime": "python3.12",
+     "Runtime": "python3.13",
      "Role": "${role}",
      "Handler": "lambda_function.lambda_handler",
      "CodeSize": 194,
@@ -4096,7 +4092,7 @@
     "response": {
      "FunctionName": "${f1}",
      "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}",
-     "Runtime": "python3.12",
+     "Runtime": "python3.13",
      "Role": "${role}",
      "Handler": "lambda_function.lambda_handler",
      "CodeSize": 194,
@@ -4140,7 +4136,7 @@
     "response": {
      "FunctionName": "${f1}",
      "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}:1",
-     "Runtime": "python3.12",
+     "Runtime": "python3.13",
      "Role": "${role}",
      "Handler": "lambda_function.lambda_handler",
      "CodeSize": 194,
@@ -4183,7 +4179,7 @@
     "response": {
      "FunctionName": "${f1}",
      "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}",
-     "Runtime": "python3.12",
+     "Runtime": "python3.13",
      "Role": "${role}",
      "Handler": "lambda_function.lambda_handler",
      "CodeSize": 194,
@@ -4228,7 +4224,7 @@
     "response": {
      "FunctionName": "${f1}",
      "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}:2",
-     "Runtime": "python3.12",
+     "Runtime": "python3.13",
      "Role": "${role}",
      "Handler": "lambda_function.lambda_handler",
      "CodeSize": 194,
@@ -4271,7 +4267,7 @@
     "response": {
      "FunctionName": "${f1}",
      "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}",
-     "Runtime": "python3.12",
+     "Runtime": "python3.13",
      "Role": "${role}",
      "Handler": "lambda_function.lambda_handler",
      "CodeSize": 194,
@@ -4316,7 +4312,7 @@
     "response": {
      "FunctionName": "${f1}",
      "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}:3",
-     "Runtime": "python3.12",
+     "Runtime": "python3.13",
      "Role": "${role}",
      "Handler": "lambda_function.lambda_handler",
      "CodeSize": 194,
@@ -4519,7 +4515,7 @@
     "response": {
      "FunctionName": "${f1}",
      "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}",
-     "Runtime": "python3.12",
+     "Runtime": "python3.13",
      "Role": "${role}",
      "Handler": "lambda_function.lambda_handler",
      "CodeSize": 359,
@@ -4568,7 +4564,7 @@
     "response": {
      "FunctionName": "${f1}",
      "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}:1",
-     "Runtime": "python3.12",
+     "Runtime": "python3.13",
      "Role": "${role}",
      "Handler": "lambda_function.lambda_handler",
      "CodeSize": 359,
@@ -4616,7 +4612,7 @@
     "response": {
      "FunctionName": "${f1}",
      "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}",
-     "Runtime": "python3.12",
+     "Runtime": "python3.13",
      "Role": "${role}",
      "Handler": "lambda_function.lambda_handler",
      "CodeSize": 359,
@@ -4666,7 +4662,7 @@
     "response": {
      "FunctionName": "${f1}",
      "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}:2",
-     "Runtime": "python3.12",
+     "Runtime": "python3.13",
      "Role": "${role}",
      "Handler": "lambda_function.lambda_handler",
      "CodeSize": 359,
@@ -4776,10 +4772,10 @@
     "status": 200,
     "response": {
      "StatusCode": 200,
-     "ExecutedVersion": "1",
+     "ExecutedVersion": "2",
      "Payload": {
       "$len": 46,
-      "$text": "{\"env_ver\": \"v1\", \"count\": 4, \"tmp_ver\": \"v1\"}"
+      "$text": "{\"env_ver\": \"v2\", \"count\": 1, \"tmp_ver\": \"v2\"}"
      }
     }
    },
@@ -4805,7 +4801,7 @@
      "ExecutedVersion": "2",
      "Payload": {
       "$len": 46,
-      "$text": "{\"env_ver\": \"v2\", \"count\": 1, \"tmp_ver\": \"v2\"}"
+      "$text": "{\"env_ver\": \"v2\", \"count\": 2, \"tmp_ver\": \"v2\"}"
      }
     }
    }
@@ -4822,7 +4818,7 @@
     "response": {
      "FunctionName": "${f1}",
      "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}",
-     "Runtime": "python3.12",
+     "Runtime": "python3.13",
      "Role": "${role}",
      "Handler": "lambda_function.lambda_handler",
      "CodeSize": 194,
@@ -4878,7 +4874,7 @@
      "Configuration": {
       "FunctionName": "${f1}",
       "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}",
-      "Runtime": "python3.12",
+      "Runtime": "python3.13",
       "Role": "${role}",
       "Handler": "lambda_function.lambda_handler",
       "CodeSize": 194,
@@ -4998,7 +4994,7 @@
     "response": {
      "FunctionName": "${f1}",
      "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}",
-     "Runtime": "python3.12",
+     "Runtime": "python3.13",
      "Role": "${role}",
      "Handler": "lambda_function.lambda_handler",
      "CodeSize": 194,
@@ -5042,7 +5038,7 @@
     "response": {
      "FunctionName": "${f1}",
      "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}:1",
-     "Runtime": "python3.12",
+     "Runtime": "python3.13",
      "Role": "${role}",
      "Handler": "lambda_function.lambda_handler",
      "CodeSize": 194,
@@ -5198,7 +5194,7 @@
     "response": {
      "FunctionName": "${f1}",
      "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}",
-     "Runtime": "python3.12",
+     "Runtime": "python3.13",
      "Role": "${role}",
      "Handler": "lambda_function.lambda_handler",
      "CodeSize": 194,
@@ -5301,7 +5297,7 @@
     "response": {
      "FunctionName": "${f1}",
      "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}",
-     "Runtime": "python3.12",
+     "Runtime": "python3.13",
      "Role": "${role}",
      "Handler": "lambda_function.lambda_handler",
      "CodeSize": 194,
@@ -5359,7 +5355,7 @@
     "response": {
      "FunctionName": "${f1}",
      "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}",
-     "Runtime": "python3.12",
+     "Runtime": "python3.13",
      "Role": "${role}",
      "Handler": "lambda_function.lambda_handler",
      "CodeSize": 194,
@@ -5403,7 +5399,7 @@
     "response": {
      "FunctionName": "${f1}",
      "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}:1",
-     "Runtime": "python3.12",
+     "Runtime": "python3.13",
      "Role": "${role}",
      "Handler": "lambda_function.lambda_handler",
      "CodeSize": 194,
@@ -5446,7 +5442,7 @@
     "response": {
      "FunctionName": "${f1}",
      "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}:1",
-     "Runtime": "python3.12",
+     "Runtime": "python3.13",
      "Role": "${role}",
      "Handler": "lambda_function.lambda_handler",
      "CodeSize": 194,
@@ -5489,7 +5485,7 @@
     "response": {
      "FunctionName": "${f1}",
      "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}",
-     "Runtime": "python3.12",
+     "Runtime": "python3.13",
      "Role": "${role}",
      "Handler": "lambda_function.lambda_handler",
      "CodeSize": 194,
@@ -5534,7 +5530,7 @@
     "response": {
      "FunctionName": "${f1}",
      "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}:2",
-     "Runtime": "python3.12",
+     "Runtime": "python3.13",
      "Role": "${role}",
      "Handler": "lambda_function.lambda_handler",
      "CodeSize": 194,
@@ -5585,7 +5581,7 @@
     "response": {
      "FunctionName": "${f1}",
      "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}",
-     "Runtime": "python3.12",
+     "Runtime": "python3.13",
      "Role": "${role}",
      "Handler": "lambda_function.lambda_handler",
      "CodeSize": 194,
@@ -5630,7 +5626,7 @@
     "response": {
      "FunctionName": "${f1}",
      "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}:3",
-     "Runtime": "python3.12",
+     "Runtime": "python3.13",
      "Role": "${role}",
      "Handler": "lambda_function.lambda_handler",
      "CodeSize": 194,
@@ -5673,7 +5669,7 @@
     "response": {
      "FunctionName": "${f1}",
      "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}:3",
-     "Runtime": "python3.12",
+     "Runtime": "python3.13",
      "Role": "${role}",
      "Handler": "lambda_function.lambda_handler",
      "CodeSize": 194,
@@ -5718,7 +5714,7 @@
       {
        "FunctionName": "${f1}",
        "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}:$LATEST",
-       "Runtime": "python3.12",
+       "Runtime": "python3.13",
        "Role": "${role}",
        "Handler": "lambda_function.lambda_handler",
        "CodeSize": 194,
@@ -5751,7 +5747,7 @@
       {
        "FunctionName": "${f1}",
        "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}:1",
-       "Runtime": "python3.12",
+       "Runtime": "python3.13",
        "Role": "${role}",
        "Handler": "lambda_function.lambda_handler",
        "CodeSize": 194,
@@ -5784,7 +5780,7 @@
       {
        "FunctionName": "${f1}",
        "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}:3",
-       "Runtime": "python3.12",
+       "Runtime": "python3.13",
        "Role": "${role}",
        "Handler": "lambda_function.lambda_handler",
        "CodeSize": 194,
@@ -5830,7 +5826,7 @@
     "response": {
      "FunctionName": "${f1}",
      "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}",
-     "Runtime": "python3.12",
+     "Runtime": "python3.13",
      "Role": "${role}",
      "Handler": "lambda_function.lambda_handler",
      "CodeSize": 194,
@@ -5874,7 +5870,7 @@
     "response": {
      "FunctionName": "${f1}",
      "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}:1",
-     "Runtime": "python3.12",
+     "Runtime": "python3.13",
      "Role": "${role}",
      "Handler": "lambda_function.lambda_handler",
      "CodeSize": 194,
@@ -5917,7 +5913,7 @@
     "response": {
      "FunctionName": "${f1}",
      "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}",
-     "Runtime": "python3.12",
+     "Runtime": "python3.13",
      "Role": "${role}",
      "Handler": "lambda_function.lambda_handler",
      "CodeSize": 194,
@@ -5962,7 +5958,7 @@
     "response": {
      "FunctionName": "${f1}",
      "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}:2",
-     "Runtime": "python3.12",
+     "Runtime": "python3.13",
      "Role": "${role}",
      "Handler": "lambda_function.lambda_handler",
      "CodeSize": 194,
@@ -6005,7 +6001,7 @@
     "response": {
      "FunctionName": "${f1}",
      "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}",
-     "Runtime": "python3.12",
+     "Runtime": "python3.13",
      "Role": "${role}",
      "Handler": "lambda_function.lambda_handler",
      "CodeSize": 194,
@@ -6050,7 +6046,7 @@
     "response": {
      "FunctionName": "${f1}",
      "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}:3",
-     "Runtime": "python3.12",
+     "Runtime": "python3.13",
      "Role": "${role}",
      "Handler": "lambda_function.lambda_handler",
      "CodeSize": 194,
@@ -6139,7 +6135,7 @@
       {
        "FunctionName": "${f1}",
        "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}:$LATEST",
-       "Runtime": "python3.12",
+       "Runtime": "python3.13",
        "Role": "${role}",
        "Handler": "lambda_function.lambda_handler",
        "CodeSize": 194,
@@ -6172,7 +6168,7 @@
       {
        "FunctionName": "${f1}",
        "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}:2",
-       "Runtime": "python3.12",
+       "Runtime": "python3.13",
        "Role": "${role}",
        "Handler": "lambda_function.lambda_handler",
        "CodeSize": 194,
@@ -6214,7 +6210,7 @@
       {
        "FunctionName": "${f1}",
        "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}:3",
-       "Runtime": "python3.12",
+       "Runtime": "python3.13",
        "Role": "${role}",
        "Handler": "lambda_function.lambda_handler",
        "CodeSize": 194,
@@ -6277,7 +6273,7 @@
     "response": {
      "FunctionName": "${f1}",
      "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}",
-     "Runtime": "python3.12",
+     "Runtime": "python3.13",
      "Role": "${role}",
      "Handler": "lambda_function.lambda_handler",
      "CodeSize": 190,
@@ -6321,7 +6317,7 @@
     "response": {
      "FunctionName": "${f1}",
      "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}:1",
-     "Runtime": "python3.12",
+     "Runtime": "python3.13",
      "Role": "${role}",
      "Handler": "lambda_function.lambda_handler",
      "CodeSize": 190,
@@ -6372,7 +6368,7 @@
     "response": {
      "FunctionName": "${f1}",
      "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}:2",
-     "Runtime": "python3.12",
+     "Runtime": "python3.13",
      "Role": "${role}",
      "Handler": "lambda_function.lambda_handler",
      "CodeSize": 190,
@@ -6415,7 +6411,7 @@
     "response": {
      "FunctionName": "${f1}",
      "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}",
-     "Runtime": "python3.12",
+     "Runtime": "python3.13",
      "Role": "${role}",
      "Handler": "lambda_function.lambda_handler",
      "CodeSize": 190,
@@ -6460,7 +6456,7 @@
     "response": {
      "FunctionName": "${f1}",
      "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}:3",
-     "Runtime": "python3.12",
+     "Runtime": "python3.13",
      "Role": "${role}",
      "Handler": "lambda_function.lambda_handler",
      "CodeSize": 190,
@@ -6505,7 +6501,7 @@
       {
        "FunctionName": "${f1}",
        "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}:$LATEST",
-       "Runtime": "python3.12",
+       "Runtime": "python3.13",
        "Role": "${role}",
        "Handler": "lambda_function.lambda_handler",
        "CodeSize": 190,
@@ -6538,7 +6534,7 @@
       {
        "FunctionName": "${f1}",
        "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}:2",
-       "Runtime": "python3.12",
+       "Runtime": "python3.13",
        "Role": "${role}",
        "Handler": "lambda_function.lambda_handler",
        "CodeSize": 190,
@@ -6571,7 +6567,7 @@
       {
        "FunctionName": "${f1}",
        "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}:3",
-       "Runtime": "python3.12",
+       "Runtime": "python3.13",
        "Role": "${role}",
        "Handler": "lambda_function.lambda_handler",
        "CodeSize": 190,
@@ -6611,7 +6607,7 @@
     "response": {
      "FunctionName": "${f2}",
      "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f2}",
-     "Runtime": "python3.12",
+     "Runtime": "python3.13",
      "Role": "${role}",
      "Handler": "lambda_function.lambda_handler",
      "CodeSize": 190,
@@ -6657,7 +6653,7 @@
       {
        "FunctionName": "${f2}",
        "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f2}:$LATEST",
-       "Runtime": "python3.12",
+       "Runtime": "python3.13",
        "Role": "${role}",
        "Handler": "lambda_function.lambda_handler",
        "CodeSize": 190,
@@ -6690,7 +6686,7 @@
       {
        "FunctionName": "${f2}",
        "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f2}:1",
-       "Runtime": "python3.12",
+       "Runtime": "python3.13",
        "Role": "${role}",
        "Handler": "lambda_function.lambda_handler",
        "CodeSize": 190,
@@ -6730,7 +6726,7 @@
     "response": {
      "FunctionName": "${f2}",
      "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f2}:1",
-     "Runtime": "python3.12",
+     "Runtime": "python3.13",
      "Role": "${role}",
      "Handler": "lambda_function.lambda_handler",
      "CodeSize": 190,
@@ -6779,7 +6775,7 @@
     "response": {
      "FunctionName": "${f1}",
      "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}",
-     "Runtime": "python3.12",
+     "Runtime": "python3.13",
      "Role": "${role}",
      "Handler": "lambda_function.lambda_handler",
      "CodeSize": 194,
@@ -6859,7 +6855,7 @@
     "response": {
      "FunctionName": "${f1}",
      "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}",
-     "Runtime": "python3.12",
+     "Runtime": "python3.13",
      "Role": "${role}",
      "Handler": "lambda_function.lambda_handler",
      "CodeSize": 194,
@@ -6924,7 +6920,7 @@
       {
        "FunctionName": "${f1}",
        "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}:$LATEST",
-       "Runtime": "python3.12",
+       "Runtime": "python3.13",
        "Role": "${role}",
        "Handler": "lambda_function.lambda_handler",
        "CodeSize": 194,
@@ -6970,7 +6966,7 @@
     "response": {
      "FunctionName": "${f1}",
      "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}",
-     "Runtime": "python3.12",
+     "Runtime": "python3.13",
      "Role": "${role}",
      "Handler": "lambda_function.lambda_handler",
      "CodeSize": 237,
@@ -7027,7 +7023,7 @@
     "response": {
      "FunctionName": "${f1}",
      "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}",
-     "Runtime": "python3.12",
+     "Runtime": "python3.13",
      "Role": "${role}",
      "Handler": "lambda_function.lambda_handler",
      "CodeSize": 237,
@@ -7085,7 +7081,7 @@
     "response": {
      "FunctionName": "${f1}",
      "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}",
-     "Runtime": "python3.12",
+     "Runtime": "python3.13",
      "Role": "${role}",
      "Handler": "lambda_function.lambda_handler",
      "CodeSize": 196,
@@ -7185,7 +7181,7 @@
     "response": {
      "FunctionName": "${f1}",
      "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}",
-     "Runtime": "python3.12",
+     "Runtime": "python3.13",
      "Role": "${role}",
      "Handler": "lambda_function.lambda_handler",
      "CodeSize": 194,
@@ -7229,7 +7225,7 @@
     "response": {
      "FunctionName": "${f1}",
      "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}:1",
-     "Runtime": "python3.12",
+     "Runtime": "python3.13",
      "Role": "${role}",
      "Handler": "lambda_function.lambda_handler",
      "CodeSize": 194,
@@ -7272,7 +7268,7 @@
     "response": {
      "FunctionName": "${f1}",
      "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}",
-     "Runtime": "python3.12",
+     "Runtime": "python3.13",
      "Role": "${role}",
      "Handler": "lambda_function.lambda_handler",
      "CodeSize": 194,
@@ -7317,7 +7313,7 @@
     "response": {
      "FunctionName": "${f1}",
      "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}:2",
-     "Runtime": "python3.12",
+     "Runtime": "python3.13",
      "Role": "${role}",
      "Handler": "lambda_function.lambda_handler",
      "CodeSize": 194,
@@ -7372,7 +7368,7 @@
     "response": {
      "FunctionName": "${f1}",
      "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}",
-     "Runtime": "python3.12",
+     "Runtime": "python3.13",
      "Role": "${role}",
      "Handler": "lambda_function.lambda_handler",
      "CodeSize": 194,
@@ -7436,7 +7432,7 @@
     "response": {
      "FunctionName": "${f1}",
      "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}",
-     "Runtime": "python3.12",
+     "Runtime": "python3.13",
      "Role": "${role}",
      "Handler": "lambda_function.lambda_handler",
      "CodeSize": 194,
@@ -7508,7 +7504,7 @@
     "response": {
      "FunctionName": "${f1}",
      "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}",
-     "Runtime": "python3.12",
+     "Runtime": "python3.13",
      "Role": "${role}",
      "Handler": "lambda_function.lambda_handler",
      "CodeSize": 194,
@@ -7552,7 +7548,7 @@
     "response": {
      "FunctionName": "${f1}",
      "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}:1",
-     "Runtime": "python3.12",
+     "Runtime": "python3.13",
      "Role": "${role}",
      "Handler": "lambda_function.lambda_handler",
      "CodeSize": 194,
@@ -7711,7 +7707,7 @@
     "response": {
      "FunctionName": "${f1}",
      "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}",
-     "Runtime": "python3.12",
+     "Runtime": "python3.13",
      "Role": "${role}",
      "Handler": "lambda_function.lambda_handler",
      "CodeSize": 194,
@@ -7755,7 +7751,7 @@
     "response": {
      "FunctionName": "${f1}",
      "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}:1",
-     "Runtime": "python3.12",
+     "Runtime": "python3.13",
      "Role": "${role}",
      "Handler": "lambda_function.lambda_handler",
      "CodeSize": 194,
@@ -7833,7 +7829,7 @@
      "Configuration": {
       "FunctionName": "${f1}",
       "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}",
-      "Runtime": "python3.12",
+      "Runtime": "python3.13",
       "Role": "${role}",
       "Handler": "lambda_function.lambda_handler",
       "CodeSize": 194,

@@ -1,0 +1,1672 @@
+[
+ {
+  "name": "event_invoke_configuration",
+  "service": "lambda",
+  "steps": [
+   {
+    "op": "GetFunctionEventInvokeConfig",
+    "ok": false,
+    "status": 404,
+    "error": {
+     "Code": "ResourceNotFoundException",
+     "Message": "The function arn:aws:lambda:ap-southeast-1:<account>:function:${f1}:$LATEST doesn't have an EventInvokeConfig"
+    }
+   },
+   {
+    "op": "CreateFunction",
+    "ok": true,
+    "status": 201,
+    "response": {
+     "FunctionName": "${f1}",
+     "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}",
+     "Runtime": "python3.11",
+     "Role": "${role}",
+     "Handler": "handler.handler",
+     "CodeSize": 176,
+     "Description": "",
+     "Timeout": 3,
+     "MemorySize": 128,
+     "LastModified": "<date>",
+     "CodeSha256": "tvrTse5xGASApoq8EOCKN9VLtY01VNe9rwjWazUkkw8=",
+     "Version": "1",
+     "TracingConfig": {
+      "Mode": "PassThrough"
+     },
+     "RevisionId": "<RevisionId#1>",
+     "State": "Pending",
+     "StateReason": "The function is being created.",
+     "StateReasonCode": "Creating",
+     "PackageType": "Zip",
+     "Architectures": [
+      "x86_64"
+     ],
+     "EphemeralStorage": {
+      "Size": 512
+     },
+     "SnapStart": {
+      "ApplyOn": "None",
+      "OptimizationStatus": "Off"
+     },
+     "RuntimeVersionConfig": {
+      "RuntimeVersionArn": "<RuntimeVersionArn>"
+     },
+     "LoggingConfig": {
+      "LogFormat": "Text",
+      "LogGroup": "/aws/lambda/${f1}"
+     }
+    }
+   },
+   {
+    "op": "GetFunctionEventInvokeConfig",
+    "ok": false,
+    "status": 404,
+    "error": {
+     "Code": "ResourceNotFoundException",
+     "Message": "The function arn:aws:lambda:ap-southeast-1:<account>:function:${f1}:$LATEST doesn't have an EventInvokeConfig"
+    }
+   },
+   {
+    "op": "ListFunctionEventInvokeConfigs",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "FunctionEventInvokeConfigs": []
+    }
+   },
+   {
+    "op": "PutFunctionEventInvokeConfig",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "LastModified": "<date>",
+     "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}:$LATEST",
+     "MaximumRetryAttempts": 0,
+     "MaximumEventAgeInSeconds": 60,
+     "DestinationConfig": {
+      "OnSuccess": {},
+      "OnFailure": {}
+     }
+    }
+   },
+   {
+    "op": "GetFunctionEventInvokeConfig",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "LastModified": "<date>",
+     "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}:$LATEST",
+     "MaximumRetryAttempts": 0,
+     "MaximumEventAgeInSeconds": 60,
+     "DestinationConfig": {
+      "OnSuccess": {},
+      "OnFailure": {}
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionEventInvokeConfig",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "LastModified": "<date>",
+     "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}:$LATEST",
+     "MaximumRetryAttempts": 1,
+     "MaximumEventAgeInSeconds": 60,
+     "DestinationConfig": {
+      "OnSuccess": {},
+      "OnFailure": {}
+     }
+    }
+   },
+   {
+    "op": "PutFunctionEventInvokeConfig",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "LastModified": "<date>",
+     "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}:$LATEST",
+     "MaximumRetryAttempts": 2,
+     "DestinationConfig": {
+      "OnSuccess": {},
+      "OnFailure": {}
+     }
+    }
+   },
+   {
+    "op": "GetFunctionEventInvokeConfig",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "LastModified": "<date>",
+     "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}:$LATEST",
+     "MaximumRetryAttempts": 2,
+     "DestinationConfig": {
+      "OnSuccess": {},
+      "OnFailure": {}
+     }
+    }
+   },
+   {
+    "op": "PutFunctionEventInvokeConfig",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "InvalidParameterValueException",
+     "Message": "You must specify at least one of error handling or destination setting."
+    }
+   },
+   {
+    "op": "PutFunctionEventInvokeConfig",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "1 validation error detected: Value '3' at 'maximumRetryAttempts' failed to satisfy constraint: Member must have value less than or equal to 2"
+    }
+   },
+   {
+    "op": "PutFunctionEventInvokeConfig",
+    "ok": false,
+    "status": null,
+    "error": {
+     "Code": "ParamValidationError",
+     "Message": "Parameter validation failed:\nInvalid value for parameter MaximumEventAgeInSeconds, value: 59, valid min value: 60"
+    }
+   },
+   {
+    "op": "PutFunctionEventInvokeConfig",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "1 validation error detected: Value '21601' at 'maximumEventAgeInSeconds' failed to satisfy constraint: Member must have value less than or equal to 21600"
+    }
+   },
+   {
+    "op": "PutFunctionEventInvokeConfig",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "LastModified": "<date>",
+     "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}:1",
+     "MaximumRetryAttempts": 1,
+     "DestinationConfig": {
+      "OnSuccess": {},
+      "OnFailure": {}
+     }
+    }
+   },
+   {
+    "op": "PutFunctionEventInvokeConfig",
+    "ok": false,
+    "status": 404,
+    "error": {
+     "Code": "ResourceNotFoundException",
+     "Message": "The function doesn't exist."
+    }
+   },
+   {
+    "op": "PutFunctionEventInvokeConfig",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "LastModified": "<date>",
+     "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}:$LATEST",
+     "MaximumRetryAttempts": 1,
+     "DestinationConfig": {
+      "OnSuccess": {},
+      "OnFailure": {}
+     }
+    }
+   },
+   {
+    "op": "PutFunctionEventInvokeConfig",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "InvalidParameterValueException",
+     "Message": "The destination ARN arn:aws:sqs:ap-southeast-1:<account>:simtest-nosuch-queue is invalid."
+    }
+   },
+   {
+    "op": "PutFunctionEventInvokeConfig",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "1 validation error detected: Value 'not-an-arn' at 'destinationConfig.onFailure.destination' failed to satisfy constraint: Member must satisfy regular expression pattern: $|kafka://([^.]([a-zA-Z0-9\\-_.]{0,248}))|arn:(aws[a-zA-Z0-9-]*):([a-zA-Z0-9\\-])+:((eusc-)?[a-z]{2}((-gov)|(-iso([a-z]?)))?-[a-z]+-\\d{1})?:(\\d{12})?:(.*)"
+    }
+   },
+   {
+    "op": "PutFunctionEventInvokeConfig",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "InvalidParameterValueException",
+     "Message": "You can't specify the function as a destination for itself."
+    }
+   },
+   {
+    "op": "ListFunctionEventInvokeConfigs",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "FunctionEventInvokeConfigs": [
+      {
+       "LastModified": "<date>",
+       "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}:$LATEST",
+       "MaximumRetryAttempts": 1,
+       "DestinationConfig": {
+        "OnSuccess": {},
+        "OnFailure": {}
+       }
+      },
+      {
+       "LastModified": "<date>",
+       "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}:1",
+       "MaximumRetryAttempts": 1,
+       "DestinationConfig": {
+        "OnSuccess": {},
+        "OnFailure": {}
+       }
+      }
+     ]
+    }
+   },
+   {
+    "op": "GetFunctionEventInvokeConfig",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "LastModified": "<date>",
+     "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}:1",
+     "MaximumRetryAttempts": 1,
+     "DestinationConfig": {
+      "OnSuccess": {},
+      "OnFailure": {}
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionEventInvokeConfig",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "LastModified": "<date>",
+     "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}:1",
+     "MaximumRetryAttempts": 1,
+     "MaximumEventAgeInSeconds": 120,
+     "DestinationConfig": {
+      "OnSuccess": {},
+      "OnFailure": {}
+     }
+    }
+   },
+   {
+    "op": "DeleteFunctionEventInvokeConfig",
+    "ok": true,
+    "status": 204,
+    "response": {}
+   },
+   {
+    "op": "DeleteFunctionEventInvokeConfig",
+    "ok": false,
+    "status": 404,
+    "error": {
+     "Code": "ResourceNotFoundException",
+     "Message": "The function arn:aws:lambda:ap-southeast-1:<account>:function:${f1}:1 doesn't have an EventInvokeConfig"
+    }
+   },
+   {
+    "op": "DeleteFunctionEventInvokeConfig",
+    "ok": true,
+    "status": 204,
+    "response": {}
+   },
+   {
+    "op": "UpdateFunctionEventInvokeConfig",
+    "ok": false,
+    "status": 404,
+    "error": {
+     "Code": "ResourceNotFoundException",
+     "Message": "The function arn:aws:lambda:ap-southeast-1:<account>:function:${f1}:$LATEST doesn't have an EventInvokeConfig"
+    }
+   },
+   {
+    "op": "ListFunctionEventInvokeConfigs",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "FunctionEventInvokeConfigs": []
+    }
+   },
+   {
+    "op": "Invoke",
+    "ok": true,
+    "status": 202,
+    "response": {
+     "StatusCode": 202,
+     "Payload": {
+      "$len": 0,
+      "$text": ""
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "function_url_configuration",
+  "service": "lambda",
+  "steps": [
+   {
+    "op": "GetFunctionUrlConfig",
+    "ok": false,
+    "status": 404,
+    "error": {
+     "Code": "ResourceNotFoundException",
+     "Message": "The resource you requested does not exist."
+    }
+   },
+   {
+    "op": "CreateFunction",
+    "ok": true,
+    "status": 201,
+    "response": {
+     "FunctionName": "${f1}",
+     "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}",
+     "Runtime": "python3.11",
+     "Role": "${role}",
+     "Handler": "handler.handler",
+     "CodeSize": 170,
+     "Description": "",
+     "Timeout": 3,
+     "MemorySize": 128,
+     "LastModified": "<date>",
+     "CodeSha256": "LT7aBW7/iAj4NMeStfviMWgvlFfKIfzbAWPKKktjCfk=",
+     "Version": "1",
+     "TracingConfig": {
+      "Mode": "PassThrough"
+     },
+     "RevisionId": "<RevisionId#1>",
+     "State": "Pending",
+     "StateReason": "The function is being created.",
+     "StateReasonCode": "Creating",
+     "PackageType": "Zip",
+     "Architectures": [
+      "x86_64"
+     ],
+     "EphemeralStorage": {
+      "Size": 512
+     },
+     "SnapStart": {
+      "ApplyOn": "None",
+      "OptimizationStatus": "Off"
+     },
+     "RuntimeVersionConfig": {
+      "RuntimeVersionArn": "<RuntimeVersionArn>"
+     },
+     "LoggingConfig": {
+      "LogFormat": "Text",
+      "LogGroup": "/aws/lambda/${f1}"
+     }
+    }
+   },
+   {
+    "op": "GetFunctionUrlConfig",
+    "ok": false,
+    "status": 404,
+    "error": {
+     "Code": "ResourceNotFoundException",
+     "Message": "The resource you requested does not exist."
+    }
+   },
+   {
+    "op": "ListFunctionUrlConfigs",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "FunctionUrlConfigs": []
+    }
+   },
+   {
+    "op": "CreateFunctionUrlConfig",
+    "ok": true,
+    "status": 201,
+    "response": {
+     "FunctionUrl": "https://<url-id>.lambda-url.ap-southeast-1.on.aws/",
+     "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}",
+     "AuthType": "NONE",
+     "CreationTime": "<date>"
+    }
+   },
+   {
+    "op": "CreateFunctionUrlConfig",
+    "ok": false,
+    "status": 409,
+    "error": {
+     "Code": "ResourceConflictException",
+     "Message": "Failed to create function url config for [functionArn = arn:aws:lambda:ap-southeast-1:<account>:function:${f1}]. Error message:  FunctionUrlConfig exists for this Lambda function"
+    }
+   },
+   {
+    "op": "GetFunctionUrlConfig",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "FunctionUrl": "https://<url-id>.lambda-url.ap-southeast-1.on.aws/",
+     "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}",
+     "AuthType": "NONE",
+     "CreationTime": "<date>",
+     "LastModifiedTime": "<date>",
+     "InvokeMode": "BUFFERED"
+    }
+   },
+   {
+    "op": "UpdateFunctionUrlConfig",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "FunctionUrl": "https://<url-id>.lambda-url.ap-southeast-1.on.aws/",
+     "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}",
+     "AuthType": "AWS_IAM",
+     "Cors": {
+      "AllowMethods": [
+       "GET"
+      ],
+      "AllowOrigins": [
+       "https://example.com"
+      ],
+      "MaxAge": 60
+     },
+     "CreationTime": "<date>",
+     "LastModifiedTime": "<date>"
+    }
+   },
+   {
+    "op": "UpdateFunctionUrlConfig",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "FunctionUrl": "https://<url-id>.lambda-url.ap-southeast-1.on.aws/",
+     "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}",
+     "AuthType": "AWS_IAM",
+     "Cors": {
+      "AllowMethods": [
+       "GET"
+      ],
+      "AllowOrigins": [
+       "https://example.com"
+      ],
+      "MaxAge": 60
+     },
+     "CreationTime": "<date>",
+     "LastModifiedTime": "<date>",
+     "InvokeMode": "RESPONSE_STREAM"
+    }
+   },
+   {
+    "op": "GetFunctionUrlConfig",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "FunctionUrl": "https://<url-id>.lambda-url.ap-southeast-1.on.aws/",
+     "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}",
+     "AuthType": "AWS_IAM",
+     "Cors": {
+      "AllowMethods": [
+       "GET"
+      ],
+      "AllowOrigins": [
+       "https://example.com"
+      ],
+      "MaxAge": 60
+     },
+     "CreationTime": "<date>",
+     "LastModifiedTime": "<date>",
+     "InvokeMode": "RESPONSE_STREAM"
+    }
+   },
+   {
+    "op": "CreateFunctionUrlConfig",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "1 validation error detected: Value '1' at 'qualifier' failed to satisfy constraint: Member must satisfy regular expression pattern: ((?!^\\d+$)^[0-9a-zA-Z-_]+$)"
+    }
+   },
+   {
+    "op": "CreateAlias",
+    "ok": true,
+    "status": 201,
+    "response": {
+     "AliasArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}:live",
+     "Name": "live",
+     "FunctionVersion": "1",
+     "Description": "",
+     "RevisionId": "<RevisionId#2>"
+    }
+   },
+   {
+    "op": "CreateFunctionUrlConfig",
+    "ok": true,
+    "status": 201,
+    "response": {
+     "FunctionUrl": "https://<url-id>.lambda-url.ap-southeast-1.on.aws/",
+     "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}:live",
+     "AuthType": "AWS_IAM",
+     "CreationTime": "<date>"
+    }
+   },
+   {
+    "op": "CreateFunctionUrlConfig",
+    "ok": false,
+    "status": 404,
+    "error": {
+     "Code": "ResourceNotFoundException",
+     "Message": "Function does not exist"
+    }
+   },
+   {
+    "op": "ListFunctionUrlConfigs",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "FunctionUrlConfigs": [
+      {
+       "FunctionUrl": "https://<url-id>.lambda-url.ap-southeast-1.on.aws/",
+       "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}",
+       "CreationTime": "<date>",
+       "LastModifiedTime": "<date>",
+       "Cors": {
+        "AllowMethods": [
+         "GET"
+        ],
+        "AllowOrigins": [
+         "https://example.com"
+        ],
+        "MaxAge": 60
+       },
+       "AuthType": "AWS_IAM",
+       "InvokeMode": "RESPONSE_STREAM"
+      },
+      {
+       "FunctionUrl": "https://<url-id>.lambda-url.ap-southeast-1.on.aws/",
+       "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}:live",
+       "CreationTime": "<date>",
+       "LastModifiedTime": "<date>",
+       "AuthType": "AWS_IAM",
+       "InvokeMode": "BUFFERED"
+      }
+     ]
+    }
+   },
+   {
+    "op": "UpdateFunctionUrlConfig",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "InvalidParameterValueException",
+     "Message": "BOGUS isn't a valid method. You can use GET, PUT, POST, DELETE, HEAD, PATCH, and the wildcard character (*)."
+    }
+   },
+   {
+    "op": "UpdateFunctionUrlConfig",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "1 validation error detected: Value '86401' at 'cors.maxAge' failed to satisfy constraint: Member must have value less than or equal to 86400"
+    }
+   },
+   {
+    "op": "DeleteFunctionUrlConfig",
+    "ok": true,
+    "status": 204,
+    "response": {}
+   },
+   {
+    "op": "DeleteFunctionUrlConfig",
+    "ok": false,
+    "status": 404,
+    "error": {
+     "Code": "ResourceNotFoundException",
+     "Message": "The resource you requested does not exist."
+    }
+   },
+   {
+    "op": "DeleteFunctionUrlConfig",
+    "ok": true,
+    "status": 204,
+    "response": {}
+   },
+   {
+    "op": "UpdateFunctionUrlConfig",
+    "ok": false,
+    "status": 404,
+    "error": {
+     "Code": "ResourceNotFoundException",
+     "Message": "The resource you requested does not exist."
+    }
+   },
+   {
+    "op": "ListFunctionUrlConfigs",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "FunctionUrlConfigs": []
+    }
+   }
+  ]
+ },
+ {
+  "name": "permissions_and_resource_policy",
+  "service": "lambda",
+  "steps": [
+   {
+    "op": "GetPolicy",
+    "ok": false,
+    "status": 404,
+    "error": {
+     "Code": "ResourceNotFoundException",
+     "Message": "The resource you requested does not exist."
+    }
+   },
+   {
+    "op": "CreateFunction",
+    "ok": true,
+    "status": 201,
+    "response": {
+     "FunctionName": "${f1}",
+     "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}",
+     "Runtime": "python3.11",
+     "Role": "${role}",
+     "Handler": "handler.handler",
+     "CodeSize": 170,
+     "Description": "",
+     "Timeout": 3,
+     "MemorySize": 128,
+     "LastModified": "<date>",
+     "CodeSha256": "LT7aBW7/iAj4NMeStfviMWgvlFfKIfzbAWPKKktjCfk=",
+     "Version": "1",
+     "TracingConfig": {
+      "Mode": "PassThrough"
+     },
+     "RevisionId": "<RevisionId#1>",
+     "State": "Pending",
+     "StateReason": "The function is being created.",
+     "StateReasonCode": "Creating",
+     "PackageType": "Zip",
+     "Architectures": [
+      "x86_64"
+     ],
+     "EphemeralStorage": {
+      "Size": 512
+     },
+     "SnapStart": {
+      "ApplyOn": "None",
+      "OptimizationStatus": "Off"
+     },
+     "RuntimeVersionConfig": {
+      "RuntimeVersionArn": "<RuntimeVersionArn>"
+     },
+     "LoggingConfig": {
+      "LogFormat": "Text",
+      "LogGroup": "/aws/lambda/${f1}"
+     }
+    }
+   },
+   {
+    "op": "GetPolicy",
+    "ok": false,
+    "status": 404,
+    "error": {
+     "Code": "ResourceNotFoundException",
+     "Message": "The resource you requested does not exist."
+    }
+   },
+   {
+    "op": "AddPermission",
+    "ok": true,
+    "status": 201,
+    "response": {
+     "Statement": "{\"Sid\":\"s3\",\"Effect\":\"Allow\",\"Principal\":{\"Service\":\"s3.amazonaws.com\"},\"Action\":\"lambda:InvokeFunction\",\"Resource\":\"arn:aws:lambda:ap-southeast-1:<account>:function:${f1}\",\"Condition\":{\"ArnLike\":{\"AWS:SourceArn\":\"arn:aws:s3:::simtest-some-bucket\"}}}"
+    }
+   },
+   {
+    "op": "AddPermission",
+    "ok": false,
+    "status": 409,
+    "error": {
+     "Code": "ResourceConflictException",
+     "Message": "The statement id (s3) provided already exists. Please provide a new statement id, or remove the existing statement."
+    }
+   },
+   {
+    "op": "AddPermission",
+    "ok": true,
+    "status": 201,
+    "response": {
+     "Statement": "{\"Sid\":\"events\",\"Effect\":\"Allow\",\"Principal\":{\"Service\":\"events.amazonaws.com\"},\"Action\":\"lambda:InvokeFunction\",\"Resource\":\"arn:aws:lambda:ap-southeast-1:<account>:function:${f1}\",\"Condition\":{\"StringEquals\":{\"AWS:SourceAccount\":\"<account>\"},\"ArnLike\":{\"AWS:SourceArn\":\"arn:aws:events:ap-southeast-1:<account>:rule/simtest-rule\"}}}"
+    }
+   },
+   {
+    "op": "GetPolicy",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Policy": "{\"Version\":\"2012-10-17\",\"Id\":\"default\",\"Statement\":[{\"Sid\":\"s3\",\"Effect\":\"Allow\",\"Principal\":{\"Service\":\"s3.amazonaws.com\"},\"Action\":\"lambda:InvokeFunction\",\"Resource\":\"arn:aws:lambda:ap-southeast-1:<account>:function:${f1}\",\"Condition\":{\"ArnLike\":{\"AWS:SourceArn\":\"arn:aws:s3:::simtest-some-bucket\"}}},{\"Sid\":\"events\",\"Effect\":\"Allow\",\"Principal\":{\"Service\":\"events.amazonaws.com\"},\"Action\":\"lambda:InvokeFunction\",\"Resource\":\"arn:aws:lambda:ap-southeast-1:<account>:function:${f1}\",\"Condition\":{\"StringEquals\":{\"AWS:SourceAccount\":\"<account>\"},\"ArnLike\":{\"AWS:SourceArn\":\"arn:aws:events:ap-southeast-1:<account>:rule/simtest-rule\"}}}]}",
+     "RevisionId": "<RevisionId#2>"
+    }
+   },
+   {
+    "op": "AddPermission",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "1 validation error detected: Value 'bad action' at 'statementId' failed to satisfy constraint: Member must satisfy regular expression pattern: ([a-zA-Z0-9-_]+)"
+    }
+   },
+   {
+    "op": "AddPermission",
+    "ok": true,
+    "status": 201,
+    "response": {
+     "Statement": "{\"Sid\":\"badaction\",\"Effect\":\"Allow\",\"Principal\":{\"Service\":\"s3.amazonaws.com\"},\"Action\":\"lambda:NoSuchAction\",\"Resource\":\"arn:aws:lambda:ap-southeast-1:<account>:function:${f1}\"}"
+    }
+   },
+   {
+    "op": "AddPermission",
+    "ok": true,
+    "status": 201,
+    "response": {
+     "Statement": "{\"Sid\":\"url\",\"Effect\":\"Allow\",\"Principal\":\"*\",\"Action\":\"lambda:InvokeFunctionUrl\",\"Resource\":\"arn:aws:lambda:ap-southeast-1:<account>:function:${f1}\",\"Condition\":{\"StringEquals\":{\"lambda:FunctionUrlAuthType\":\"NONE\"}}}"
+    }
+   },
+   {
+    "op": "AddPermission",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "InvalidParameterValueException",
+     "Message": "The provided principal was invalid. Please check the principal and try again."
+    }
+   },
+   {
+    "op": "AddPermission",
+    "ok": true,
+    "status": 201,
+    "response": {
+     "Statement": "{\"Sid\":\"v1\",\"Effect\":\"Allow\",\"Principal\":{\"Service\":\"sns.amazonaws.com\"},\"Action\":\"lambda:InvokeFunction\",\"Resource\":\"arn:aws:lambda:ap-southeast-1:<account>:function:${f1}:1\"}"
+    }
+   },
+   {
+    "op": "AddPermission",
+    "ok": false,
+    "status": 404,
+    "error": {
+     "Code": "ResourceNotFoundException",
+     "Message": "Function not found: arn:aws:lambda:ap-southeast-1:<account>:function:${f1}:9"
+    }
+   },
+   {
+    "op": "AddPermission",
+    "ok": false,
+    "status": 412,
+    "error": {
+     "Code": "PreconditionFailedException",
+     "Message": "The Revision Id provided does not match the latest Revision Id. Call the GetPolicy API to retrieve the latest Revision Id"
+    }
+   },
+   {
+    "op": "GetPolicy",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Policy": "{\"Version\":\"2012-10-17\",\"Id\":\"default\",\"Statement\":[{\"Sid\":\"s3\",\"Effect\":\"Allow\",\"Principal\":{\"Service\":\"s3.amazonaws.com\"},\"Action\":\"lambda:InvokeFunction\",\"Resource\":\"arn:aws:lambda:ap-southeast-1:<account>:function:${f1}\",\"Condition\":{\"ArnLike\":{\"AWS:SourceArn\":\"arn:aws:s3:::simtest-some-bucket\"}}},{\"Sid\":\"events\",\"Effect\":\"Allow\",\"Principal\":{\"Service\":\"events.amazonaws.com\"},\"Action\":\"lambda:InvokeFunction\",\"Resource\":\"arn:aws:lambda:ap-southeast-1:<account>:function:${f1}\",\"Condition\":{\"StringEquals\":{\"AWS:SourceAccount\":\"<account>\"},\"ArnLike\":{\"AWS:SourceArn\":\"arn:aws:events:ap-southeast-1:<account>:rule/simtest-rule\"}}},{\"Sid\":\"badaction\",\"Effect\":\"Allow\",\"Principal\":{\"Service\":\"s3.amazonaws.com\"},\"Action\":\"lambda:NoSuchAction\",\"Resource\":\"arn:aws:lambda:ap-southeast-1:<account>:function:${f1}\"},{\"Sid\":\"url\",\"Effect\":\"Allow\",\"Principal\":\"*\",\"Action\":\"lambda:InvokeFunctionUrl\",\"Resource\":\"arn:aws:lambda:ap-southeast-1:<account>:function:${f1}\",\"Condition\":{\"StringEquals\":{\"lambda:FunctionUrlAuthType\":\"NONE\"}}}]}",
+     "RevisionId": "<RevisionId#3>"
+    }
+   },
+   {
+    "op": "GetPolicy",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Policy": "{\"Version\":\"2012-10-17\",\"Id\":\"default\",\"Statement\":[{\"Sid\":\"v1\",\"Effect\":\"Allow\",\"Principal\":{\"Service\":\"sns.amazonaws.com\"},\"Action\":\"lambda:InvokeFunction\",\"Resource\":\"arn:aws:lambda:ap-southeast-1:<account>:function:${f1}:1\"}]}",
+     "RevisionId": "<RevisionId#4>"
+    }
+   },
+   {
+    "op": "RemovePermission",
+    "ok": true,
+    "status": 204,
+    "response": {}
+   },
+   {
+    "op": "RemovePermission",
+    "ok": false,
+    "status": 404,
+    "error": {
+     "Code": "ResourceNotFoundException",
+     "Message": "Statement s3 is not found in resource policy."
+    }
+   },
+   {
+    "op": "RemovePermission",
+    "ok": false,
+    "status": 404,
+    "error": {
+     "Code": "ResourceNotFoundException",
+     "Message": "Statement v1 is not found in resource policy."
+    }
+   },
+   {
+    "op": "RemovePermission",
+    "ok": true,
+    "status": 204,
+    "response": {}
+   },
+   {
+    "op": "GetPolicy",
+    "ok": false,
+    "status": 404,
+    "error": {
+     "Code": "ResourceNotFoundException",
+     "Message": "The resource you requested does not exist."
+    }
+   },
+   {
+    "op": "RemovePermission",
+    "ok": true,
+    "status": 204,
+    "response": {}
+   },
+   {
+    "op": "RemovePermission",
+    "ok": true,
+    "status": 204,
+    "response": {}
+   },
+   {
+    "op": "RemovePermission",
+    "ok": false,
+    "status": 404,
+    "error": {
+     "Code": "ResourceNotFoundException",
+     "Message": "Statement acct is not found in resource policy."
+    }
+   },
+   {
+    "op": "GetPolicy",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Policy": "{\"Version\":\"2012-10-17\",\"Id\":\"default\",\"Statement\":[{\"Sid\":\"badaction\",\"Effect\":\"Allow\",\"Principal\":{\"Service\":\"s3.amazonaws.com\"},\"Action\":\"lambda:NoSuchAction\",\"Resource\":\"arn:aws:lambda:ap-southeast-1:<account>:function:${f1}\"}]}",
+     "RevisionId": "<RevisionId#5>"
+    }
+   }
+  ]
+ },
+ {
+  "name": "layers",
+  "service": "lambda",
+  "steps": [
+   {
+    "op": "PublishLayerVersion",
+    "ok": true,
+    "status": 201,
+    "response": {
+     "Content": {
+      "Location": "<Location>",
+      "CodeSha256": "oc5LVPEQdpgZr+TXb7igFWDEAcSsORVGuxu03QdEihs=",
+      "CodeSize": 142
+     },
+     "LayerArn": "arn:aws:lambda:ap-southeast-1:<account>:layer:${l1}",
+     "LayerVersionArn": "arn:aws:lambda:ap-southeast-1:<account>:layer:${l1}:1",
+     "Description": "first",
+     "CreatedDate": "<date>",
+     "Version": 1,
+     "CompatibleRuntimes": [
+      "python3.11"
+     ]
+    }
+   },
+   {
+    "op": "PublishLayerVersion",
+    "ok": true,
+    "status": 201,
+    "response": {
+     "Content": {
+      "Location": "<Location>",
+      "CodeSha256": "U+GDYU4liSAz6IxPr1OdxTtvl0vPDQ/uyJtUyS2mAqk=",
+      "CodeSize": 142
+     },
+     "LayerArn": "arn:aws:lambda:ap-southeast-1:<account>:layer:${l1}",
+     "LayerVersionArn": "arn:aws:lambda:ap-southeast-1:<account>:layer:${l1}:2",
+     "Description": "",
+     "CreatedDate": "<date>",
+     "Version": 2
+    }
+   },
+   {
+    "op": "GetLayerVersion",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Content": {
+      "Location": "<Location>",
+      "CodeSha256": "oc5LVPEQdpgZr+TXb7igFWDEAcSsORVGuxu03QdEihs=",
+      "CodeSize": 142
+     },
+     "LayerArn": "arn:aws:lambda:ap-southeast-1:<account>:layer:${l1}",
+     "LayerVersionArn": "arn:aws:lambda:ap-southeast-1:<account>:layer:${l1}:1",
+     "Description": "first",
+     "CreatedDate": "<date>",
+     "Version": 1,
+     "CompatibleRuntimes": [
+      "python3.11"
+     ]
+    }
+   },
+   {
+    "op": "GetLayerVersion",
+    "ok": false,
+    "status": 404,
+    "error": {
+     "Code": "ResourceNotFoundException",
+     "Message": "The resource you requested does not exist."
+    }
+   },
+   {
+    "op": "ListLayerVersions",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "LayerVersions": [
+      {
+       "LayerVersionArn": "arn:aws:lambda:ap-southeast-1:<account>:layer:${l1}:2",
+       "Version": 2,
+       "CreatedDate": "<date>"
+      },
+      {
+       "LayerVersionArn": "arn:aws:lambda:ap-southeast-1:<account>:layer:${l1}:1",
+       "Version": 1,
+       "Description": "first",
+       "CreatedDate": "<date>",
+       "CompatibleRuntimes": [
+        "python3.11"
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "op": "CreateFunction",
+    "ok": true,
+    "status": 201,
+    "response": {
+     "FunctionName": "${f1}",
+     "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}",
+     "Runtime": "python3.11",
+     "Role": "${role}",
+     "Handler": "handler.handler",
+     "CodeSize": 207,
+     "Description": "",
+     "Timeout": 3,
+     "MemorySize": 128,
+     "LastModified": "<date>",
+     "CodeSha256": "Fw8VXzMtJVXPsPKkZz+sEsfcJ1/qZy94BtdSufavT7o=",
+     "Version": "$LATEST",
+     "TracingConfig": {
+      "Mode": "PassThrough"
+     },
+     "RevisionId": "<RevisionId#1>",
+     "Layers": [
+      {
+       "Arn": "arn:aws:lambda:ap-southeast-1:<account>:layer:${l1}:1",
+       "CodeSize": 142
+      }
+     ],
+     "State": "Pending",
+     "StateReason": "The function is being created.",
+     "StateReasonCode": "Creating",
+     "PackageType": "Zip",
+     "Architectures": [
+      "x86_64"
+     ],
+     "EphemeralStorage": {
+      "Size": 512
+     },
+     "SnapStart": {
+      "ApplyOn": "None",
+      "OptimizationStatus": "Off"
+     },
+     "RuntimeVersionConfig": {
+      "RuntimeVersionArn": "<RuntimeVersionArn>"
+     },
+     "LoggingConfig": {
+      "LogFormat": "Text",
+      "LogGroup": "/aws/lambda/${f1}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "StatusCode": 200,
+     "ExecutedVersion": "$LATEST",
+     "Payload": {
+      "$len": 45,
+      "$text": "{\"value\": 1, \"file\": \"/opt/python/helper.py\"}"
+     }
+    }
+   },
+   {
+    "op": "GetFunctionConfiguration",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "FunctionName": "${f1}",
+     "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}",
+     "Runtime": "python3.11",
+     "Role": "${role}",
+     "Handler": "handler.handler",
+     "CodeSize": 207,
+     "Description": "",
+     "Timeout": 3,
+     "MemorySize": 128,
+     "LastModified": "<date>",
+     "CodeSha256": "Fw8VXzMtJVXPsPKkZz+sEsfcJ1/qZy94BtdSufavT7o=",
+     "Version": "$LATEST",
+     "TracingConfig": {
+      "Mode": "PassThrough"
+     },
+     "RevisionId": "<RevisionId#2>",
+     "Layers": [
+      {
+       "Arn": "arn:aws:lambda:ap-southeast-1:<account>:layer:${l1}:1",
+       "CodeSize": 142
+      }
+     ],
+     "State": "Active",
+     "LastUpdateStatus": "Successful",
+     "PackageType": "Zip",
+     "Architectures": [
+      "x86_64"
+     ],
+     "EphemeralStorage": {
+      "Size": 512
+     },
+     "SnapStart": {
+      "ApplyOn": "None",
+      "OptimizationStatus": "Off"
+     },
+     "RuntimeVersionConfig": {
+      "RuntimeVersionArn": "<RuntimeVersionArn>"
+     },
+     "LoggingConfig": {
+      "LogFormat": "Text",
+      "LogGroup": "/aws/lambda/${f1}"
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "FunctionName": "${f1}",
+     "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}",
+     "Runtime": "python3.11",
+     "Role": "${role}",
+     "Handler": "handler.handler",
+     "CodeSize": 207,
+     "Description": "",
+     "Timeout": 3,
+     "MemorySize": 128,
+     "LastModified": "<date>",
+     "CodeSha256": "Fw8VXzMtJVXPsPKkZz+sEsfcJ1/qZy94BtdSufavT7o=",
+     "Version": "$LATEST",
+     "TracingConfig": {
+      "Mode": "PassThrough"
+     },
+     "RevisionId": "<RevisionId#3>",
+     "Layers": [
+      {
+       "Arn": "arn:aws:lambda:ap-southeast-1:<account>:layer:${l1}:2",
+       "CodeSize": 142
+      }
+     ],
+     "State": "Active",
+     "LastUpdateStatus": "InProgress",
+     "LastUpdateStatusReason": "The function is being created.",
+     "LastUpdateStatusReasonCode": "Creating",
+     "PackageType": "Zip",
+     "Architectures": [
+      "x86_64"
+     ],
+     "EphemeralStorage": {
+      "Size": 512
+     },
+     "SnapStart": {
+      "ApplyOn": "None",
+      "OptimizationStatus": "Off"
+     },
+     "RuntimeVersionConfig": {
+      "RuntimeVersionArn": "<RuntimeVersionArn>"
+     },
+     "LoggingConfig": {
+      "LogFormat": "Text",
+      "LogGroup": "/aws/lambda/${f1}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "StatusCode": 200,
+     "ExecutedVersion": "$LATEST",
+     "Payload": {
+      "$len": 45,
+      "$text": "{\"value\": 2, \"file\": \"/opt/python/helper.py\"}"
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "InvalidParameterValueException",
+     "Message": "Layer version arn:aws:lambda:ap-southeast-1:<account>:layer:${l1}:9 does not exist."
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "1 validation error detected: Value '[arn:aws:lambda:ap-southeast-1:<account>:layer:${l1}]' at 'layers' failed to satisfy constraint: Member must satisfy constraint: [Member must have length less than or equal to 2048, Member must have length greater than or equal to 1, Member must satisfy regular expression pattern: ((arn:(aws[a-zA-Z-]*)?:lambda:(eusc-)?[a-z]{2}((-gov)|(-iso([a-z]?)))?-[a-z]+-\\d{1}:\\d{12}:layer:[a-zA-Z0-9-_]+:[0-9]+)|(arn:[a-zA-Z0-9-]+:lambda:::awslayer:[a-zA-Z0-9-_]+)), Member must not be null]"
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "InvalidParameterValueException",
+     "Message": "Two different versions of the same layer are not allowed to be referenced in the same function. arn:aws:lambda:ap-southeast-1:<account>:layer:${l1}:1 and arn:aws:lambda:ap-southeast-1:<account>:layer:${l1}:2 are versions of the same layer."
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "InvalidParameterValueException",
+     "Message": "Cannot reference more than 5 layers."
+    }
+   },
+   {
+    "op": "DeleteLayerVersion",
+    "ok": true,
+    "status": 204,
+    "response": {}
+   },
+   {
+    "op": "DeleteLayerVersion",
+    "ok": true,
+    "status": 204,
+    "response": {}
+   },
+   {
+    "op": "Invoke",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "StatusCode": 200,
+     "ExecutedVersion": "$LATEST",
+     "Payload": {
+      "$len": 45,
+      "$text": "{\"value\": 2, \"file\": \"/opt/python/helper.py\"}"
+     }
+    }
+   },
+   {
+    "op": "GetFunctionConfiguration",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "FunctionName": "${f1}",
+     "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}",
+     "Runtime": "python3.11",
+     "Role": "${role}",
+     "Handler": "handler.handler",
+     "CodeSize": 207,
+     "Description": "",
+     "Timeout": 3,
+     "MemorySize": 128,
+     "LastModified": "<date>",
+     "CodeSha256": "Fw8VXzMtJVXPsPKkZz+sEsfcJ1/qZy94BtdSufavT7o=",
+     "Version": "$LATEST",
+     "TracingConfig": {
+      "Mode": "PassThrough"
+     },
+     "RevisionId": "<RevisionId#4>",
+     "Layers": [
+      {
+       "Arn": "arn:aws:lambda:ap-southeast-1:<account>:layer:${l1}:2",
+       "CodeSize": 142
+      }
+     ],
+     "State": "Active",
+     "LastUpdateStatus": "Successful",
+     "PackageType": "Zip",
+     "Architectures": [
+      "x86_64"
+     ],
+     "EphemeralStorage": {
+      "Size": 512
+     },
+     "SnapStart": {
+      "ApplyOn": "None",
+      "OptimizationStatus": "Off"
+     },
+     "RuntimeVersionConfig": {
+      "RuntimeVersionArn": "<RuntimeVersionArn>"
+     },
+     "LoggingConfig": {
+      "LogFormat": "Text",
+      "LogGroup": "/aws/lambda/${f1}"
+     }
+    }
+   },
+   {
+    "op": "GetLayerVersion",
+    "ok": false,
+    "status": 404,
+    "error": {
+     "Code": "ResourceNotFoundException",
+     "Message": "The resource you requested does not exist."
+    }
+   },
+   {
+    "op": "ListLayerVersions",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "LayerVersions": [
+      {
+       "LayerVersionArn": "arn:aws:lambda:ap-southeast-1:<account>:layer:${l1}:1",
+       "Version": 1,
+       "Description": "first",
+       "CreatedDate": "<date>",
+       "CompatibleRuntimes": [
+        "python3.11"
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "op": "PublishLayerVersion",
+    "ok": true,
+    "status": 201,
+    "response": {
+     "Content": {
+      "Location": "<Location>",
+      "CodeSha256": "+u43f/WvAzi2ErHplUmWJkglMcYO/H00cWGUA4VcgV8=",
+      "CodeSize": 142
+     },
+     "LayerArn": "arn:aws:lambda:ap-southeast-1:<account>:layer:${l1}",
+     "LayerVersionArn": "arn:aws:lambda:ap-southeast-1:<account>:layer:${l1}:3",
+     "Description": "",
+     "CreatedDate": "<date>",
+     "Version": 3
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "FunctionName": "${f1}",
+     "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}",
+     "Runtime": "python3.11",
+     "Role": "${role}",
+     "Handler": "handler.handler",
+     "CodeSize": 207,
+     "Description": "",
+     "Timeout": 3,
+     "MemorySize": 128,
+     "LastModified": "<date>",
+     "CodeSha256": "Fw8VXzMtJVXPsPKkZz+sEsfcJ1/qZy94BtdSufavT7o=",
+     "Version": "$LATEST",
+     "TracingConfig": {
+      "Mode": "PassThrough"
+     },
+     "RevisionId": "<RevisionId#5>",
+     "State": "Active",
+     "LastUpdateStatus": "InProgress",
+     "LastUpdateStatusReason": "The function is being created.",
+     "LastUpdateStatusReasonCode": "Creating",
+     "PackageType": "Zip",
+     "Architectures": [
+      "x86_64"
+     ],
+     "EphemeralStorage": {
+      "Size": 512
+     },
+     "SnapStart": {
+      "ApplyOn": "None",
+      "OptimizationStatus": "Off"
+     },
+     "RuntimeVersionConfig": {
+      "RuntimeVersionArn": "<RuntimeVersionArn>"
+     },
+     "LoggingConfig": {
+      "LogFormat": "Text",
+      "LogGroup": "/aws/lambda/${f1}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "StatusCode": 200,
+     "FunctionError": "Unhandled",
+     "ExecutedVersion": "$LATEST",
+     "Payload": {
+      "$len": 156,
+      "$text": "{\"errorMessage\": \"Unable to import module 'handler': No module named 'helper'\", \"errorType\": \"Runtime.ImportModuleError\", \"requestId\": \"\", \"stackTrace\": []}"
+     }
+    }
+   },
+   {
+    "op": "PublishLayerVersion",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "InvalidParameterValueException",
+     "Message": "Could not unzip uploaded file. Please check your file, then try to upload again."
+    }
+   },
+   {
+    "op": "PublishLayerVersion",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "InvalidParameterValueException",
+     "Message": "Invalid Layer Version content specified"
+    }
+   }
+  ]
+ },
+ {
+  "name": "what_a_handler_sees",
+  "service": "lambda",
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "ok": true,
+    "status": 201,
+    "response": {
+     "FunctionName": "${f1}",
+     "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}",
+     "Runtime": "python3.11",
+     "Role": "${role}",
+     "Handler": "handler.handler",
+     "CodeSize": 717,
+     "Description": "",
+     "Timeout": 7,
+     "MemorySize": 256,
+     "LastModified": "<date>",
+     "CodeSha256": "cP5C6kE6FzNhPqBsrlZRALifx0093D0WQ8QR57drkYU=",
+     "Version": "1",
+     "Environment": {
+      "Variables": {
+       "STAGE": "dev"
+      }
+     },
+     "TracingConfig": {
+      "Mode": "PassThrough"
+     },
+     "RevisionId": "<RevisionId#1>",
+     "State": "Pending",
+     "StateReason": "The function is being created.",
+     "StateReasonCode": "Creating",
+     "PackageType": "Zip",
+     "Architectures": [
+      "x86_64"
+     ],
+     "EphemeralStorage": {
+      "Size": 512
+     },
+     "SnapStart": {
+      "ApplyOn": "None",
+      "OptimizationStatus": "Off"
+     },
+     "RuntimeVersionConfig": {
+      "RuntimeVersionArn": "<RuntimeVersionArn>"
+     },
+     "LoggingConfig": {
+      "LogFormat": "Text",
+      "LogGroup": "/aws/lambda/${f1}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "StatusCode": 200,
+     "ExecutedVersion": "$LATEST",
+     "Payload": {
+      "$len": 1868,
+      "$text": "{\"env_names\": [\"AWS_ACCESS_KEY_ID\", \"AWS_DEFAULT_REGION\", \"AWS_EXECUTION_ENV\", \"AWS_LAMBDA_FUNCTION_MEMORY_SIZE\", \"AWS_LAMBDA_FUNCTION_NAME\", \"AWS_LAMBDA_FUNCTION_VERSION\", \"AWS_LAMBDA_INITIALIZATION_TYPE\", \"AWS_LAMBDA_LOG_GROUP_NAME\", \"AWS_LAMBDA_LOG_STREAM_NAME\", \"AWS_LAMBDA_METADATA_API\", \"AWS_LAMBDA_METADATA_TOKEN\", \"AWS_LAMBDA_RUNTIME_API\", \"AWS_LAMBDA_TLS_PROFILE\", \"AWS_REGION\", \"AWS_SECRET_ACCESS_KEY\", \"AWS_SESSION_TOKEN\", \"AWS_XRAY_CONTEXT_MISSING\", \"AWS_XRAY_DAEMON_ADDRESS\", \"LAMBDA_RUNTIME_DIR\", \"LAMBDA_TASK_ROOT\", \"LANG\", \"LD_LIBRARY_PATH\", \"PATH\", \"PYTHONPATH\", \"STAGE\", \"TZ\", \"_AWS_XRAY_DAEMON_ADDRESS\", \"_AWS_XRAY_DAEMON_PORT\", \"_HANDLER\", \"_X_AMZN_TRACE_ID\"], \"env\": {\"AWS_REGION\": \"ap-southeast-1\", \"AWS_DEFAULT_REGION\": \"ap-southeast-1\", \"AWS_EXECUTION_ENV\": \"AWS_Lambda_python3.11\", \"AWS_LAMBDA_FUNCTION_MEMORY_SIZE\": \"256\", \"AWS_LAMBDA_FUNCTION_VERSION\": \"$LATEST\", \"AWS_LAMBDA_INITIALIZATION_TYPE\": \"on-demand\", \"AWS_LAMBDA_LOG_GROUP_NAME\": \"/aws/lambda/${f1}\", \"AWS_LAMBDA_FUNCTION_NAME\": \"${f1}\", \"LAMBDA_TASK_ROOT\": \"/var/task\", \"LAMBDA_RUNTIME_DIR\": \"/var/runtime\", \"TZ\": \":UTC\", \"LANG\": \"en_US.UTF-8\", \"_HANDLER\": \"handler.handler\", \"STAGE\": \"dev\"}, \"ctx\": {\"function_name\": \"${f1}\", \"function_version\": \"$LATEST\", \"invoked_function_arn\": \"arn:aws:lambda:ap-southeast-1:<account>:function:${f1}\", \"memory_limit_in_mb\": \"256\", \"log_group_name\": \"/aws/lambda/${f1}\", \"has_stream\": true, \"request_id_length\": 36, \"remaining_positive\": true, \"client_context_custom\": null, \"attributes\": [\"aws_request_id\", \"client_context\", \"function_name\", \"function_version\", \"get_remaining_time_in_millis\", \"identity\", \"invoked_function_arn\", \"log\", \"log_group_name\", \"log_stream_name\", \"memory_limit_in_mb\", \"tenant_id\", \"w3c\"]}, \"cwd\": \"/var/task\", \"event_type\": \"dict\"}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "StatusCode": 200,
+     "ExecutedVersion": "1",
+     "Payload": {
+      "$len": 1858,
+      "$text": "{\"env_names\": [\"AWS_ACCESS_KEY_ID\", \"AWS_DEFAULT_REGION\", \"AWS_EXECUTION_ENV\", \"AWS_LAMBDA_FUNCTION_MEMORY_SIZE\", \"AWS_LAMBDA_FUNCTION_NAME\", \"AWS_LAMBDA_FUNCTION_VERSION\", \"AWS_LAMBDA_INITIALIZATION_TYPE\", \"AWS_LAMBDA_LOG_GROUP_NAME\", \"AWS_LAMBDA_LOG_STREAM_NAME\", \"AWS_LAMBDA_METADATA_API\", \"AWS_LAMBDA_METADATA_TOKEN\", \"AWS_LAMBDA_RUNTIME_API\", \"AWS_LAMBDA_TLS_PROFILE\", \"AWS_REGION\", \"AWS_SECRET_ACCESS_KEY\", \"AWS_SESSION_TOKEN\", \"AWS_XRAY_CONTEXT_MISSING\", \"AWS_XRAY_DAEMON_ADDRESS\", \"LAMBDA_RUNTIME_DIR\", \"LAMBDA_TASK_ROOT\", \"LANG\", \"LD_LIBRARY_PATH\", \"PATH\", \"PYTHONPATH\", \"STAGE\", \"TZ\", \"_AWS_XRAY_DAEMON_ADDRESS\", \"_AWS_XRAY_DAEMON_PORT\", \"_HANDLER\", \"_X_AMZN_TRACE_ID\"], \"env\": {\"AWS_REGION\": \"ap-southeast-1\", \"AWS_DEFAULT_REGION\": \"ap-southeast-1\", \"AWS_EXECUTION_ENV\": \"AWS_Lambda_python3.11\", \"AWS_LAMBDA_FUNCTION_MEMORY_SIZE\": \"256\", \"AWS_LAMBDA_FUNCTION_VERSION\": \"1\", \"AWS_LAMBDA_INITIALIZATION_TYPE\": \"on-demand\", \"AWS_LAMBDA_LOG_GROUP_NAME\": \"/aws/lambda/${f1}\", \"AWS_LAMBDA_FUNCTION_NAME\": \"${f1}\", \"LAMBDA_TASK_ROOT\": \"/var/task\", \"LAMBDA_RUNTIME_DIR\": \"/var/runtime\", \"TZ\": \":UTC\", \"LANG\": \"en_US.UTF-8\", \"_HANDLER\": \"handler.handler\", \"STAGE\": \"dev\"}, \"ctx\": {\"function_name\": \"${f1}\", \"function_version\": \"1\", \"invoked_function_arn\": \"arn:aws:lambda:ap-southeast-1:<account>:function:${f1}:1\", \"memory_limit_in_mb\": \"256\", \"log_group_name\": \"/aws/lambda/${f1}\", \"has_stream\": true, \"request_id_length\": 36, \"remaining_positive\": true, \"client_context_custom\": null, \"attributes\": [\"aws_request_id\", \"client_context\", \"function_name\", \"function_version\", \"get_remaining_time_in_millis\", \"identity\", \"invoked_function_arn\", \"log\", \"log_group_name\", \"log_stream_name\", \"memory_limit_in_mb\", \"tenant_id\", \"w3c\"]}, \"cwd\": \"/var/task\", \"event_type\": \"list\"}"
+     }
+    }
+   },
+   {
+    "op": "CreateAlias",
+    "ok": true,
+    "status": 201,
+    "response": {
+     "AliasArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}:live",
+     "Name": "live",
+     "FunctionVersion": "1",
+     "Description": "",
+     "RevisionId": "<RevisionId#2>"
+    }
+   },
+   {
+    "op": "Invoke",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "StatusCode": 200,
+     "ExecutedVersion": "1",
+     "Payload": {
+      "$len": 1860,
+      "$text": "{\"env_names\": [\"AWS_ACCESS_KEY_ID\", \"AWS_DEFAULT_REGION\", \"AWS_EXECUTION_ENV\", \"AWS_LAMBDA_FUNCTION_MEMORY_SIZE\", \"AWS_LAMBDA_FUNCTION_NAME\", \"AWS_LAMBDA_FUNCTION_VERSION\", \"AWS_LAMBDA_INITIALIZATION_TYPE\", \"AWS_LAMBDA_LOG_GROUP_NAME\", \"AWS_LAMBDA_LOG_STREAM_NAME\", \"AWS_LAMBDA_METADATA_API\", \"AWS_LAMBDA_METADATA_TOKEN\", \"AWS_LAMBDA_RUNTIME_API\", \"AWS_LAMBDA_TLS_PROFILE\", \"AWS_REGION\", \"AWS_SECRET_ACCESS_KEY\", \"AWS_SESSION_TOKEN\", \"AWS_XRAY_CONTEXT_MISSING\", \"AWS_XRAY_DAEMON_ADDRESS\", \"LAMBDA_RUNTIME_DIR\", \"LAMBDA_TASK_ROOT\", \"LANG\", \"LD_LIBRARY_PATH\", \"PATH\", \"PYTHONPATH\", \"STAGE\", \"TZ\", \"_AWS_XRAY_DAEMON_ADDRESS\", \"_AWS_XRAY_DAEMON_PORT\", \"_HANDLER\", \"_X_AMZN_TRACE_ID\"], \"env\": {\"AWS_REGION\": \"ap-southeast-1\", \"AWS_DEFAULT_REGION\": \"ap-southeast-1\", \"AWS_EXECUTION_ENV\": \"AWS_Lambda_python3.11\", \"AWS_LAMBDA_FUNCTION_MEMORY_SIZE\": \"256\", \"AWS_LAMBDA_FUNCTION_VERSION\": \"1\", \"AWS_LAMBDA_INITIALIZATION_TYPE\": \"on-demand\", \"AWS_LAMBDA_LOG_GROUP_NAME\": \"/aws/lambda/${f1}\", \"AWS_LAMBDA_FUNCTION_NAME\": \"${f1}\", \"LAMBDA_TASK_ROOT\": \"/var/task\", \"LAMBDA_RUNTIME_DIR\": \"/var/runtime\", \"TZ\": \":UTC\", \"LANG\": \"en_US.UTF-8\", \"_HANDLER\": \"handler.handler\", \"STAGE\": \"dev\"}, \"ctx\": {\"function_name\": \"${f1}\", \"function_version\": \"1\", \"invoked_function_arn\": \"arn:aws:lambda:ap-southeast-1:<account>:function:${f1}:live\", \"memory_limit_in_mb\": \"256\", \"log_group_name\": \"/aws/lambda/${f1}\", \"has_stream\": true, \"request_id_length\": 36, \"remaining_positive\": true, \"client_context_custom\": null, \"attributes\": [\"aws_request_id\", \"client_context\", \"function_name\", \"function_version\", \"get_remaining_time_in_millis\", \"identity\", \"invoked_function_arn\", \"log\", \"log_group_name\", \"log_stream_name\", \"memory_limit_in_mb\", \"tenant_id\", \"w3c\"]}, \"cwd\": \"/var/task\", \"event_type\": \"str\"}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "StatusCode": 200,
+     "ExecutedVersion": "$LATEST",
+     "Payload": {
+      "$len": 1868,
+      "$text": "{\"env_names\": [\"AWS_ACCESS_KEY_ID\", \"AWS_DEFAULT_REGION\", \"AWS_EXECUTION_ENV\", \"AWS_LAMBDA_FUNCTION_MEMORY_SIZE\", \"AWS_LAMBDA_FUNCTION_NAME\", \"AWS_LAMBDA_FUNCTION_VERSION\", \"AWS_LAMBDA_INITIALIZATION_TYPE\", \"AWS_LAMBDA_LOG_GROUP_NAME\", \"AWS_LAMBDA_LOG_STREAM_NAME\", \"AWS_LAMBDA_METADATA_API\", \"AWS_LAMBDA_METADATA_TOKEN\", \"AWS_LAMBDA_RUNTIME_API\", \"AWS_LAMBDA_TLS_PROFILE\", \"AWS_REGION\", \"AWS_SECRET_ACCESS_KEY\", \"AWS_SESSION_TOKEN\", \"AWS_XRAY_CONTEXT_MISSING\", \"AWS_XRAY_DAEMON_ADDRESS\", \"LAMBDA_RUNTIME_DIR\", \"LAMBDA_TASK_ROOT\", \"LANG\", \"LD_LIBRARY_PATH\", \"PATH\", \"PYTHONPATH\", \"STAGE\", \"TZ\", \"_AWS_XRAY_DAEMON_ADDRESS\", \"_AWS_XRAY_DAEMON_PORT\", \"_HANDLER\", \"_X_AMZN_TRACE_ID\"], \"env\": {\"AWS_REGION\": \"ap-southeast-1\", \"AWS_DEFAULT_REGION\": \"ap-southeast-1\", \"AWS_EXECUTION_ENV\": \"AWS_Lambda_python3.11\", \"AWS_LAMBDA_FUNCTION_MEMORY_SIZE\": \"256\", \"AWS_LAMBDA_FUNCTION_VERSION\": \"$LATEST\", \"AWS_LAMBDA_INITIALIZATION_TYPE\": \"on-demand\", \"AWS_LAMBDA_LOG_GROUP_NAME\": \"/aws/lambda/${f1}\", \"AWS_LAMBDA_FUNCTION_NAME\": \"${f1}\", \"LAMBDA_TASK_ROOT\": \"/var/task\", \"LAMBDA_RUNTIME_DIR\": \"/var/runtime\", \"TZ\": \":UTC\", \"LANG\": \"en_US.UTF-8\", \"_HANDLER\": \"handler.handler\", \"STAGE\": \"dev\"}, \"ctx\": {\"function_name\": \"${f1}\", \"function_version\": \"$LATEST\", \"invoked_function_arn\": \"arn:aws:lambda:ap-southeast-1:<account>:function:${f1}\", \"memory_limit_in_mb\": \"256\", \"log_group_name\": \"/aws/lambda/${f1}\", \"has_stream\": true, \"request_id_length\": 36, \"remaining_positive\": true, \"client_context_custom\": null, \"attributes\": [\"aws_request_id\", \"client_context\", \"function_name\", \"function_version\", \"get_remaining_time_in_millis\", \"identity\", \"invoked_function_arn\", \"log\", \"log_group_name\", \"log_stream_name\", \"memory_limit_in_mb\", \"tenant_id\", \"w3c\"]}, \"cwd\": \"/var/task\", \"event_type\": \"dict\"}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "StatusCode": 200,
+     "ExecutedVersion": "$LATEST",
+     "Payload": {
+      "$len": 1874,
+      "$text": "{\"env_names\": [\"AWS_ACCESS_KEY_ID\", \"AWS_DEFAULT_REGION\", \"AWS_EXECUTION_ENV\", \"AWS_LAMBDA_FUNCTION_MEMORY_SIZE\", \"AWS_LAMBDA_FUNCTION_NAME\", \"AWS_LAMBDA_FUNCTION_VERSION\", \"AWS_LAMBDA_INITIALIZATION_TYPE\", \"AWS_LAMBDA_LOG_GROUP_NAME\", \"AWS_LAMBDA_LOG_STREAM_NAME\", \"AWS_LAMBDA_METADATA_API\", \"AWS_LAMBDA_METADATA_TOKEN\", \"AWS_LAMBDA_RUNTIME_API\", \"AWS_LAMBDA_TLS_PROFILE\", \"AWS_REGION\", \"AWS_SECRET_ACCESS_KEY\", \"AWS_SESSION_TOKEN\", \"AWS_XRAY_CONTEXT_MISSING\", \"AWS_XRAY_DAEMON_ADDRESS\", \"LAMBDA_RUNTIME_DIR\", \"LAMBDA_TASK_ROOT\", \"LANG\", \"LD_LIBRARY_PATH\", \"PATH\", \"PYTHONPATH\", \"STAGE\", \"TZ\", \"_AWS_XRAY_DAEMON_ADDRESS\", \"_AWS_XRAY_DAEMON_PORT\", \"_HANDLER\", \"_X_AMZN_TRACE_ID\"], \"env\": {\"AWS_REGION\": \"ap-southeast-1\", \"AWS_DEFAULT_REGION\": \"ap-southeast-1\", \"AWS_EXECUTION_ENV\": \"AWS_Lambda_python3.11\", \"AWS_LAMBDA_FUNCTION_MEMORY_SIZE\": \"256\", \"AWS_LAMBDA_FUNCTION_VERSION\": \"$LATEST\", \"AWS_LAMBDA_INITIALIZATION_TYPE\": \"on-demand\", \"AWS_LAMBDA_LOG_GROUP_NAME\": \"/aws/lambda/${f1}\", \"AWS_LAMBDA_FUNCTION_NAME\": \"${f1}\", \"LAMBDA_TASK_ROOT\": \"/var/task\", \"LAMBDA_RUNTIME_DIR\": \"/var/runtime\", \"TZ\": \":UTC\", \"LANG\": \"en_US.UTF-8\", \"_HANDLER\": \"handler.handler\", \"STAGE\": \"dev\"}, \"ctx\": {\"function_name\": \"${f1}\", \"function_version\": \"$LATEST\", \"invoked_function_arn\": \"arn:aws:lambda:ap-southeast-1:<account>:function:${f1}\", \"memory_limit_in_mb\": \"256\", \"log_group_name\": \"/aws/lambda/${f1}\", \"has_stream\": true, \"request_id_length\": 36, \"remaining_positive\": true, \"client_context_custom\": {\"k\": \"v\"}, \"attributes\": [\"aws_request_id\", \"client_context\", \"function_name\", \"function_version\", \"get_remaining_time_in_millis\", \"identity\", \"invoked_function_arn\", \"log\", \"log_group_name\", \"log_stream_name\", \"memory_limit_in_mb\", \"tenant_id\", \"w3c\"]}, \"cwd\": \"/var/task\", \"event_type\": \"dict\"}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "InvalidRequestContentException",
+     "Message": "Client context must be a valid Base64-encoded JSON object."
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "InvalidParameterValueException",
+     "Message": "Lambda was unable to configure your environment variables because the environment variables you have provided exceeded the 4KB limit. Measured size: 4107 bytes"
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "1 validation error detected: Value at 'environment.variables' failed to satisfy constraint: Map keys must satisfy constraint: [Member must satisfy regular expression pattern: [a-zA-Z]([a-zA-Z0-9_])+]"
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "1 validation error detected: Value at 'environment.variables' failed to satisfy constraint: Map keys must satisfy constraint: [Member must satisfy regular expression pattern: [a-zA-Z]([a-zA-Z0-9_])+]"
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "FunctionName": "${f1}",
+     "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}",
+     "Runtime": "python3.11",
+     "Role": "${role}",
+     "Handler": "handler.handler",
+     "CodeSize": 717,
+     "Description": "",
+     "Timeout": 7,
+     "MemorySize": 256,
+     "LastModified": "<date>",
+     "CodeSha256": "cP5C6kE6FzNhPqBsrlZRALifx0093D0WQ8QR57drkYU=",
+     "Version": "$LATEST",
+     "Environment": {
+      "Variables": {
+       "TZ": "Asia/Singapore",
+       "LANG": "C"
+      }
+     },
+     "TracingConfig": {
+      "Mode": "PassThrough"
+     },
+     "RevisionId": "<RevisionId#3>",
+     "State": "Active",
+     "LastUpdateStatus": "InProgress",
+     "LastUpdateStatusReason": "The function is being created.",
+     "LastUpdateStatusReasonCode": "Creating",
+     "PackageType": "Zip",
+     "Architectures": [
+      "x86_64"
+     ],
+     "EphemeralStorage": {
+      "Size": 512
+     },
+     "SnapStart": {
+      "ApplyOn": "None",
+      "OptimizationStatus": "Off"
+     },
+     "RuntimeVersionConfig": {
+      "RuntimeVersionArn": "<RuntimeVersionArn>"
+     },
+     "LoggingConfig": {
+      "LogFormat": "Text",
+      "LogGroup": "/aws/lambda/${f1}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "StatusCode": 200,
+     "ExecutedVersion": "$LATEST",
+     "Payload": {
+      "$len": 1858,
+      "$text": "{\"env_names\": [\"AWS_ACCESS_KEY_ID\", \"AWS_DEFAULT_REGION\", \"AWS_EXECUTION_ENV\", \"AWS_LAMBDA_FUNCTION_MEMORY_SIZE\", \"AWS_LAMBDA_FUNCTION_NAME\", \"AWS_LAMBDA_FUNCTION_VERSION\", \"AWS_LAMBDA_INITIALIZATION_TYPE\", \"AWS_LAMBDA_LOG_GROUP_NAME\", \"AWS_LAMBDA_LOG_STREAM_NAME\", \"AWS_LAMBDA_METADATA_API\", \"AWS_LAMBDA_METADATA_TOKEN\", \"AWS_LAMBDA_RUNTIME_API\", \"AWS_LAMBDA_TLS_PROFILE\", \"AWS_REGION\", \"AWS_SECRET_ACCESS_KEY\", \"AWS_SESSION_TOKEN\", \"AWS_XRAY_CONTEXT_MISSING\", \"AWS_XRAY_DAEMON_ADDRESS\", \"LAMBDA_RUNTIME_DIR\", \"LAMBDA_TASK_ROOT\", \"LANG\", \"LD_LIBRARY_PATH\", \"PATH\", \"PYTHONPATH\", \"TZ\", \"_AWS_XRAY_DAEMON_ADDRESS\", \"_AWS_XRAY_DAEMON_PORT\", \"_HANDLER\", \"_X_AMZN_TRACE_ID\"], \"env\": {\"AWS_REGION\": \"ap-southeast-1\", \"AWS_DEFAULT_REGION\": \"ap-southeast-1\", \"AWS_EXECUTION_ENV\": \"AWS_Lambda_python3.11\", \"AWS_LAMBDA_FUNCTION_MEMORY_SIZE\": \"256\", \"AWS_LAMBDA_FUNCTION_VERSION\": \"$LATEST\", \"AWS_LAMBDA_INITIALIZATION_TYPE\": \"on-demand\", \"AWS_LAMBDA_LOG_GROUP_NAME\": \"/aws/lambda/${f1}\", \"AWS_LAMBDA_FUNCTION_NAME\": \"${f1}\", \"LAMBDA_TASK_ROOT\": \"/var/task\", \"LAMBDA_RUNTIME_DIR\": \"/var/runtime\", \"TZ\": \"Asia/Singapore\", \"LANG\": \"C\", \"_HANDLER\": \"handler.handler\", \"STAGE\": null}, \"ctx\": {\"function_name\": \"${f1}\", \"function_version\": \"$LATEST\", \"invoked_function_arn\": \"arn:aws:lambda:ap-southeast-1:<account>:function:${f1}\", \"memory_limit_in_mb\": \"256\", \"log_group_name\": \"/aws/lambda/${f1}\", \"has_stream\": true, \"request_id_length\": 36, \"remaining_positive\": true, \"client_context_custom\": null, \"attributes\": [\"aws_request_id\", \"client_context\", \"function_name\", \"function_version\", \"get_remaining_time_in_millis\", \"identity\", \"invoked_function_arn\", \"log\", \"log_group_name\", \"log_stream_name\", \"memory_limit_in_mb\", \"tenant_id\", \"w3c\"]}, \"cwd\": \"/var/task\", \"event_type\": \"dict\"}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "ok": false,
+    "status": 413,
+    "error": {
+     "Code": "RequestEntityTooLargeException",
+     "Message": "6291457 byte payload is too large for the RequestResponse invocation type (limit 6291456 bytes)"
+    }
+   },
+   {
+    "op": "Invoke",
+    "ok": false,
+    "status": 413,
+    "error": {
+     "Code": "RequestEntityTooLargeException",
+     "Message": "1048577 byte payload is too large for the Event invocation type (limit 1048576 bytes)"
+    }
+   },
+   {
+    "op": "Invoke",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "InvalidRequestContentException",
+     "Message": "Could not parse request body into json: Could not parse payload into json: No payload content found"
+    }
+   }
+  ]
+ }
+]
