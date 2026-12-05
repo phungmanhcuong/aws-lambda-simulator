@@ -48,7 +48,6 @@ def comparison_md(d: dict) -> str:
              "The engine was frozen before these two files were written, they were scored once, and the engine was not",
              "changed afterwards.", "", "| | " + " | ".join(NAMES[t] for t in targets) + " |", "|---|" + "---|" * len(targets)]
     held = {t: totals(d, t, HELD) for t in targets}
-    has_held = any(name in d["files"] for name in HELD)
     lines.append("| Scenarios that agree with real Lambda | " + " | ".join(f"{held[t]['agree']} of {held[t]['scenarios']}" for t in targets) + " |")
     for k, label in (("outcome", "Calls with the same outcome"), ("keys", "Calls with the same fields"),
                      ("values", "Calls with the same values")):
