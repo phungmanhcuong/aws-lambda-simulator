@@ -1,0 +1,1567 @@
+[
+ {
+  "name": "warm_module_state_and_tmp_persistence",
+  "description": "Verify module-level state and /tmp files persist across sequential warm invocations.",
+  "resources": {
+   "f1": "function"
+  },
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "Timeout": 3,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "import os\n\nINIT_FLAG = 1\nCALLS = 0\n\ndef handler(event, context):\n    global CALLS\n    CALLS += 1\n    p = '/tmp/warm_log.txt'\n    sub = '/tmp/subdir/flag.txt'\n    sub_existed = os.path.exists(sub)\n    os.makedirs('/tmp/subdir', exist_ok=True)\n    with open(sub, 'w') as f:\n        f.write('ok')\n    with open(p, 'a') as f:\n        f.write(f'{CALLS}\\n')\n    with open(p, 'r') as f:\n        lines = f.read().splitlines()\n    return {'init': INIT_FLAG, 'calls': CALLS, 'sub_existed': sub_existed, 'lines': lines}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   }
+  ],
+  "service": "lambda"
+ },
+ {
+  "name": "warm_survives_unhandled_exception",
+  "description": "Verify normal unhandled Python exceptions keep the warm execution environment, module globals, and /tmp intact.",
+  "resources": {
+   "f1": "function"
+  },
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "Timeout": 3,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "CALLS = 0\n\ndef handler(event, context):\n    global CALLS\n    CALLS += 1\n    tag = 'fail' if event.get('fail') else 'ok'\n    with open('/tmp/exc.txt', 'a') as f:\n        f.write(f'{CALLS}:{tag}\\n')\n    if event.get('fail'):\n        raise ValueError(f'boom_{CALLS}')\n    with open('/tmp/exc.txt', 'r') as f:\n        lines = f.read().splitlines()\n    return {'calls': CALLS, 'lines': lines}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"fail\": false}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"fail\": true}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"fail\": false}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"fail\": true}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"fail\": false}"
+     }
+    }
+   }
+  ],
+  "service": "lambda"
+ },
+ {
+  "name": "timeout_resets_execution_environment",
+  "description": "Verify a handler timeout tears down the execution environment, resetting both module state and /tmp.",
+  "resources": {
+   "f1": "function"
+  },
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "Timeout": 1,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "import os, time\n\nCALLS = 0\n\ndef handler(event, context):\n    global CALLS\n    CALLS += 1\n    p = '/tmp/t.txt'\n    existed = os.path.exists(p)\n    with open(p, 'a') as f:\n        f.write(f'{CALLS}\\n')\n        f.flush()\n    if event.get('sleep'):\n        time.sleep(2.5)\n    with open(p, 'r') as f:\n        lines = f.read().splitlines()\n    return {'calls': CALLS, 'tmp_existed': existed, 'lines': lines}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"sleep\": true}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   }
+  ],
+  "service": "lambda"
+ },
+ {
+  "name": "sys_exit_resets_or_reuses_environment",
+  "description": "Check how sys.exit(1) and sys.exit(0) behave on error payload and whether module globals and /tmp survive.",
+  "resources": {
+   "f1": "function"
+  },
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "Timeout": 3,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "import os, sys\n\nCALLS = 0\n\ndef handler(event, context):\n    global CALLS\n    CALLS += 1\n    p = '/tmp/sysexit.txt'\n    existed = os.path.exists(p)\n    with open(p, 'a') as f:\n        f.write(f'{CALLS}\\n')\n        f.flush()\n    if 'code' in event:\n        sys.exit(event['code'])\n    with open(p, 'r') as f:\n        lines = f.read().splitlines()\n    return {'calls': CALLS, 'tmp_existed': existed, 'lines': lines}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"code\": 1}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"code\": 0}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   }
+  ],
+  "service": "lambda"
+ },
+ {
+  "name": "os_exit_destroys_execution_environment",
+  "description": "Verify os._exit(1) and os._exit(0) both produce Runtime.ExitError and recycle the execution environment and /tmp.",
+  "resources": {
+   "f1": "function"
+  },
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "Timeout": 3,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "import os\n\nCALLS = 0\n\ndef handler(event, context):\n    global CALLS\n    CALLS += 1\n    p = '/tmp/osexit.txt'\n    existed = os.path.exists(p)\n    with open(p, 'a') as f:\n        f.write(f'{CALLS}\\n')\n        f.flush()\n    if 'code' in event:\n        os._exit(event['code'])\n    with open(p, 'r') as f:\n        lines = f.read().splitlines()\n    return {'calls': CALLS, 'tmp_existed': existed, 'lines': lines}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"code\": 1}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"code\": 0}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   }
+  ],
+  "service": "lambda"
+ },
+ {
+  "name": "config_changes_cold_start_behavior",
+  "description": "Test whether Description, Environment, and Timeout updates via UpdateFunctionConfiguration reset warm state and /tmp.",
+  "resources": {
+   "f1": "function"
+  },
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "Timeout": 3,
+     "Description": "desc_1",
+     "Environment": {
+      "Variables": {
+       "K": "1"
+      }
+     },
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "import os\n\nCALLS = 0\n\ndef handler(event, context):\n    global CALLS\n    CALLS += 1\n    p = '/tmp/cfg.txt'\n    existed = os.path.exists(p)\n    with open(p, 'w') as f:\n        f.write(str(CALLS))\n    return {'calls': CALLS, 'tmp_existed': existed, 'k': os.environ.get('K')}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "Description": "desc_2"
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "Environment": {
+      "Variables": {
+       "K": "2"
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "Timeout": 2
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   }
+  ],
+  "service": "lambda"
+ },
+ {
+  "name": "code_update_resets_execution_environment",
+  "description": "Verify UpdateFunctionCode resets warm module state and /tmp for both changed and identical zip uploads.",
+  "resources": {
+   "f1": "function"
+  },
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "Timeout": 3,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "import os\n\nVER = 'v1'\nCALLS = 0\n\ndef handler(event, context):\n    global CALLS\n    CALLS += 1\n    p = '/tmp/code.txt'\n    existed = os.path.exists(p)\n    with open(p, 'w') as f:\n        f.write(VER)\n    return {'ver': VER, 'calls': CALLS, 'tmp_existed': existed}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionCode",
+    "params": {
+     "FunctionName": "${f1}",
+     "ZipFile": {
+      "$zip": {
+       "lambda_function.py": "import os\n\nVER = 'v2'\nCALLS = 0\n\ndef handler(event, context):\n    global CALLS\n    CALLS += 1\n    p = '/tmp/code.txt'\n    existed = os.path.exists(p)\n    with open(p, 'w') as f:\n        f.write(VER)\n    return {'ver': VER, 'calls': CALLS, 'tmp_existed': existed}\n"
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionCode",
+    "params": {
+     "FunctionName": "${f1}",
+     "ZipFile": {
+      "$zip": {
+       "lambda_function.py": "import os\n\nVER = 'v2'\nCALLS = 0\n\ndef handler(event, context):\n    global CALLS\n    CALLS += 1\n    p = '/tmp/code.txt'\n    existed = os.path.exists(p)\n    with open(p, 'w') as f:\n        f.write(VER)\n    return {'ver': VER, 'calls': CALLS, 'tmp_existed': existed}\n"
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   }
+  ],
+  "service": "lambda"
+ },
+ {
+  "name": "publish_version_isolates_execution_environment",
+  "description": "Verify $LATEST and published version 1 have separate execution environments and /tmp, while PublishVersion does not reset $LATEST.",
+  "resources": {
+   "f1": "function"
+  },
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "Timeout": 3,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "import os\n\nCALLS = 0\n\ndef handler(event, context):\n    global CALLS\n    CALLS += 1\n    p = '/tmp/ver.txt'\n    existed = os.path.exists(p)\n    with open(p, 'a') as f:\n        f.write(f'{context.function_version}:{CALLS}\\n')\n    with open(p, 'r') as f:\n        lines = f.read().splitlines()\n    return {'calls': CALLS, 'tmp_existed': existed, 'ver': context.function_version, 'lines': lines}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "PublishVersion",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}:1",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}:1",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   }
+  ],
+  "service": "lambda"
+ },
+ {
+  "name": "alias_shares_or_isolates_execution_environment",
+  "description": "Test whether invoking via an alias shares the warm execution environment of its target version (both version 1 and $LATEST).",
+  "resources": {
+   "f1": "function"
+  },
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "Timeout": 3,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "import os\n\nCALLS = 0\n\ndef handler(event, context):\n    global CALLS\n    CALLS += 1\n    p = '/tmp/alias_state.txt'\n    existed = os.path.exists(p)\n    with open(p, 'w') as f:\n        f.write(str(CALLS))\n    fn = context.function_name\n    suffix = context.invoked_function_arn.split(':function:' + fn, 1)[1]\n    return {'calls': CALLS, 'tmp_existed': existed, 'ver': context.function_version, 'arn_suffix': suffix}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "PublishVersion",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "CreateAlias",
+    "params": {
+     "FunctionName": "${f1}",
+     "Name": "live",
+     "FunctionVersion": "1"
+    }
+   },
+   {
+    "op": "CreateAlias",
+    "params": {
+     "FunctionName": "${f1}",
+     "Name": "cur",
+     "FunctionVersion": "$LATEST"
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}:1",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}:live",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}:live",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}:$LATEST",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}:cur",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   }
+  ],
+  "service": "lambda"
+ },
+ {
+  "name": "context_all_attributes_and_types",
+  "description": "Inspect every attribute, method, and Python type on the Lambda context object, including memory_limit_in_mb being str and identity shape.",
+  "resources": {
+   "f1": "function"
+  },
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "MemorySize": 128,
+     "Timeout": 3,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "import os, time\n\ndef handler(event, context):\n    t1 = context.get_remaining_time_in_millis()\n    time.sleep(0.05)\n    t2 = context.get_remaining_time_in_millis()\n    fn = context.function_name\n    ident = context.identity\n    return {\n        'ctx_class': type(context).__name__,\n        'ctx_attrs': sorted(a for a in dir(context) if not a.startswith('_')),\n        'mem_type': type(context.memory_limit_in_mb).__name__,\n        'mem_val': context.memory_limit_in_mb,\n        'function_version': context.function_version,\n        'fn_matches_env': fn == os.environ.get('AWS_LAMBDA_FUNCTION_NAME'),\n        'log_group_matches': context.log_group_name == '/aws/lambda/' + fn,\n        'log_stream_nonempty_str': isinstance(context.log_stream_name, str) and len(context.log_stream_name) > 0,\n        'req_id_uuid_shape': isinstance(context.aws_request_id, str) and len(context.aws_request_id) == 36 and context.aws_request_id.count('-') == 4,\n        'arn_ends_with_fn': context.invoked_function_arn.endswith(':function:' + fn),\n        'client_context_is_none': context.client_context is None,\n        'identity_is_none': ident is None,\n        'identity_class': None if ident is None else type(ident).__name__,\n        'identity_attrs': None if ident is None else sorted(a for a in dir(ident) if not a.startswith('_')),\n        'cognito_id': None if ident is None else getattr(ident, 'cognito_identity_id', 'MISSING'),\n        'cognito_pool_id': None if ident is None else getattr(ident, 'cognito_identity_pool_id', 'MISSING'),\n        'rem_type': type(t1).__name__,\n        'rem_valid': 0 < t2 < t1 <= 3000\n    }\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   }
+  ],
+  "service": "lambda"
+ },
+ {
+  "name": "context_invoked_function_arn_and_version_qualifiers",
+  "description": "Verify context.invoked_function_arn suffix vs context.function_version across unqualified, $LATEST, version, alias, and full ARN invokes.",
+  "resources": {
+   "f1": "function"
+  },
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "Timeout": 3,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "import os\n\ndef handler(event, context):\n    marker = ':function:' + context.function_name\n    arn = context.invoked_function_arn\n    suffix = arn.split(marker, 1)[1] if marker in arn else 'UNEXPECTED'\n    return {\n        'arn_suffix': suffix,\n        'function_version': context.function_version,\n        'env_version': os.environ.get('AWS_LAMBDA_FUNCTION_VERSION')\n    }\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Qualifier": "$LATEST",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}:$LATEST",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "PublishVersion",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Qualifier": "1",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "CreateAlias",
+    "params": {
+     "FunctionName": "${f1}",
+     "Name": "live",
+     "FunctionVersion": "1"
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}:live",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "CreateAlias",
+    "params": {
+     "FunctionName": "${f1}",
+     "Name": "ptr",
+     "FunctionVersion": "$LATEST"
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Qualifier": "ptr",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${0.FunctionArn}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   }
+  ],
+  "service": "lambda"
+ },
+ {
+  "name": "context_memory_timeout_updates_and_isolation",
+  "description": "Verify context.memory_limit_in_mb and get_remaining_time_in_millis reflect config updates and context mutations do not leak across warm invokes.",
+  "resources": {
+   "f1": "function"
+  },
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "MemorySize": 128,
+     "Timeout": 1,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "def handler(event, context):\n    had_leaked = hasattr(context, 'custom_leaked_attr')\n    context.custom_leaked_attr = True\n    rem = context.get_remaining_time_in_millis()\n    return {\n        'mem_type': type(context.memory_limit_in_mb).__name__,\n        'mem_val': context.memory_limit_in_mb,\n        'rem_type': type(rem).__name__,\n        'rem_in_0_1000': 0 < rem <= 1000,\n        'rem_in_1000_3000': 1000 < rem <= 3000,\n        'had_leaked': had_leaked\n    }\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "MemorySize": 256,
+     "Timeout": 3
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   }
+  ],
+  "service": "lambda"
+ },
+ {
+  "name": "context_request_id_and_log_stream_lifecycle",
+  "description": "Verify aws_request_id is unique on every invoke while log_stream_name stays constant across warm invokes and matches env vars.",
+  "resources": {
+   "f1": "function"
+  },
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "Timeout": 3,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "import os\n\nSEEN_IDS = set()\nFIRST_STREAM = None\n\ndef handler(event, context):\n    global FIRST_STREAM\n    SEEN_IDS.add(context.aws_request_id)\n    if FIRST_STREAM is None:\n        FIRST_STREAM = context.log_stream_name\n    return {\n        'unique_ids': len(SEEN_IDS),\n        'stream_same_as_first': context.log_stream_name == FIRST_STREAM,\n        'stream_matches_env': context.log_stream_name == os.environ.get('AWS_LAMBDA_LOG_STREAM_NAME'),\n        'group_matches_env': context.log_group_name == os.environ.get('AWS_LAMBDA_LOG_GROUP_NAME')\n    }\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "Environment": {
+      "Variables": {
+       "BUMP": "1"
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   }
+  ],
+  "service": "lambda"
+ },
+ {
+  "name": "runtime_default_environment_variables",
+  "description": "Verify the default environment variables populated by the python3.12 runtime and their deterministic values/relationships.",
+  "resources": {
+   "f1": "function"
+  },
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "MemorySize": 128,
+     "Timeout": 3,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "import os\n\ndef handler(event, context):\n    e = os.environ\n    return {\n        '_HANDLER': e.get('_HANDLER'),\n        'AWS_EXECUTION_ENV': e.get('AWS_EXECUTION_ENV'),\n        'AWS_LAMBDA_FUNCTION_MEMORY_SIZE': e.get('AWS_LAMBDA_FUNCTION_MEMORY_SIZE'),\n        'AWS_LAMBDA_FUNCTION_VERSION': e.get('AWS_LAMBDA_FUNCTION_VERSION'),\n        'AWS_LAMBDA_INITIALIZATION_TYPE': e.get('AWS_LAMBDA_INITIALIZATION_TYPE'),\n        'AWS_XRAY_CONTEXT_MISSING': e.get('AWS_XRAY_CONTEXT_MISSING'),\n        'TZ': e.get('TZ'),\n        'task_root_ok': e.get('LAMBDA_TASK_ROOT') == '/var/task',\n        'runtime_dir_ok': e.get('LAMBDA_RUNTIME_DIR') == '/var/runtime',\n        'fn_name_matches': e.get('AWS_LAMBDA_FUNCTION_NAME') == context.function_name,\n        'log_group_matches': e.get('AWS_LAMBDA_LOG_GROUP_NAME') == context.log_group_name,\n        'log_stream_matches': e.get('AWS_LAMBDA_LOG_STREAM_NAME') == context.log_stream_name,\n        'region_nonempty': bool(e.get('AWS_REGION')),\n        'region_matches_default': e.get('AWS_REGION') == e.get('AWS_DEFAULT_REGION'),\n        'present': {\n            k: (k in e and len(e[k]) > 0)\n            for k in [\n                'AWS_ACCESS_KEY_ID', 'AWS_SECRET_ACCESS_KEY', 'AWS_SESSION_TOKEN',\n                'AWS_LAMBDA_RUNTIME_API', '_X_AMZN_TRACE_ID', 'LANG', 'PATH',\n                'LD_LIBRARY_PATH', 'PYTHONPATH'\n            ]\n        }\n    }\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "PublishVersion",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}:1",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   }
+  ],
+  "service": "lambda"
+ },
+ {
+  "name": "reserved_environment_variables_rejected",
+  "description": "Verify CreateFunction and UpdateFunctionConfiguration reject reserved Lambda environment variable keys while keeping valid config intact.",
+  "resources": {
+   "f1": "function"
+  },
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "Timeout": 3,
+     "Environment": {
+      "Variables": {
+       "AWS_REGION": "us-west-2"
+      }
+     },
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "def handler(event, context):\n    return {'ok': True}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "Timeout": 3,
+     "Environment": {
+      "Variables": {
+       "_HANDLER": "other.fn"
+      }
+     },
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "def handler(event, context):\n    return {'ok': True}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "Timeout": 3,
+     "Environment": {
+      "Variables": {
+       "LAMBDA_TASK_ROOT": "/tmp"
+      }
+     },
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "def handler(event, context):\n    return {'ok': True}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "Timeout": 3,
+     "Environment": {
+      "Variables": {
+       "OK": "1"
+      }
+     },
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "def handler(event, context):\n    return {'ok': True}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "Environment": {
+      "Variables": {
+       "AWS_DEFAULT_REGION": "us-west-2"
+      }
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "Environment": {
+      "Variables": {
+       "AWS_LAMBDA_FUNCTION_NAME": "other"
+      }
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "Environment": {
+      "Variables": {
+       "AWS_EXECUTION_ENV": "custom"
+      }
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "Environment": {
+      "Variables": {
+       "AWS_ACCESS_KEY_ID": "AKIAEXAMPLE"
+      }
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "Environment": {
+      "Variables": {
+       "_X_AMZN_TRACE_ID": "Root=1-0-0"
+      }
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "Environment": {
+      "Variables": {
+       "AWS_LAMBDA_RUNTIME_API": "127.0.0.1:9001"
+      }
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "Environment": {
+      "Variables": {
+       "AWS_LAMBDA_INITIALIZATION_TYPE": "snap-start"
+      }
+     }
+    }
+   },
+   {
+    "op": "GetFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   }
+  ],
+  "service": "lambda"
+ },
+ {
+  "name": "overridable_runtime_environment_variables",
+  "description": "Verify non-reserved runtime variables TZ, PYTHONPATH, LANG, and AWS_XRAY_CONTEXT_MISSING can be overridden and revert when cleared.",
+  "resources": {
+   "f1": "function"
+  },
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "Timeout": 3,
+     "Environment": {
+      "Variables": {
+       "TZ": "America/New_York",
+       "PYTHONPATH": "/var/task/extra",
+       "AWS_XRAY_CONTEXT_MISSING": "IGNORE_ERROR",
+       "LANG": "C.UTF-8"
+      }
+     },
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "extra/custom_mod.py": "VAL = 'from_pythonpath'\n",
+        "lambda_function.py": "import os, time\n\ndef handler(event, context):\n    try:\n        import custom_mod\n        mod_val = custom_mod.VAL\n    except ImportError:\n        mod_val = None\n    return {\n        'tz': os.environ.get('TZ'),\n        'tzname': list(time.tzname),\n        'xray': os.environ.get('AWS_XRAY_CONTEXT_MISSING'),\n        'lang': os.environ.get('LANG'),\n        'mod_val': mod_val\n    }\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "Environment": {
+      "Variables": {}
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   }
+  ],
+  "service": "lambda"
+ },
+ {
+  "name": "environment_variable_edge_cases_and_version_snapshot",
+  "description": "Verify env key syntax validation, empty string values, omit-preserves vs replace-all semantics, and immutable version snapshots.",
+  "resources": {
+   "f1": "function"
+  },
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "Timeout": 3,
+     "Environment": {
+      "Variables": {
+       "1BAD": "x"
+      }
+     },
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "def handler(event, context):\n    return {}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "Timeout": 3,
+     "Environment": {
+      "Variables": {
+       "BAD-KEY": "x"
+      }
+     },
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "def handler(event, context):\n    return {}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "Timeout": 3,
+     "Environment": {
+      "Variables": {
+       "EMPTY": "",
+       "A": "1",
+       "B": "2"
+      }
+     },
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "import os\n\ndef handler(event, context):\n    return {\n        'has_empty': 'EMPTY' in os.environ,\n        'empty_val': os.environ.get('EMPTY'),\n        'a': os.environ.get('A'),\n        'b': os.environ.get('B')\n    }\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "PublishVersion",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "Description": "keep env vars"
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "Environment": {
+      "Variables": {
+       "A": "99"
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}:1",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   }
+  ],
+  "service": "lambda"
+ },
+ {
+  "name": "client_context_full_structure_and_types",
+  "description": "Verify context.client_context converts client into an object with attributes while keeping custom and env as dicts, plus extra key behavior.",
+  "resources": {
+   "f1": "function"
+  },
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "Timeout": 3,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "def handler(event, context):\n    cc = context.client_context\n    cl = cc.client\n    return {\n        'cc_type': type(cc).__name__,\n        'client_type': type(cl).__name__,\n        'client_attrs': sorted(a for a in dir(cl) if not a.startswith('_')),\n        'client_vals': {\n            k: getattr(cl, k, 'MISSING')\n            for k in ['installation_id', 'app_title', 'app_version_name', 'app_version_code', 'app_package_name', 'x']\n        },\n        'custom_type': type(cc.custom).__name__,\n        'custom': cc.custom,\n        'env_type': type(cc.env).__name__,\n        'env': cc.env,\n        'has_extra_top': hasattr(cc, 'extra')\n    }\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "ClientContext": "eyJjbGllbnQiOnsiaW5zdGFsbGF0aW9uX2lkIjoiaTEiLCJhcHBfdGl0bGUiOiJUIiwiYXBwX3ZlcnNpb25fbmFtZSI6IjEuMCIsImFwcF92ZXJzaW9uX2NvZGUiOiIxIiwiYXBwX3BhY2thZ2VfbmFtZSI6InAucSIsIngiOiJ5In0sImN1c3RvbSI6eyJhIjoxLCJiIjpbdHJ1ZSwieiJdfSwiZW52Ijp7InBsYXRmb3JtIjoiaW9zIiwibG9jYWxlIjoiZW5fVVMifSwiZXh0cmEiOiJ0b3AifQ==",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   }
+  ],
+  "service": "lambda"
+ },
+ {
+  "name": "client_context_partial_null_and_warm_reset",
+  "description": "Verify sparse/empty/null ClientContext shapes in Python and ensure omitting ClientContext on a warm container resets it to None.",
+  "resources": {
+   "f1": "function"
+  },
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "Timeout": 3,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "def handler(event, context):\n    cc = context.client_context\n    if cc is None:\n        return {'is_none': True}\n    cl = cc.client\n    return {\n        'is_none': False,\n        'client_is_none': cl is None,\n        'client_title': None if cl is None else getattr(cl, 'app_title', 'MISSING'),\n        'client_inst_id': None if cl is None else getattr(cl, 'installation_id', 'MISSING'),\n        'custom': cc.custom,\n        'env': cc.env\n    }\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "ClientContext": "e30=",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "ClientContext": "eyJjdXN0b20iOnsiayI6InYifX0=",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "ClientContext": "eyJjbGllbnQiOnsiYXBwX3RpdGxlIjoiZGVtbyJ9fQ==",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "ClientContext": "eyJjbGllbnQiOm51bGwsImN1c3RvbSI6bnVsbCwiZW52IjpudWxsfQ==",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   }
+  ],
+  "service": "lambda"
+ }
+]

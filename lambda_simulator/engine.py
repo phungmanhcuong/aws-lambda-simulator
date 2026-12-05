@@ -40,10 +40,11 @@ ONLY_FUNCTIONS = ("This operation is permitted on Lambda functions only. Aliases
 BAD_TAGS = ("One or more of your tags had a problem, please ensure none of your tag names start with \"aws:\", none are "
             "empty, and there are no duplicate tags")
 RESERVED_ENV = ("AWS_REGION", "AWS_DEFAULT_REGION", "AWS_ACCESS_KEY", "AWS_ACCESS_KEY_ID", "AWS_SECRET_KEY",
-                "AWS_SECRET_ACCESS_KEY", "AWS_SESSION_TOKEN", "AWS_SECURITY_TOKEN", "AWS_EXECUTION_ENV",
+                "AWS_SECRET_ACCESS_KEY", "AWS_SESSION_TOKEN", "AWS_SECURITY_TOKEN",
                 "AWS_LAMBDA_FUNCTION_NAME", "AWS_LAMBDA_FUNCTION_MEMORY_SIZE", "AWS_LAMBDA_FUNCTION_VERSION",
                 "AWS_LAMBDA_LOG_GROUP_NAME", "AWS_LAMBDA_LOG_STREAM_NAME", "AWS_LAMBDA_RUNTIME_API", "LAMBDA_TASK_ROOT",
-                "LAMBDA_RUNTIME_DIR", "_HANDLER", "_X_AMZN_TRACE_ID", "AWS_LAMBDA_INITIALIZATION_TYPE")
+                "LAMBDA_RUNTIME_DIR", "_HANDLER", "_X_AMZN_TRACE_ID")    # AWS_EXECUTION_ENV and
+#                       AWS_LAMBDA_INITIALIZATION_TYPE may be set (recorded)
 SUCCESS = {"CreateFunction": 201, "PublishVersion": 201, "CreateAlias": 201, "DeleteFunction": 204, "DeleteAlias": 204,
            "TagResource": 204, "UntagResource": 204, "DeleteFunctionConcurrency": 204}
 ALIAS_NAME = re.compile(r"(?!^[0-9]+$)([a-zA-Z0-9-_]+)")
@@ -375,8 +376,8 @@ class Engine(Extras, Streams):
 
     def op_UpdateFunctionConfiguration(self, p):
         self._check_config(p)
+        fn, asked = self._updatable(p)                        # a missing function is reported before the layers
         layers = self._layers_for(p["Layers"]) if p.get("Layers") else None
-        fn, asked = self._updatable(p)
         c = fn.latest
         if "Layers" in p:
             c.pop("Layers", None)
@@ -639,6 +640,9 @@ class Engine(Extras, Streams):
         return {}
 
     def op_UntagResource(self, p):
+        if not p.get("TagKeys"):
+            raise LambdaError("ValidationException", "1 validation error detected: Value null at 'tagKeys' failed to "
+                                                     "satisfy constraint: Member must not be null")
         fn = self._tagged(p)
         for k in p["TagKeys"]:
             fn.tags.pop(k, None)

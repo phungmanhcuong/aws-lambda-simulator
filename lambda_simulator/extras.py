@@ -15,6 +15,11 @@ from typing import Optional
 
 MISSING = "The resource you requested does not exist."
 METHODS = ("GET", "PUT", "POST", "DELETE", "HEAD", "PATCH", "*")
+LAYER_RUNTIMES = ("nodejs20.x", "python3.14", "provided.al2023", "python3.15", "python3.12", "python3.13", "nodejs24.x",
+                  "nodejs22.x", "nodejs26.x", "java25", "python3.10", "python3.11", "java21", "ruby3.3", "ruby3.4",
+                  "ruby4.0", "ruby3.2", "python3.8", "python3.9", "java17.al2023", "java17", "nodejs16.x", "dotnet10",
+                  "dotnet8", "java8.al2023", "java11", "dotnet6", "nodejs18.x", "provided.al2", "java8.al2",
+                  "java11.al2023")      # in the order real Lambda lists them (recorded 2026-12-05)
 LAYER_ARN = re.compile(r"arn:(aws[a-zA-Z-]*)?:lambda:[a-z0-9-]+:\d{12}:layer:([a-zA-Z0-9-_]+):([0-9]+)")
 LAYER_RULE = ("Member must satisfy constraint: [Member must have length less than or equal to 2048, Member must have "
               "length greater than or equal to 1, Member must satisfy regular expression pattern: ((arn:(aws[a-zA-Z-]*)?"
@@ -167,7 +172,8 @@ class Extras:
         if q is not None and not re.fullmatch(r"(?!^\d+$)^[0-9a-zA-Z-_]+$", q):
             raise constraint(q, "qualifier", "Member must satisfy regular expression pattern: ((?!^\\d+$)^[0-9a-zA-Z-_]+$)")
         fn = self.functions.get(name)
-        if fn is None or (q is not None and q not in fn.aliases):
+        # a URL config of an alias still answers after the alias is deleted (one recording)
+        if fn is None or (q is not None and q not in fn.aliases and (creating or q not in fn.urls)):
             raise not_found("Function does not exist" if creating and fn is not None else MISSING)
         return fn, q
 
@@ -177,10 +183,28 @@ class Extras:
             return
         if cors.get("MaxAge") is not None and cors["MaxAge"] > 86400:
             raise constraint(cors["MaxAge"], "cors.maxAge", "Member must have value less than or equal to 86400")
-        for m in cors.get("AllowMethods") or []:
+        methods = list(cors.get("AllowMethods") or [])
+        shown = "[" + ", ".join(methods) + "]"
+        if len(methods) > 6:
+            raise constraint(shown, "cors.allowMethods", "Member must have length less than or equal to 6")
+        if any(len(m) > 6 for m in methods):
+            raise constraint(shown, "cors.allowMethods", "Member must satisfy constraint: [Member must have length less "
+                             "than or equal to 6, Member must have length greater than or equal to 0, Member must satisfy "
+                             "regular expression pattern: .*, Member must not be null]")
+        for m in methods:
             if m not in METHODS:
                 raise invalid(f"{m} isn't a valid method. You can use GET, PUT, POST, DELETE, HEAD, PATCH, and the wildcard "
                               "character (*).")
+        if "*" in methods and len(methods) > 1:
+            raise invalid("You can't specify additional fields for AllowMethods because you already specified the wildcard "
+                          "character (*).")
+        origins = cors.get("AllowOrigins") or []
+        if not origins:
+            raise invalid("You can't leave AllowOrigins as empty when Cors is enabled.")
+        for o in origins:
+            if not re.fullmatch(r"\*|https?://[^\s/]+", o):
+                raise invalid(f"{o} isn't a valid origin. An origin must be in a valid URL format. For example: "
+                              "https://www.example.com, https://*, or the wildcard character (*).")
 
     def _url_view(self, fn, q, listing: bool = False, created: bool = False) -> dict:
         u = fn.urls[q]
@@ -206,8 +230,18 @@ class Extras:
         now = datetime.datetime.now(datetime.timezone.utc)
         return now.strftime("%Y-%m-%dT%H:%M:%S.") + f"{now.microsecond:06d}000Z"
 
+    @staticmethod
+    def _url_enums(p: dict):
+        from .engine import constraint
+        if p.get("AuthType") is not None and p["AuthType"] not in ("AWS_IAM", "NONE"):
+            raise constraint(p["AuthType"], "authType", "Member must satisfy enum value set: [AWS_IAM, NONE]")
+        if p.get("InvokeMode") is not None and p["InvokeMode"] not in ("RESPONSE_STREAM", "BUFFERED"):
+            raise constraint(p["InvokeMode"], "invokeMode", "Member must satisfy enum value set: [RESPONSE_STREAM, "
+                                                            "BUFFERED]")
+
     def op_CreateFunctionUrlConfig(self, p):
         from .engine import LambdaError
+        self._url_enums(p)
         fn, q = self._url_target(p, creating=True)
         self._check_cors(p.get("Cors"))
         if q in fn.urls:
@@ -217,7 +251,7 @@ class Extras:
         now = self._stamp()
         fn.urls[q] = {"FunctionUrl": f"https://{host}.lambda-url.{self.region}.on.aws/", "AuthType": p["AuthType"],
                       "Cors": copy.deepcopy(p.get("Cors")), "CreationTime": now, "LastModifiedTime": now,
-                      "InvokeMode": p.get("InvokeMode", "BUFFERED")}
+                      "InvokeMode": p.get("InvokeMode", "BUFFERED"), "_mode_set": "InvokeMode" in p}
         return {**self._url_view(fn, q, created=True), "_status": 201}
 
     def _url(self, p: dict) -> tuple:
@@ -232,6 +266,7 @@ class Extras:
         return self._url_view(fn, q)
 
     def op_UpdateFunctionUrlConfig(self, p):
+        self._url_enums(p)
         fn, q = self._url(p)
         self._check_cors(p.get("Cors"))
         u = fn.urls[q]
@@ -240,9 +275,10 @@ class Extras:
                 u[key] = p[key]
         if p.get("Cors") is not None:
             u["Cors"] = copy.deepcopy(p["Cors"])
+        u["_mode_set"] = u.get("_mode_set") or p.get("InvokeMode") is not None
         u["LastModifiedTime"] = self._stamp()
         out = self._url_view(fn, q)
-        if u["InvokeMode"] == "BUFFERED":             # the answer to an update names the invoke mode only when it is not the default
+        if not u["_mode_set"]:        # the answer to an update names the invoke mode once one was ever given (recordings)
             out.pop("InvokeMode", None)
         return out
 
@@ -370,13 +406,16 @@ class Extras:
             if content:
                 raise NotSimulated("lambda.PublishLayerVersion with content from S3 is not simulated")
             raise invalid("Invalid Layer Version content specified")
+        self._layer_limits(p)
         raw = content["ZipFile"]
         raw = raw.encode() if isinstance(raw, str) else bytes(raw)
         try:
             with zipfile.ZipFile(io.BytesIO(raw)) as z:
-                z.namelist()
+                names = z.namelist()
         except (zipfile.BadZipFile, ValueError, OSError):
             raise invalid("Could not unzip uploaded file. Please check your file, then try to upload again.") from None
+        if not names:
+            raise invalid("Uploaded file must be a non-empty zip")
         name = self._layer_name(p["LayerName"])
         layer = self.layers.setdefault(name, {"next": 1, "versions": {}})
         sha = base64.b64encode(hashlib.sha256(raw).digest()).decode()
@@ -389,8 +428,33 @@ class Extras:
                                      "CompatibleArchitectures": p.get("CompatibleArchitectures")}
         return {**self._layer_view(name, layer["versions"][number]), "_status": 201}
 
+    @staticmethod
+    def _layer_limits(p: dict):
+        from .engine import constraint
+        runtimes, arches = p.get("CompatibleRuntimes"), p.get("CompatibleArchitectures")
+        if runtimes is not None:
+            shown = "[" + ", ".join(runtimes) + "]"
+            if len(runtimes) > 15:
+                raise constraint(shown, "compatibleRuntimes", "Member must have length less than or equal to 15")
+            if any(r not in LAYER_RUNTIMES for r in runtimes):
+                raise constraint(shown, "compatibleRuntimes", "Member must satisfy enum value set: ["
+                                 + ", ".join(LAYER_RUNTIMES) + "]")
+        if arches is not None:
+            shown = "[" + ", ".join(arches) + "]"
+            if len(arches) > 2:
+                raise constraint(shown, "compatibleArchitectures", "Member must have length less than or equal to 2")
+            if any(a not in ("x86_64", "arm64") for a in arches):
+                raise constraint(shown, "compatibleArchitectures", "Member must satisfy constraint: [Member must satisfy "
+                                 "enum value set: [x86_64, arm64], Member must not be null]")
+        if len(p.get("LicenseInfo") or "") > 512:
+            raise constraint(p["LicenseInfo"], "licenseInfo", "Member must have length less than or equal to 512")
+        if len(p.get("Description") or "") > 256:
+            raise constraint(p["Description"], "description", "Member must have length less than or equal to 256")
+
     def op_GetLayerVersion(self, p):
-        from .engine import not_found
+        from .engine import invalid, not_found
+        if p["VersionNumber"] < 1:
+            raise invalid("Layer Version Cannot be less than 1")
         name = self._layer_name(p["LayerName"])
         v = (self.layers.get(name) or {"versions": {}})["versions"].get(p["VersionNumber"])
         if v is None:
@@ -400,8 +464,11 @@ class Extras:
     def op_ListLayerVersions(self, p):
         name = self._layer_name(p["LayerName"])
         versions = (self.layers.get(name) or {"versions": {}})["versions"]
-        return self._paged([self._layer_view(name, versions[n], listing=True) for n in sorted(versions, reverse=True)],
-                           p, "LayerVersions")
+        runtime, arch = p.get("CompatibleRuntime"), p.get("CompatibleArchitecture")
+        chosen = [n for n in sorted(versions, reverse=True)       # a filter keeps the versions that name the value
+                  if (runtime is None or runtime in (versions[n].get("CompatibleRuntimes") or []))
+                  and (arch is None or arch in (versions[n].get("CompatibleArchitectures") or []))]
+        return self._paged([self._layer_view(name, versions[n], listing=True) for n in chosen], p, "LayerVersions")
 
     def op_DeleteLayerVersion(self, p):
         name = self._layer_name(p["LayerName"])

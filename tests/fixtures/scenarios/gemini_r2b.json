@@ -1,0 +1,3827 @@
+[
+ {
+  "name": "eic_put_vs_update_merge_and_clear",
+  "description": "PutFunctionEventInvokeConfig overwrites omitted fields while UpdateFunctionEventInvokeConfig preserves them and empty OnSuccess clears a single destination",
+  "resources": {
+   "f1": "function",
+   "f2": "function"
+  },
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.lambda_handler",
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "def lambda_handler(event, context):\n    return {'ok': True}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f2}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.lambda_handler",
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "def lambda_handler(event, context):\n    return {'dest': True}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "PutFunctionEventInvokeConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "MaximumRetryAttempts": 1,
+     "MaximumEventAgeInSeconds": 120,
+     "DestinationConfig": {
+      "OnSuccess": {
+       "Destination": "${1.FunctionArn}"
+      },
+      "OnFailure": {
+       "Destination": "${1.FunctionArn}"
+      }
+     }
+    }
+   },
+   {
+    "op": "GetFunctionEventInvokeConfig",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "UpdateFunctionEventInvokeConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "MaximumRetryAttempts": 0
+    }
+   },
+   {
+    "op": "GetFunctionEventInvokeConfig",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "PutFunctionEventInvokeConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "MaximumRetryAttempts": 2
+    }
+   },
+   {
+    "op": "GetFunctionEventInvokeConfig",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "UpdateFunctionEventInvokeConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "DestinationConfig": {
+      "OnSuccess": {
+       "Destination": "${1.FunctionArn}"
+      },
+      "OnFailure": {
+       "Destination": "${1.FunctionArn}"
+      }
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionEventInvokeConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "DestinationConfig": {
+      "OnSuccess": {}
+     }
+    }
+   },
+   {
+    "op": "GetFunctionEventInvokeConfig",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "DeleteFunctionEventInvokeConfig",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "GetFunctionEventInvokeConfig",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "DeleteFunctionEventInvokeConfig",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   }
+  ],
+  "service": "lambda"
+ },
+ {
+  "name": "eic_qualifiers_unqualified_latest_version_alias",
+  "description": "Event invoke config maps unqualified to $LATEST, isolates versions and aliases, lists across qualifiers, and removes alias config when alias is deleted",
+  "resources": {
+   "f1": "function",
+   "f2": "function"
+  },
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.lambda_handler",
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "def lambda_handler(event, context):\n    return {'ok': True}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f2}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.lambda_handler",
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "def lambda_handler(event, context):\n    return {'dest': True}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "PublishVersion",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "CreateAlias",
+    "params": {
+     "FunctionName": "${f1}",
+     "Name": "live",
+     "FunctionVersion": "1"
+    }
+   },
+   {
+    "op": "PutFunctionEventInvokeConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "MaximumRetryAttempts": 0,
+     "MaximumEventAgeInSeconds": 60
+    }
+   },
+   {
+    "op": "GetFunctionEventInvokeConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "Qualifier": "$LATEST"
+    }
+   },
+   {
+    "op": "GetFunctionEventInvokeConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "Qualifier": "1"
+    }
+   },
+   {
+    "op": "PutFunctionEventInvokeConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "Qualifier": "1",
+     "MaximumRetryAttempts": 1,
+     "MaximumEventAgeInSeconds": 300
+    }
+   },
+   {
+    "op": "PutFunctionEventInvokeConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "Qualifier": "live",
+     "MaximumRetryAttempts": 2,
+     "MaximumEventAgeInSeconds": 600,
+     "DestinationConfig": {
+      "OnSuccess": {
+       "Destination": "${1.FunctionArn}"
+      }
+     }
+    }
+   },
+   {
+    "op": "ListFunctionEventInvokeConfigs",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "ListFunctionEventInvokeConfigs",
+    "params": {
+     "FunctionName": "${f1}",
+     "MaxItems": 2
+    }
+   },
+   {
+    "op": "DeleteFunctionEventInvokeConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "Qualifier": "$LATEST"
+    }
+   },
+   {
+    "op": "GetFunctionEventInvokeConfig",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "DeleteAlias",
+    "params": {
+     "FunctionName": "${f1}",
+     "Name": "live"
+    }
+   },
+   {
+    "op": "ListFunctionEventInvokeConfigs",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   }
+  ],
+  "service": "lambda"
+ },
+ {
+  "name": "eic_limits_and_validation_boundaries",
+  "description": "Event invoke config min/max bounds for retries and event age, empty Put body, and Update when no config exists",
+  "resources": {
+   "f1": "function",
+   "f2": "function"
+  },
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.lambda_handler",
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "def lambda_handler(event, context):\n    return {'ok': True}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f2}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.lambda_handler",
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "def lambda_handler(event, context):\n    return {'ok': True}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "PutFunctionEventInvokeConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "MaximumRetryAttempts": 0,
+     "MaximumEventAgeInSeconds": 60
+    }
+   },
+   {
+    "op": "PutFunctionEventInvokeConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "MaximumRetryAttempts": 2,
+     "MaximumEventAgeInSeconds": 21600
+    }
+   },
+   {
+    "op": "PutFunctionEventInvokeConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "MaximumRetryAttempts": -1
+    }
+   },
+   {
+    "op": "PutFunctionEventInvokeConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "MaximumRetryAttempts": 3
+    }
+   },
+   {
+    "op": "PutFunctionEventInvokeConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "MaximumEventAgeInSeconds": 59
+    }
+   },
+   {
+    "op": "PutFunctionEventInvokeConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "MaximumEventAgeInSeconds": 21601
+    }
+   },
+   {
+    "op": "UpdateFunctionEventInvokeConfig",
+    "params": {
+     "FunctionName": "${f2}",
+     "MaximumRetryAttempts": 1
+    }
+   },
+   {
+    "op": "GetFunctionEventInvokeConfig",
+    "params": {
+     "FunctionName": "${f2}"
+    }
+   },
+   {
+    "op": "DeleteFunctionEventInvokeConfig",
+    "params": {
+     "FunctionName": "${f2}"
+    }
+   },
+   {
+    "op": "PutFunctionEventInvokeConfig",
+    "params": {
+     "FunctionName": "${f2}"
+    }
+   },
+   {
+    "op": "GetFunctionEventInvokeConfig",
+    "params": {
+     "FunctionName": "${f2}"
+    }
+   }
+  ],
+  "service": "lambda"
+ },
+ {
+  "name": "eic_self_destination_and_deleted_destination",
+  "description": "Configuring a function or its own version as its own destination, qualified destination ARN, and behavior after destination function is deleted",
+  "resources": {
+   "f1": "function",
+   "f2": "function"
+  },
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.lambda_handler",
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "def lambda_handler(event, context):\n    return {'ok': True}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f2}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.lambda_handler",
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "def lambda_handler(event, context):\n    return {'dest': True}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "PublishVersion",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "PublishVersion",
+    "params": {
+     "FunctionName": "${f2}"
+    }
+   },
+   {
+    "op": "PutFunctionEventInvokeConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "DestinationConfig": {
+      "OnSuccess": {
+       "Destination": "${0.FunctionArn}"
+      }
+     }
+    }
+   },
+   {
+    "op": "PutFunctionEventInvokeConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "DestinationConfig": {
+      "OnFailure": {
+       "Destination": "${0.FunctionArn}"
+      }
+     }
+    }
+   },
+   {
+    "op": "PutFunctionEventInvokeConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "Qualifier": "1",
+     "DestinationConfig": {
+      "OnSuccess": {
+       "Destination": "${2.FunctionArn}"
+      }
+     }
+    }
+   },
+   {
+    "op": "PutFunctionEventInvokeConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "Qualifier": "1",
+     "DestinationConfig": {
+      "OnSuccess": {
+       "Destination": "${0.FunctionArn}"
+      }
+     }
+    }
+   },
+   {
+    "op": "PutFunctionEventInvokeConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "DestinationConfig": {
+      "OnSuccess": {
+       "Destination": "${3.FunctionArn}"
+      }
+     }
+    }
+   },
+   {
+    "op": "GetFunctionEventInvokeConfig",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "DeleteFunction",
+    "params": {
+     "FunctionName": "${f2}"
+    }
+   },
+   {
+    "op": "GetFunctionEventInvokeConfig",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "UpdateFunctionEventInvokeConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "MaximumRetryAttempts": 0
+    }
+   }
+  ],
+  "service": "lambda"
+ },
+ {
+  "name": "eic_event_invocation_sync_response_and_zero_concurrency",
+  "description": "Asynchronous Event invocation response contract with event invoke config, handler error, invalid JSON payload, missing qualifier, and reserved concurrency zero",
+  "resources": {
+   "f1": "function",
+   "f2": "function"
+  },
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.lambda_handler",
+     "Timeout": 3,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "def lambda_handler(event, context):\n    if isinstance(event, dict) and event.get('fail'):\n        raise RuntimeError('boom')\n    return {'ok': True, 'v': event.get('v') if isinstance(event, dict) else None}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f2}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.lambda_handler",
+     "Timeout": 3,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "def lambda_handler(event, context):\n    return {'received': True}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "PutFunctionEventInvokeConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "MaximumRetryAttempts": 0,
+     "MaximumEventAgeInSeconds": 60,
+     "DestinationConfig": {
+      "OnSuccess": {
+       "Destination": "${1.FunctionArn}"
+      },
+      "OnFailure": {
+       "Destination": "${1.FunctionArn}"
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "InvocationType": "Event",
+     "Payload": {
+      "$bytes": "{\"v\": 1}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "InvocationType": "Event",
+     "Payload": {
+      "$bytes": "{\"fail\": true}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "InvocationType": "Event",
+     "Payload": {
+      "$bytes": "{not-valid-json"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Qualifier": "99",
+     "InvocationType": "Event",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "PutFunctionConcurrency",
+    "params": {
+     "FunctionName": "${f1}",
+     "ReservedConcurrentExecutions": 0
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "InvocationType": "Event",
+     "Payload": {
+      "$bytes": "{\"v\": 2}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "InvocationType": "RequestResponse",
+     "Payload": {
+      "$bytes": "{\"v\": 2}"
+     }
+    }
+   },
+   {
+    "op": "DeleteFunctionConcurrency",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   }
+  ],
+  "service": "lambda"
+ },
+ {
+  "name": "furl_all_params_defaults_and_lifecycle",
+  "description": "Function URL defaults, conflict on duplicate create, updating all fields including CORS and InvokeMode, listing, and double delete",
+  "resources": {
+   "f1": "function"
+  },
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.lambda_handler",
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "def lambda_handler(event, context):\n    return {'ok': True}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "CreateFunctionUrlConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "AuthType": "AWS_IAM"
+    }
+   },
+   {
+    "op": "GetFunctionUrlConfig",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "CreateFunctionUrlConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "AuthType": "NONE"
+    }
+   },
+   {
+    "op": "UpdateFunctionUrlConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "AuthType": "NONE",
+     "InvokeMode": "RESPONSE_STREAM",
+     "Cors": {
+      "AllowCredentials": true,
+      "AllowHeaders": [
+       "x-custom-header",
+       "content-type"
+      ],
+      "AllowMethods": [
+       "GET",
+       "POST"
+      ],
+      "AllowOrigins": [
+       "https://example.com"
+      ],
+      "ExposeHeaders": [
+       "x-resp-header"
+      ],
+      "MaxAge": 3600
+     }
+    }
+   },
+   {
+    "op": "GetFunctionUrlConfig",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "ListFunctionUrlConfigs",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "DeleteFunctionUrlConfig",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "GetFunctionUrlConfig",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "DeleteFunctionUrlConfig",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   }
+  ],
+  "service": "lambda"
+ },
+ {
+  "name": "furl_update_partial_cors_and_auth_transitions",
+  "description": "UpdateFunctionUrlConfig field preservation when omitting Cors or InvokeMode, clearing Cors with empty object, replacing Cors partially, and empty update",
+  "resources": {
+   "f1": "function"
+  },
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.lambda_handler",
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "def lambda_handler(event, context):\n    return {'ok': True}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "CreateFunctionUrlConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "AuthType": "NONE",
+     "InvokeMode": "RESPONSE_STREAM",
+     "Cors": {
+      "AllowCredentials": false,
+      "AllowHeaders": [
+       "x-a"
+      ],
+      "AllowMethods": [
+       "GET",
+       "POST"
+      ],
+      "AllowOrigins": [
+       "https://a.example"
+      ],
+      "ExposeHeaders": [
+       "x-b"
+      ],
+      "MaxAge": 600
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionUrlConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "AuthType": "AWS_IAM"
+    }
+   },
+   {
+    "op": "GetFunctionUrlConfig",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "UpdateFunctionUrlConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "InvokeMode": "BUFFERED"
+    }
+   },
+   {
+    "op": "GetFunctionUrlConfig",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "UpdateFunctionUrlConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "Cors": {}
+    }
+   },
+   {
+    "op": "GetFunctionUrlConfig",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "UpdateFunctionUrlConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "Cors": {
+      "AllowOrigins": [
+       "https://b.example"
+      ]
+     }
+    }
+   },
+   {
+    "op": "GetFunctionUrlConfig",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "UpdateFunctionUrlConfig",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   }
+  ],
+  "service": "lambda"
+ },
+ {
+  "name": "furl_cors_limits_and_invalid_methods",
+  "description": "Function URL CORS edge cases: wildcard origin with credentials, 6 vs 7 methods, OPTIONS rejection, lowercase method, wildcard mixed with method, MaxAge bounds, and invalid origin",
+  "resources": {
+   "f1": "function"
+  },
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.lambda_handler",
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "def lambda_handler(event, context):\n    return {'ok': True}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "CreateFunctionUrlConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "AuthType": "AWS_IAM"
+    }
+   },
+   {
+    "op": "UpdateFunctionUrlConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "Cors": {
+      "AllowOrigins": [
+       "*"
+      ],
+      "AllowCredentials": true
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionUrlConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "Cors": {
+      "AllowMethods": [
+       "GET",
+       "POST",
+       "PUT",
+       "PATCH",
+       "DELETE",
+       "HEAD"
+      ]
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionUrlConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "Cors": {
+      "AllowMethods": [
+       "OPTIONS"
+      ]
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionUrlConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "Cors": {
+      "AllowMethods": [
+       "GET",
+       "POST",
+       "PUT",
+       "PATCH",
+       "DELETE",
+       "HEAD",
+       "*"
+      ]
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionUrlConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "Cors": {
+      "AllowMethods": [
+       "*"
+      ]
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionUrlConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "Cors": {
+      "AllowMethods": [
+       "*",
+       "GET"
+      ]
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionUrlConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "Cors": {
+      "AllowMethods": [
+       "get"
+      ]
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionUrlConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "Cors": {
+      "MaxAge": 0
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionUrlConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "Cors": {
+      "MaxAge": 86400
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionUrlConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "Cors": {
+      "MaxAge": -1
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionUrlConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "Cors": {
+      "MaxAge": 86401
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionUrlConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "Cors": {
+      "AllowOrigins": [
+       "not-a-valid-origin"
+      ]
+     }
+    }
+   },
+   {
+    "op": "GetFunctionUrlConfig",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   }
+  ],
+  "service": "lambda"
+ },
+ {
+  "name": "furl_aliases_versions_latest_and_pagination",
+  "description": "Function URLs reject numbered versions and explicit $LATEST, support aliases (including alias to $LATEST), paginate ListFunctionUrlConfigs, and vanish on DeleteAlias",
+  "resources": {
+   "f1": "function"
+  },
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.lambda_handler",
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "def lambda_handler(event, context):\n    return {'ok': True}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "PublishVersion",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "CreateAlias",
+    "params": {
+     "FunctionName": "${f1}",
+     "Name": "a1",
+     "FunctionVersion": "1"
+    }
+   },
+   {
+    "op": "CreateAlias",
+    "params": {
+     "FunctionName": "${f1}",
+     "Name": "a2",
+     "FunctionVersion": "$LATEST"
+    }
+   },
+   {
+    "op": "CreateFunctionUrlConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "Qualifier": "1",
+     "AuthType": "AWS_IAM"
+    }
+   },
+   {
+    "op": "CreateFunctionUrlConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "Qualifier": "$LATEST",
+     "AuthType": "AWS_IAM"
+    }
+   },
+   {
+    "op": "CreateFunctionUrlConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "AuthType": "AWS_IAM"
+    }
+   },
+   {
+    "op": "CreateFunctionUrlConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "Qualifier": "a1",
+     "AuthType": "NONE"
+    }
+   },
+   {
+    "op": "CreateFunctionUrlConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "Qualifier": "a2",
+     "AuthType": "AWS_IAM",
+     "InvokeMode": "RESPONSE_STREAM"
+    }
+   },
+   {
+    "op": "GetFunctionUrlConfig",
+    "params": {
+     "FunctionName": "${f1}:a1"
+    }
+   },
+   {
+    "op": "ListFunctionUrlConfigs",
+    "params": {
+     "FunctionName": "${f1}",
+     "MaxItems": 2
+    }
+   },
+   {
+    "op": "ListFunctionUrlConfigs",
+    "params": {
+     "FunctionName": "${f1}",
+     "MaxItems": 2,
+     "Marker": "${10.NextMarker}"
+    }
+   },
+   {
+    "op": "DeleteAlias",
+    "params": {
+     "FunctionName": "${f1}",
+     "Name": "a1"
+    }
+   },
+   {
+    "op": "GetFunctionUrlConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "Qualifier": "a1"
+    }
+   },
+   {
+    "op": "ListFunctionUrlConfigs",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   }
+  ],
+  "service": "lambda"
+ },
+ {
+  "name": "furl_invoke_modes_auth_validation_and_policy_persistence",
+  "description": "Invalid AuthType/InvokeMode rejection, InvokeWithResponseStream on python3.12 with RESPONSE_STREAM URL, and resource policy persisting after DeleteFunctionUrlConfig",
+  "resources": {
+   "f1": "function"
+  },
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.lambda_handler",
+     "Timeout": 3,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "def lambda_handler(event, context):\n    return {'stream_test': event.get('k')}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "CreateFunctionUrlConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "AuthType": "INVALID"
+    }
+   },
+   {
+    "op": "CreateFunctionUrlConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "AuthType": "NONE",
+     "InvokeMode": "INVALID"
+    }
+   },
+   {
+    "op": "CreateFunctionUrlConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "AuthType": "NONE",
+     "InvokeMode": "RESPONSE_STREAM"
+    }
+   },
+   {
+    "op": "AddPermission",
+    "params": {
+     "FunctionName": "${f1}",
+     "StatementId": "url-pub",
+     "Principal": "*",
+     "Action": "lambda:InvokeFunctionUrl",
+     "FunctionUrlAuthType": "NONE"
+    }
+   },
+   {
+    "op": "InvokeWithResponseStream",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"k\": \"hello\"}"
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionUrlConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "AuthType": "AWS_IAM",
+     "InvokeMode": "BUFFERED"
+    }
+   },
+   {
+    "op": "GetFunctionUrlConfig",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "DeleteFunctionUrlConfig",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "GetPolicy",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "CreateFunctionUrlConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "AuthType": "NONE"
+    }
+   },
+   {
+    "op": "GetFunctionUrlConfig",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   }
+  ],
+  "service": "lambda"
+ },
+ {
+  "name": "layer_publish_versions_numbering_and_idempotent_delete",
+  "description": "PublishLayerVersion increments even on identical content, lists in descending order, never reuses deleted version numbers, and DeleteLayerVersion is idempotent",
+  "resources": {
+   "l1": "layer"
+  },
+  "steps": [
+   {
+    "op": "PublishLayerVersion",
+    "params": {
+     "LayerName": "${l1}",
+     "Description": "v1",
+     "LicenseInfo": "MIT",
+     "CompatibleRuntimes": [
+      "python3.12"
+     ],
+     "CompatibleArchitectures": [
+      "x86_64"
+     ],
+     "Content": {
+      "ZipFile": {
+       "$zip": {
+        "python/m.py": "X = 1\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "PublishLayerVersion",
+    "params": {
+     "LayerName": "${l1}",
+     "Description": "v2-same-zip",
+     "Content": {
+      "ZipFile": {
+       "$zip": {
+        "python/m.py": "X = 1\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "PublishLayerVersion",
+    "params": {
+     "LayerName": "${l1}",
+     "Description": "v3",
+     "Content": {
+      "ZipFile": {
+       "$zip": {
+        "python/m.py": "X = 3\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "ListLayerVersions",
+    "params": {
+     "LayerName": "${l1}"
+    }
+   },
+   {
+    "op": "DeleteLayerVersion",
+    "params": {
+     "LayerName": "${l1}",
+     "VersionNumber": 3
+    }
+   },
+   {
+    "op": "GetLayerVersion",
+    "params": {
+     "LayerName": "${l1}",
+     "VersionNumber": 3
+    }
+   },
+   {
+    "op": "PublishLayerVersion",
+    "params": {
+     "LayerName": "${l1}",
+     "Description": "v4-after-delete",
+     "Content": {
+      "ZipFile": {
+       "$zip": {
+        "python/m.py": "X = 4\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "ListLayerVersions",
+    "params": {
+     "LayerName": "${l1}"
+    }
+   },
+   {
+    "op": "DeleteLayerVersion",
+    "params": {
+     "LayerName": "${l1}",
+     "VersionNumber": 2
+    }
+   },
+   {
+    "op": "DeleteLayerVersion",
+    "params": {
+     "LayerName": "${l1}",
+     "VersionNumber": 2
+    }
+   },
+   {
+    "op": "DeleteLayerVersion",
+    "params": {
+     "LayerName": "${l1}",
+     "VersionNumber": 999
+    }
+   }
+  ],
+  "service": "lambda"
+ },
+ {
+  "name": "layer_compatible_runtimes_architectures_and_list_filters",
+  "description": "Filtering ListLayerVersions by CompatibleRuntime and CompatibleArchitecture (including versions that omit them), pagination, and runtime/architecture limits",
+  "resources": {
+   "l1": "layer"
+  },
+  "steps": [
+   {
+    "op": "PublishLayerVersion",
+    "params": {
+     "LayerName": "${l1}",
+     "CompatibleRuntimes": [
+      "python3.12"
+     ],
+     "CompatibleArchitectures": [
+      "x86_64"
+     ],
+     "Content": {
+      "ZipFile": {
+       "$zip": {
+        "python/a.py": "V = 1\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "PublishLayerVersion",
+    "params": {
+     "LayerName": "${l1}",
+     "CompatibleRuntimes": [
+      "python3.11",
+      "python3.12"
+     ],
+     "CompatibleArchitectures": [
+      "arm64"
+     ],
+     "Content": {
+      "ZipFile": {
+       "$zip": {
+        "python/a.py": "V = 2\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "PublishLayerVersion",
+    "params": {
+     "LayerName": "${l1}",
+     "CompatibleRuntimes": [
+      "nodejs20.x"
+     ],
+     "CompatibleArchitectures": [
+      "x86_64",
+      "arm64"
+     ],
+     "Content": {
+      "ZipFile": {
+       "$zip": {
+        "python/a.py": "V = 3\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "PublishLayerVersion",
+    "params": {
+     "LayerName": "${l1}",
+     "Content": {
+      "ZipFile": {
+       "$zip": {
+        "python/a.py": "V = 4\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "ListLayerVersions",
+    "params": {
+     "LayerName": "${l1}",
+     "CompatibleRuntime": "python3.12"
+    }
+   },
+   {
+    "op": "ListLayerVersions",
+    "params": {
+     "LayerName": "${l1}",
+     "CompatibleArchitecture": "arm64"
+    }
+   },
+   {
+    "op": "ListLayerVersions",
+    "params": {
+     "LayerName": "${l1}",
+     "CompatibleRuntime": "python3.12",
+     "CompatibleArchitecture": "arm64"
+    }
+   },
+   {
+    "op": "ListLayerVersions",
+    "params": {
+     "LayerName": "${l1}",
+     "MaxItems": 2
+    }
+   },
+   {
+    "op": "ListLayerVersions",
+    "params": {
+     "LayerName": "${l1}",
+     "MaxItems": 2,
+     "Marker": "${7.NextMarker}"
+    }
+   },
+   {
+    "op": "PublishLayerVersion",
+    "params": {
+     "LayerName": "${l1}",
+     "CompatibleRuntimes": [
+      "python99.9"
+     ],
+     "Content": {
+      "ZipFile": {
+       "$zip": {
+        "python/a.py": "V = 5\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "PublishLayerVersion",
+    "params": {
+     "LayerName": "${l1}",
+     "CompatibleArchitectures": [
+      "riscv64"
+     ],
+     "Content": {
+      "ZipFile": {
+       "$zip": {
+        "python/a.py": "V = 6\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "PublishLayerVersion",
+    "params": {
+     "LayerName": "${l1}",
+     "CompatibleRuntimes": [
+      "python3.8",
+      "python3.9",
+      "python3.10",
+      "python3.11",
+      "python3.12",
+      "python3.13",
+      "nodejs16.x",
+      "nodejs18.x",
+      "nodejs20.x",
+      "nodejs22.x",
+      "java11",
+      "java17",
+      "java21",
+      "ruby3.2",
+      "ruby3.3",
+      "dotnet8"
+     ],
+     "Content": {
+      "ZipFile": {
+       "$zip": {
+        "python/a.py": "V = 7\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "PublishLayerVersion",
+    "params": {
+     "LayerName": "${l1}",
+     "CompatibleArchitectures": [
+      "x86_64",
+      "arm64",
+      "x86_64"
+     ],
+     "Content": {
+      "ZipFile": {
+       "$zip": {
+        "python/a.py": "V = 8\n"
+       }
+      }
+     }
+    }
+   }
+  ],
+  "service": "lambda"
+ },
+ {
+  "name": "layer_license_info_limits_and_invalid_zips",
+  "description": "Layer LicenseInfo 512/513 and Description 256/257 length bounds, corrupted zip bytes, empty bytes, empty zip archive, and invalid GetLayerVersion version numbers",
+  "resources": {
+   "l1": "layer"
+  },
+  "steps": [
+   {
+    "op": "PublishLayerVersion",
+    "params": {
+     "LayerName": "${l1}",
+     "LicenseInfo": "MIT-0123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567",
+     "Description": "DESC-01234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890",
+     "Content": {
+      "ZipFile": {
+       "$zip": {
+        "python/ok.py": "OK = 1\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "GetLayerVersion",
+    "params": {
+     "LayerName": "${l1}",
+     "VersionNumber": 1
+    }
+   },
+   {
+    "op": "PublishLayerVersion",
+    "params": {
+     "LayerName": "${l1}",
+     "LicenseInfo": "MIT-01234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678",
+     "Content": {
+      "ZipFile": {
+       "$zip": {
+        "python/ok.py": "OK = 2\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "PublishLayerVersion",
+    "params": {
+     "LayerName": "${l1}",
+     "Description": "DESC-012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901",
+     "Content": {
+      "ZipFile": {
+       "$zip": {
+        "python/ok.py": "OK = 3\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "PublishLayerVersion",
+    "params": {
+     "LayerName": "${l1}",
+     "Content": {
+      "ZipFile": {
+       "$bytes": "this is not a valid zip archive"
+      }
+     }
+    }
+   },
+   {
+    "op": "PublishLayerVersion",
+    "params": {
+     "LayerName": "${l1}",
+     "Content": {
+      "ZipFile": {
+       "$bytes": ""
+      }
+     }
+    }
+   },
+   {
+    "op": "PublishLayerVersion",
+    "params": {
+     "LayerName": "${l1}",
+     "Content": {
+      "ZipFile": {
+       "$zip": {}
+      }
+     }
+    }
+   },
+   {
+    "op": "GetLayerVersion",
+    "params": {
+     "LayerName": "${l1}",
+     "VersionNumber": 0
+    }
+   },
+   {
+    "op": "GetLayerVersion",
+    "params": {
+     "LayerName": "${l1}",
+     "VersionNumber": -1
+    }
+   },
+   {
+    "op": "GetLayerVersion",
+    "params": {
+     "LayerName": "${l1}",
+     "VersionNumber": 999
+    }
+   }
+  ],
+  "service": "lambda"
+ },
+ {
+  "name": "layer_deleted_version_runtime_survival_vs_new_attach",
+  "description": "Deleting a layer version keeps existing attached functions working even after a config update forces a cold start, while preventing new functions or explicit re-attachment",
+  "resources": {
+   "l1": "layer",
+   "f1": "function",
+   "f2": "function"
+  },
+  "steps": [
+   {
+    "op": "PublishLayerVersion",
+    "params": {
+     "LayerName": "${l1}",
+     "CompatibleRuntimes": [
+      "python3.12"
+     ],
+     "Content": {
+      "ZipFile": {
+       "$zip": {
+        "python/mylib.py": "VAL = 'layer-v1'\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.lambda_handler",
+     "Timeout": 3,
+     "Layers": [
+      "${0.LayerVersionArn}"
+     ],
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "import mylib\nCOUNT = 0\ndef lambda_handler(event, context):\n    global COUNT\n    COUNT += 1\n    return {'val': mylib.VAL, 'count': COUNT}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "DeleteLayerVersion",
+    "params": {
+     "LayerName": "${l1}",
+     "VersionNumber": 1
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "Description": "post-layer-delete"
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f2}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.lambda_handler",
+     "Layers": [
+      "${0.LayerVersionArn}"
+     ],
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "def lambda_handler(event, context):\n    return {'ok': True}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "Layers": [
+      "${0.LayerVersionArn}"
+     ]
+    }
+   }
+  ],
+  "service": "lambda"
+ },
+ {
+  "name": "layer_precedence_limits_and_incompatible_metadata",
+  "description": "Later layer overrides earlier layer in /opt/python, max 5 layers enforced, attaching a layer with mismatched CompatibleRuntimes/Architectures, duplicate layer ARN, and clearing layers",
+  "resources": {
+   "l1": "layer",
+   "f1": "function"
+  },
+  "steps": [
+   {
+    "op": "PublishLayerVersion",
+    "params": {
+     "LayerName": "${l1}",
+     "Content": {
+      "ZipFile": {
+       "$zip": {
+        "python/shared.py": "S = 'L1'\n",
+        "python/only1.py": "A = 1\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "PublishLayerVersion",
+    "params": {
+     "LayerName": "${l1}",
+     "Content": {
+      "ZipFile": {
+       "$zip": {
+        "python/shared.py": "S = 'L2'\n",
+        "python/only2.py": "B = 2\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "PublishLayerVersion",
+    "params": {
+     "LayerName": "${l1}",
+     "Content": {
+      "ZipFile": {
+       "$zip": {
+        "python/p3.py": "C = 3\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "PublishLayerVersion",
+    "params": {
+     "LayerName": "${l1}",
+     "Content": {
+      "ZipFile": {
+       "$zip": {
+        "python/p4.py": "D = 4\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "PublishLayerVersion",
+    "params": {
+     "LayerName": "${l1}",
+     "Content": {
+      "ZipFile": {
+       "$zip": {
+        "python/p5.py": "E = 5\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "PublishLayerVersion",
+    "params": {
+     "LayerName": "${l1}",
+     "CompatibleRuntimes": [
+      "nodejs20.x"
+     ],
+     "CompatibleArchitectures": [
+      "arm64"
+     ],
+     "Content": {
+      "ZipFile": {
+       "$zip": {
+        "python/p6.py": "F = 6\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.lambda_handler",
+     "Timeout": 3,
+     "Layers": [
+      "${0.LayerVersionArn}",
+      "${1.LayerVersionArn}"
+     ],
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "def lambda_handler(event, context):\n    out = {}\n    for name, attr in [('shared', 'S'), ('only1', 'A'), ('only2', 'B')]:\n        try:\n            m = __import__(name)\n            out[name] = getattr(m, attr)\n        except ImportError:\n            out[name] = None\n    return out\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "Layers": [
+      "${1.LayerVersionArn}",
+      "${0.LayerVersionArn}"
+     ]
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "Layers": [
+      "${0.LayerVersionArn}",
+      "${1.LayerVersionArn}",
+      "${2.LayerVersionArn}",
+      "${3.LayerVersionArn}",
+      "${4.LayerVersionArn}"
+     ]
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "Layers": [
+      "${0.LayerVersionArn}",
+      "${1.LayerVersionArn}",
+      "${2.LayerVersionArn}",
+      "${3.LayerVersionArn}",
+      "${4.LayerVersionArn}",
+      "${5.LayerVersionArn}"
+     ]
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "Layers": [
+      "${5.LayerVersionArn}"
+     ]
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "Layers": [
+      "${0.LayerVersionArn}",
+      "${0.LayerVersionArn}"
+     ]
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "Layers": []
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   }
+  ],
+  "service": "lambda"
+ },
+ {
+  "name": "alias_routing_config_validation_and_weights",
+  "description": "Alias RoutingConfig rules: valid split, rejecting $LATEST as primary or additional, rejecting same version, rejecting >1 additional version, and weight bounds -0.1, 0.0, 1.0",
+  "resources": {
+   "f1": "function"
+  },
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.lambda_handler",
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "def lambda_handler(event, context):\n    return {'ok': True}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "PublishVersion",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "Description": "v2"
+    }
+   },
+   {
+    "op": "PublishVersion",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "Description": "v3"
+    }
+   },
+   {
+    "op": "PublishVersion",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "CreateAlias",
+    "params": {
+     "FunctionName": "${f1}",
+     "Name": "canary",
+     "FunctionVersion": "1",
+     "RoutingConfig": {
+      "AdditionalVersionWeights": {
+       "2": 0.25
+      }
+     }
+    }
+   },
+   {
+    "op": "GetAlias",
+    "params": {
+     "FunctionName": "${f1}",
+     "Name": "canary"
+    }
+   },
+   {
+    "op": "CreateAlias",
+    "params": {
+     "FunctionName": "${f1}",
+     "Name": "bad_lat_base",
+     "FunctionVersion": "$LATEST",
+     "RoutingConfig": {
+      "AdditionalVersionWeights": {
+       "1": 0.5
+      }
+     }
+    }
+   },
+   {
+    "op": "CreateAlias",
+    "params": {
+     "FunctionName": "${f1}",
+     "Name": "bad_lat_add",
+     "FunctionVersion": "1",
+     "RoutingConfig": {
+      "AdditionalVersionWeights": {
+       "$LATEST": 0.5
+      }
+     }
+    }
+   },
+   {
+    "op": "CreateAlias",
+    "params": {
+     "FunctionName": "${f1}",
+     "Name": "bad_same",
+     "FunctionVersion": "1",
+     "RoutingConfig": {
+      "AdditionalVersionWeights": {
+       "1": 0.5
+      }
+     }
+    }
+   },
+   {
+    "op": "CreateAlias",
+    "params": {
+     "FunctionName": "${f1}",
+     "Name": "bad_two",
+     "FunctionVersion": "1",
+     "RoutingConfig": {
+      "AdditionalVersionWeights": {
+       "2": 0.2,
+       "3": 0.2
+      }
+     }
+    }
+   },
+   {
+    "op": "CreateAlias",
+    "params": {
+     "FunctionName": "${f1}",
+     "Name": "bad_neg",
+     "FunctionVersion": "1",
+     "RoutingConfig": {
+      "AdditionalVersionWeights": {
+       "2": -0.1
+      }
+     }
+    }
+   },
+   {
+    "op": "CreateAlias",
+    "params": {
+     "FunctionName": "${f1}",
+     "Name": "bad_one",
+     "FunctionVersion": "1",
+     "RoutingConfig": {
+      "AdditionalVersionWeights": {
+       "2": 1.0
+      }
+     }
+    }
+   },
+   {
+    "op": "CreateAlias",
+    "params": {
+     "FunctionName": "${f1}",
+     "Name": "zero_w",
+     "FunctionVersion": "1",
+     "RoutingConfig": {
+      "AdditionalVersionWeights": {
+       "2": 0.0
+      }
+     }
+    }
+   }
+  ],
+  "service": "lambda"
+ },
+ {
+  "name": "alias_routing_update_preserve_conflict_and_clear",
+  "description": "UpdateAlias preserves RoutingConfig when omitted, handles FunctionVersion colliding with existing additional weight, and clears RoutingConfig via empty AdditionalVersionWeights or empty RoutingConfig",
+  "resources": {
+   "f1": "function"
+  },
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.lambda_handler",
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "def lambda_handler(event, context):\n    return {'ok': True}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "PublishVersion",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "Description": "v2"
+    }
+   },
+   {
+    "op": "PublishVersion",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "Description": "v3"
+    }
+   },
+   {
+    "op": "PublishVersion",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "CreateAlias",
+    "params": {
+     "FunctionName": "${f1}",
+     "Name": "prod",
+     "FunctionVersion": "1",
+     "Description": "init",
+     "RoutingConfig": {
+      "AdditionalVersionWeights": {
+       "2": 0.3
+      }
+     }
+    }
+   },
+   {
+    "op": "UpdateAlias",
+    "params": {
+     "FunctionName": "${f1}",
+     "Name": "prod",
+     "Description": "desc-only"
+    }
+   },
+   {
+    "op": "GetAlias",
+    "params": {
+     "FunctionName": "${f1}",
+     "Name": "prod"
+    }
+   },
+   {
+    "op": "UpdateAlias",
+    "params": {
+     "FunctionName": "${f1}",
+     "Name": "prod",
+     "FunctionVersion": "2"
+    }
+   },
+   {
+    "op": "UpdateAlias",
+    "params": {
+     "FunctionName": "${f1}",
+     "Name": "prod",
+     "FunctionVersion": "3"
+    }
+   },
+   {
+    "op": "GetAlias",
+    "params": {
+     "FunctionName": "${f1}",
+     "Name": "prod"
+    }
+   },
+   {
+    "op": "UpdateAlias",
+    "params": {
+     "FunctionName": "${f1}",
+     "Name": "prod",
+     "RoutingConfig": {
+      "AdditionalVersionWeights": {}
+     }
+    }
+   },
+   {
+    "op": "GetAlias",
+    "params": {
+     "FunctionName": "${f1}",
+     "Name": "prod"
+    }
+   },
+   {
+    "op": "UpdateAlias",
+    "params": {
+     "FunctionName": "${f1}",
+     "Name": "prod",
+     "RoutingConfig": {
+      "AdditionalVersionWeights": {
+       "1": 0.4
+      }
+     }
+    }
+   },
+   {
+    "op": "UpdateAlias",
+    "params": {
+     "FunctionName": "${f1}",
+     "Name": "prod",
+     "RoutingConfig": {}
+    }
+   },
+   {
+    "op": "GetAlias",
+    "params": {
+     "FunctionName": "${f1}",
+     "Name": "prod"
+    }
+   }
+  ],
+  "service": "lambda"
+ },
+ {
+  "name": "alias_list_filter_and_delete_referenced_versions",
+  "description": "ListAliases FunctionVersion filter across primary, weighted secondary, and $LATEST versions, and DeleteFunction rejecting versions referenced by primary or AdditionalVersionWeights",
+  "resources": {
+   "f1": "function"
+  },
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.lambda_handler",
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "def lambda_handler(event, context):\n    return {'ok': True}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "PublishVersion",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "Description": "v2"
+    }
+   },
+   {
+    "op": "PublishVersion",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "Description": "v3"
+    }
+   },
+   {
+    "op": "PublishVersion",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "CreateAlias",
+    "params": {
+     "FunctionName": "${f1}",
+     "Name": "a_v1",
+     "FunctionVersion": "1"
+    }
+   },
+   {
+    "op": "CreateAlias",
+    "params": {
+     "FunctionName": "${f1}",
+     "Name": "a_split",
+     "FunctionVersion": "1",
+     "RoutingConfig": {
+      "AdditionalVersionWeights": {
+       "2": 0.2
+      }
+     }
+    }
+   },
+   {
+    "op": "CreateAlias",
+    "params": {
+     "FunctionName": "${f1}",
+     "Name": "a_latest",
+     "FunctionVersion": "$LATEST"
+    }
+   },
+   {
+    "op": "ListAliases",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "ListAliases",
+    "params": {
+     "FunctionName": "${f1}",
+     "FunctionVersion": "1"
+    }
+   },
+   {
+    "op": "ListAliases",
+    "params": {
+     "FunctionName": "${f1}",
+     "FunctionVersion": "2"
+    }
+   },
+   {
+    "op": "ListAliases",
+    "params": {
+     "FunctionName": "${f1}",
+     "FunctionVersion": "$LATEST"
+    }
+   },
+   {
+    "op": "DeleteFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Qualifier": "1"
+    }
+   },
+   {
+    "op": "DeleteFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Qualifier": "2"
+    }
+   },
+   {
+    "op": "DeleteFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Qualifier": "3"
+    }
+   }
+  ],
+  "service": "lambda"
+ },
+ {
+  "name": "alias_invoke_env_isolation_and_pointer_switch",
+  "description": "Execution environment sharing between an alias and its target version, switching alias to v2, and environment isolation between v2 and identical $LATEST",
+  "resources": {
+   "f1": "function"
+  },
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.lambda_handler",
+     "Timeout": 3,
+     "Environment": {
+      "Variables": {
+       "VER": "v1"
+      }
+     },
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "import os\nCOUNT = 0\ndef lambda_handler(event, context):\n    global COUNT\n    COUNT += 1\n    p = '/tmp/ver_marker.txt'\n    if not os.path.exists(p):\n        with open(p, 'w') as fh:\n            fh.write(os.environ.get('VER', 'none'))\n    with open(p) as fh:\n        marker = fh.read()\n    return {'env_ver': os.environ.get('VER', 'none'), 'count': COUNT, 'tmp_ver': marker}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "PublishVersion",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "Environment": {
+      "Variables": {
+       "VER": "v2"
+      }
+     }
+    }
+   },
+   {
+    "op": "PublishVersion",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "CreateAlias",
+    "params": {
+     "FunctionName": "${f1}",
+     "Name": "live",
+     "FunctionVersion": "1"
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}:live",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}:live",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}:1",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "UpdateAlias",
+    "params": {
+     "FunctionName": "${f1}",
+     "Name": "live",
+     "FunctionVersion": "2"
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}:live",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}:$LATEST",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}:live",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   }
+  ],
+  "service": "lambda"
+ },
+ {
+  "name": "tags_crud_empty_values_and_reserved_prefix",
+  "description": "Function tag lifecycle: CreateFunction with empty tag value, GetFunction Tags block, overwrite via TagResource, reserved aws: prefix rejection, idempotent UntagResource, and empty payloads",
+  "resources": {
+   "f1": "function"
+  },
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.lambda_handler",
+     "Tags": {
+      "env": "dev",
+      "empty": ""
+     },
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "def lambda_handler(event, context):\n    return {'ok': True}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "ListTags",
+    "params": {
+     "Resource": "${0.FunctionArn}"
+    }
+   },
+   {
+    "op": "GetFunction",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "TagResource",
+    "params": {
+     "Resource": "${0.FunctionArn}",
+     "Tags": {
+      "team": "core",
+      "env": "prod"
+     }
+    }
+   },
+   {
+    "op": "ListTags",
+    "params": {
+     "Resource": "${0.FunctionArn}"
+    }
+   },
+   {
+    "op": "TagResource",
+    "params": {
+     "Resource": "${0.FunctionArn}",
+     "Tags": {
+      "aws:custom": "nope"
+     }
+    }
+   },
+   {
+    "op": "TagResource",
+    "params": {
+     "Resource": "${0.FunctionArn}",
+     "Tags": {}
+    }
+   },
+   {
+    "op": "UntagResource",
+    "params": {
+     "Resource": "${0.FunctionArn}",
+     "TagKeys": [
+      "empty",
+      "nonexistent-key"
+     ]
+    }
+   },
+   {
+    "op": "ListTags",
+    "params": {
+     "Resource": "${0.FunctionArn}"
+    }
+   },
+   {
+    "op": "UntagResource",
+    "params": {
+     "Resource": "${0.FunctionArn}",
+     "TagKeys": []
+    }
+   }
+  ],
+  "service": "lambda"
+ },
+ {
+  "name": "tags_rejected_on_versions_aliases_and_layers",
+  "description": "TagResource, UntagResource, and ListTags only accept unqualified function ARNs and reject version ARNs, $LATEST ARNs, alias ARNs, and layer version ARNs",
+  "resources": {
+   "f1": "function",
+   "l1": "layer"
+  },
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.lambda_handler",
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "def lambda_handler(event, context):\n    return {'ok': True}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "PublishVersion",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "CreateAlias",
+    "params": {
+     "FunctionName": "${f1}",
+     "Name": "live",
+     "FunctionVersion": "1"
+    }
+   },
+   {
+    "op": "PublishLayerVersion",
+    "params": {
+     "LayerName": "${l1}",
+     "Content": {
+      "ZipFile": {
+       "$zip": {
+        "python/m.py": "X = 1\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "TagResource",
+    "params": {
+     "Resource": "${0.FunctionArn}",
+     "Tags": {
+      "ok": "yes"
+     }
+    }
+   },
+   {
+    "op": "TagResource",
+    "params": {
+     "Resource": "${1.FunctionArn}",
+     "Tags": {
+      "bad": "1"
+     }
+    }
+   },
+   {
+    "op": "ListTags",
+    "params": {
+     "Resource": "${1.FunctionArn}"
+    }
+   },
+   {
+    "op": "UntagResource",
+    "params": {
+     "Resource": "${1.FunctionArn}",
+     "TagKeys": [
+      "ok"
+     ]
+    }
+   },
+   {
+    "op": "TagResource",
+    "params": {
+     "Resource": "${2.AliasArn}",
+     "Tags": {
+      "bad": "2"
+     }
+    }
+   },
+   {
+    "op": "ListTags",
+    "params": {
+     "Resource": "${2.AliasArn}"
+    }
+   },
+   {
+    "op": "TagResource",
+    "params": {
+     "Resource": "${0.FunctionArn}:$LATEST",
+     "Tags": {
+      "bad": "3"
+     }
+    }
+   },
+   {
+    "op": "TagResource",
+    "params": {
+     "Resource": "${3.LayerVersionArn}",
+     "Tags": {
+      "bad": "4"
+     }
+    }
+   },
+   {
+    "op": "ListTags",
+    "params": {
+     "Resource": "${3.LayerVersionArn}"
+    }
+   }
+  ],
+  "service": "lambda"
+ },
+ {
+  "name": "tags_bare_name_and_deleted_function_recreate",
+  "description": "Tag APIs reject bare function names instead of ARNs, return 404 after DeleteFunction, and do not leak old tags if a function with the same name is recreated",
+  "resources": {
+   "f1": "function"
+  },
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.lambda_handler",
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "def lambda_handler(event, context):\n    return {'ok': True}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "TagResource",
+    "params": {
+     "Resource": "${f1}",
+     "Tags": {
+      "a": "1"
+     }
+    }
+   },
+   {
+    "op": "ListTags",
+    "params": {
+     "Resource": "${f1}"
+    }
+   },
+   {
+    "op": "TagResource",
+    "params": {
+     "Resource": "${0.FunctionArn}",
+     "Tags": {
+      "k1": "v1"
+     }
+    }
+   },
+   {
+    "op": "DeleteFunction",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "ListTags",
+    "params": {
+     "Resource": "${0.FunctionArn}"
+    }
+   },
+   {
+    "op": "TagResource",
+    "params": {
+     "Resource": "${0.FunctionArn}",
+     "Tags": {
+      "k2": "v2"
+     }
+    }
+   },
+   {
+    "op": "UntagResource",
+    "params": {
+     "Resource": "${0.FunctionArn}",
+     "TagKeys": [
+      "k1"
+     ]
+    }
+   },
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.lambda_handler",
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "def lambda_handler(event, context):\n    return {'ok': True}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "ListTags",
+    "params": {
+     "Resource": "${8.FunctionArn}"
+    }
+   }
+  ],
+  "service": "lambda"
+ },
+ {
+  "name": "version_noop_publish_and_monotonic_after_delete",
+  "description": "PublishVersion is a no-op returning the existing version when code and config are unchanged (ignoring a new Description) and monotonically skips deleted version numbers",
+  "resources": {
+   "f1": "function"
+  },
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.lambda_handler",
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "def lambda_handler(event, context):\n    return {'ok': True}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "PublishVersion",
+    "params": {
+     "FunctionName": "${f1}",
+     "Description": "first"
+    }
+   },
+   {
+    "op": "PublishVersion",
+    "params": {
+     "FunctionName": "${f1}",
+     "Description": "ignored-noop"
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "Description": "cfg2"
+    }
+   },
+   {
+    "op": "PublishVersion",
+    "params": {
+     "FunctionName": "${f1}",
+     "Description": "second"
+    }
+   },
+   {
+    "op": "DeleteFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Qualifier": "2"
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "Description": "cfg3"
+    }
+   },
+   {
+    "op": "PublishVersion",
+    "params": {
+     "FunctionName": "${f1}",
+     "Description": "third"
+    }
+   },
+   {
+    "op": "PublishVersion",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "ListVersionsByFunction",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   }
+  ],
+  "service": "lambda"
+ },
+ {
+  "name": "version_delete_latest_inline_qualifier_and_pagination",
+  "description": "Deleting $LATEST fails via Qualifier or inline suffix, inline :1 deletes only version 1, ListVersionsByFunction paginates cleanly, and unqualified DeleteFunction removes all versions",
+  "resources": {
+   "f1": "function"
+  },
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.lambda_handler",
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "def lambda_handler(event, context):\n    return {'ok': True}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "PublishVersion",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "Description": "v2"
+    }
+   },
+   {
+    "op": "PublishVersion",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "Description": "v3"
+    }
+   },
+   {
+    "op": "PublishVersion",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "DeleteFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Qualifier": "$LATEST"
+    }
+   },
+   {
+    "op": "DeleteFunction",
+    "params": {
+     "FunctionName": "${f1}:$LATEST"
+    }
+   },
+   {
+    "op": "DeleteFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Qualifier": "99"
+    }
+   },
+   {
+    "op": "DeleteFunction",
+    "params": {
+     "FunctionName": "${f1}:1"
+    }
+   },
+   {
+    "op": "GetFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Qualifier": "1"
+    }
+   },
+   {
+    "op": "ListVersionsByFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "MaxItems": 2
+    }
+   },
+   {
+    "op": "ListVersionsByFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "MaxItems": 2,
+     "Marker": "${11.NextMarker}"
+    }
+   },
+   {
+    "op": "DeleteFunction",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "GetFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Qualifier": "2"
+    }
+   }
+  ],
+  "service": "lambda"
+ },
+ {
+  "name": "version_publish_after_delete_latest_and_create_publish_true",
+  "description": "Deleting version 1 and publishing again without edits creates version 2; identical-zip UpdateFunctionCode publish behavior; CreateFunction with Publish=True returns version 1",
+  "resources": {
+   "f1": "function",
+   "f2": "function"
+  },
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.lambda_handler",
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "def lambda_handler(event, context):\n    return {'v': 1}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "PublishVersion",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "DeleteFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Qualifier": "1"
+    }
+   },
+   {
+    "op": "PublishVersion",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "UpdateFunctionCode",
+    "params": {
+     "FunctionName": "${f1}",
+     "ZipFile": {
+      "$zip": {
+       "lambda_function.py": "def lambda_handler(event, context):\n    return {'v': 1}\n"
+      }
+     }
+    }
+   },
+   {
+    "op": "PublishVersion",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "ListVersionsByFunction",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f2}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.lambda_handler",
+     "Publish": true,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "def lambda_handler(event, context):\n    return {'v': 1}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "ListVersionsByFunction",
+    "params": {
+     "FunctionName": "${f2}"
+    }
+   },
+   {
+    "op": "PublishVersion",
+    "params": {
+     "FunctionName": "${f2}"
+    }
+   }
+  ],
+  "service": "lambda"
+ },
+ {
+  "name": "precondition_publish_version_codesha256_and_revisionid",
+  "description": "PublishVersion preconditions: mismatched CodeSha256 vs mismatched RevisionId vs both mismatched, matching pair, and RevisionId invalidation after UpdateFunctionConfiguration",
+  "resources": {
+   "f1": "function"
+  },
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.lambda_handler",
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "def lambda_handler(event, context):\n    return {'ok': True}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "PublishVersion",
+    "params": {
+     "FunctionName": "${f1}",
+     "CodeSha256": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+    }
+   },
+   {
+    "op": "PublishVersion",
+    "params": {
+     "FunctionName": "${f1}",
+     "RevisionId": "00000000-0000-0000-0000-000000000000"
+    }
+   },
+   {
+    "op": "PublishVersion",
+    "params": {
+     "FunctionName": "${f1}",
+     "CodeSha256": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+     "RevisionId": "00000000-0000-0000-0000-000000000000"
+    }
+   },
+   {
+    "op": "PublishVersion",
+    "params": {
+     "FunctionName": "${f1}",
+     "CodeSha256": "${0.CodeSha256}",
+     "RevisionId": "${0.RevisionId}"
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "Timeout": 2
+    }
+   },
+   {
+    "op": "PublishVersion",
+    "params": {
+     "FunctionName": "${f1}",
+     "CodeSha256": "${0.CodeSha256}",
+     "RevisionId": "${0.RevisionId}"
+    }
+   },
+   {
+    "op": "PublishVersion",
+    "params": {
+     "FunctionName": "${f1}",
+     "CodeSha256": "${0.CodeSha256}",
+     "RevisionId": "${5.RevisionId}"
+    }
+   },
+   {
+    "op": "ListVersionsByFunction",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   }
+  ],
+  "service": "lambda"
+ },
+ {
+  "name": "precondition_update_code_config_dryrun_revisionid",
+  "description": "UpdateFunctionCode DryRun validates RevisionId without mutating code, RevisionId, or warm execution environment; real updates advance RevisionId and reject stale preconditions",
+  "resources": {
+   "f1": "function"
+  },
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.lambda_handler",
+     "Timeout": 3,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "COUNT = 0\ndef lambda_handler(event, context):\n    global COUNT\n    COUNT += 1\n    return {'code': 'v1', 'count': COUNT}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionCode",
+    "params": {
+     "FunctionName": "${f1}",
+     "DryRun": true,
+     "RevisionId": "${0.RevisionId}",
+     "ZipFile": {
+      "$zip": {
+       "lambda_function.py": "COUNT = 0\ndef lambda_handler(event, context):\n    global COUNT\n    COUNT += 1\n    return {'code': 'v2', 'count': COUNT}\n"
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionCode",
+    "params": {
+     "FunctionName": "${f1}",
+     "DryRun": true,
+     "RevisionId": "00000000-0000-0000-0000-000000000000",
+     "ZipFile": {
+      "$zip": {
+       "lambda_function.py": "def lambda_handler(event, context):\n    return {'code': 'v2'}\n"
+      }
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "Description": "u1",
+     "RevisionId": "${0.RevisionId}"
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "Description": "u2",
+     "RevisionId": "${0.RevisionId}"
+    }
+   },
+   {
+    "op": "UpdateFunctionCode",
+    "params": {
+     "FunctionName": "${f1}",
+     "RevisionId": "${0.RevisionId}",
+     "ZipFile": {
+      "$zip": {
+       "lambda_function.py": "COUNT = 0\ndef lambda_handler(event, context):\n    global COUNT\n    COUNT += 1\n    return {'code': 'v2', 'count': COUNT}\n"
+      }
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionCode",
+    "params": {
+     "FunctionName": "${f1}",
+     "RevisionId": "${5.RevisionId}",
+     "ZipFile": {
+      "$zip": {
+       "lambda_function.py": "COUNT = 0\ndef lambda_handler(event, context):\n    global COUNT\n    COUNT += 1\n    return {'code': 'v2', 'count': COUNT}\n"
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   }
+  ],
+  "service": "lambda"
+ },
+ {
+  "name": "precondition_alias_revisionid_and_config_independence",
+  "description": "Alias RevisionId is independent of function RevisionId: passing function RevisionId to UpdateAlias fails, while updating function config does not invalidate alias RevisionId",
+  "resources": {
+   "f1": "function"
+  },
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.lambda_handler",
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "def lambda_handler(event, context):\n    return {'ok': True}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "PublishVersion",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "Description": "v2"
+    }
+   },
+   {
+    "op": "PublishVersion",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "CreateAlias",
+    "params": {
+     "FunctionName": "${f1}",
+     "Name": "live",
+     "FunctionVersion": "1"
+    }
+   },
+   {
+    "op": "GetFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "UpdateAlias",
+    "params": {
+     "FunctionName": "${f1}",
+     "Name": "live",
+     "FunctionVersion": "2",
+     "RevisionId": "${5.RevisionId}"
+    }
+   },
+   {
+    "op": "UpdateAlias",
+    "params": {
+     "FunctionName": "${f1}",
+     "Name": "live",
+     "FunctionVersion": "2",
+     "RevisionId": "${4.RevisionId}"
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "Description": "bump-fn"
+    }
+   },
+   {
+    "op": "UpdateAlias",
+    "params": {
+     "FunctionName": "${f1}",
+     "Name": "live",
+     "Description": "still-valid",
+     "RevisionId": "${7.RevisionId}"
+    }
+   },
+   {
+    "op": "UpdateAlias",
+    "params": {
+     "FunctionName": "${f1}",
+     "Name": "live",
+     "Description": "stale",
+     "RevisionId": "${4.RevisionId}"
+    }
+   }
+  ],
+  "service": "lambda"
+ },
+ {
+  "name": "prov_concurrency_reads_deletes_and_qualifiers",
+  "description": "Provisioned concurrency read/list/delete error distinctions across unconfigured version, alias, $LATEST, alias-to-$LATEST, missing version, and missing function",
+  "resources": {
+   "f1": "function",
+   "f2": "function"
+  },
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.lambda_handler",
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "def lambda_handler(event, context):\n    return {'ok': True}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "PublishVersion",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "CreateAlias",
+    "params": {
+     "FunctionName": "${f1}",
+     "Name": "live",
+     "FunctionVersion": "1"
+    }
+   },
+   {
+    "op": "CreateAlias",
+    "params": {
+     "FunctionName": "${f1}",
+     "Name": "lat_al",
+     "FunctionVersion": "$LATEST"
+    }
+   },
+   {
+    "op": "ListProvisionedConcurrencyConfigs",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "ListProvisionedConcurrencyConfigs",
+    "params": {
+     "FunctionName": "${f2}"
+    }
+   },
+   {
+    "op": "GetProvisionedConcurrencyConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "Qualifier": "1"
+    }
+   },
+   {
+    "op": "GetProvisionedConcurrencyConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "Qualifier": "live"
+    }
+   },
+   {
+    "op": "GetProvisionedConcurrencyConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "Qualifier": "$LATEST"
+    }
+   },
+   {
+    "op": "GetProvisionedConcurrencyConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "Qualifier": "lat_al"
+    }
+   },
+   {
+    "op": "GetProvisionedConcurrencyConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "Qualifier": "99"
+    }
+   },
+   {
+    "op": "DeleteProvisionedConcurrencyConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "Qualifier": "1"
+    }
+   },
+   {
+    "op": "DeleteProvisionedConcurrencyConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "Qualifier": "$LATEST"
+    }
+   },
+   {
+    "op": "DeleteProvisionedConcurrencyConfig",
+    "params": {
+     "FunctionName": "${f2}",
+     "Qualifier": "1"
+    }
+   }
+  ],
+  "service": "lambda"
+ },
+ {
+  "name": "reserved_concurrency_throttle_qualifiers_and_idempotent_delete",
+  "description": "Reserved concurrency API rejects qualified names and negatives, exposes Concurrency in GetFunction, throttles both $LATEST and aliases at 0, and DeleteFunctionConcurrency is idempotent",
+  "resources": {
+   "f1": "function"
+  },
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.lambda_handler",
+     "Timeout": 3,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "def lambda_handler(event, context):\n    return {'ok': True}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "PublishVersion",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "CreateAlias",
+    "params": {
+     "FunctionName": "${f1}",
+     "Name": "live",
+     "FunctionVersion": "1"
+    }
+   },
+   {
+    "op": "GetFunctionConcurrency",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "PutFunctionConcurrency",
+    "params": {
+     "FunctionName": "${f1}",
+     "ReservedConcurrentExecutions": 5
+    }
+   },
+   {
+    "op": "GetFunctionConcurrency",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "GetFunction",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "PutFunctionConcurrency",
+    "params": {
+     "FunctionName": "${f1}:1",
+     "ReservedConcurrentExecutions": 5
+    }
+   },
+   {
+    "op": "GetFunctionConcurrency",
+    "params": {
+     "FunctionName": "${f1}:1"
+    }
+   },
+   {
+    "op": "PutFunctionConcurrency",
+    "params": {
+     "FunctionName": "${f1}",
+     "ReservedConcurrentExecutions": -1
+    }
+   },
+   {
+    "op": "PutFunctionConcurrency",
+    "params": {
+     "FunctionName": "${f1}",
+     "ReservedConcurrentExecutions": 0
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}:live",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "DeleteFunctionConcurrency",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "DeleteFunctionConcurrency",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   }
+  ],
+  "service": "lambda"
+ }
+]
