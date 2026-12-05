@@ -123,13 +123,13 @@ have answered. Details: [how it works](docs/how-it-works.md).
 The same scenarios, run on real Lambda and on each emulator ([method and every number](docs/comparison.md)):
 
 <!-- scores -->
-Held-out scenarios (40 scenarios, 345 calls; the engine was frozen before they were written and not changed after):
+Held-out scenarios (47 scenarios, 508 calls; the engine was frozen before they were written and not changed after):
 
 | | aws-lambda-simulator | moto 5.2 |
 |---|---|---|
-| Scenarios that agree with real Lambda | 27 of 40 | 0 of 40 |
-| Calls with the same outcome (success, or the same error) | 95.7% | 66.1% |
-| Calls with the same response fields and values | 93.6% | 9.6% |
+| Scenarios that agree with real Lambda | 34 of 47 | 0 of 47 |
+| Calls with the same outcome (success, or the same error) | 97.0% | 75.8% |
+| Calls with the same response fields and values | 94.1% | 10.6% |
 <!-- /scores -->
 
 > [!NOTE]

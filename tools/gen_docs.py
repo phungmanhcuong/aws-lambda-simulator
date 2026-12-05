@@ -15,14 +15,26 @@ NAMES = {"sim": "aws-lambda-simulator", "moto": "moto 5.2", "localstack": "Local
 FILES = {"base.json": "Base set (hand-written; the simulator was built on it)",
          "gemini_r1a.json": "Round 1a: Invoke and the Python runtime",
          "gemini_r1b.json": "Round 1b: functions, versions and aliases",
-         "holdout_a.json": "Held-out a (scored once, engine not changed afterwards)",
-         "holdout_b.json": "Held-out b (scored once, engine not changed afterwards)"}
-HELD = ("holdout_a.json", "holdout_b.json")
+         "holdout_a.json": "Held-out file of 0.1.0 (a; its first run is its one held-out score; fixed for 0.2.0)",
+         "holdout_b.json": "Held-out file of 0.2.0 (scored once with the engine frozen; that run is its held-out score)",
+         "fixes_0_2.json": "0.2.0: what the held-out file of 0.1.0 found (hand-written)",
+         "features_0_2.json": "0.2.0 features: execution environments, async invocation and destinations, URLs, permissions, layers (hand-written)",
+         "more_0_2.json": "0.2.0 features: response streaming, provisioned concurrency, event source mappings (hand-written)",
+         "gemini_r2a.json": "0.2.0 round a: invocation and the runtime (written by Gemini)",
+         "gemini_r2b.json": "0.2.0 round b: invoke configuration, URLs, layers, aliases, tags (written by Gemini)"}
+HELD = ("holdout_b.json",)
+
+
+def frozen(d: dict, name: str, now: dict) -> dict:
+    """The simulator's numbers on a held-out file are those of its one run with the engine frozen, not later ones."""
+    run = (d.get("first_runs") or {}).get(name) or {}
+    run = (run.get("correction") or run).get("sim")
+    return {**now, **run} if run else now
 
 
 def totals(d: dict, target: str, files=None) -> dict:
-    rows = [(e, e["targets"][target]) for name, e in d["files"].items()
-            if target in e["targets"] and (files is None or name in files)]
+    rows = [(e, frozen(d, name, e["targets"][target]) if target == "sim" and files == HELD else e["targets"][target])
+            for name, e in d["files"].items() if target in e["targets"] and (files is None or name in files)]
     steps = sum(e["steps"] for e, _ in rows)
     out = {"scenarios": sum(e["scenarios"] for e, _ in rows), "agree": sum(t["agree"] for _, t in rows), "steps": steps}
     for k in ("outcome", "keys", "values", "message"):

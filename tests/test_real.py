@@ -13,7 +13,9 @@ from conftest import FIX, load, replay, scenario_files
 FLOORS = {"base.json": 1.0, "gemini_r1a.json": 1.0, "gemini_r1b.json": 0.85, "gemini_r2a.json": 1.0,
           "gemini_r2b.json": 0.8, "features_0_2.json": 1.0, "fixes_0_2.json": 1.0, "more_0_2.json": 1.0,
           # the 0.1.0 held-out file: scored once at 0.1.0, later fixed; its first score stays in docs/comparison.md
-          "holdout_a.json": 0.95}
+          "holdout_a.json": 0.95,
+          # the 0.2.0 held-out file: 34 of 47 with the engine frozen (docs/limits.md lists the misses)
+          "holdout_b.json": 0.72}
 
 
 @pytest.mark.parametrize("name", scenario_files())

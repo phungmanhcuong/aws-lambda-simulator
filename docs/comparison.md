@@ -20,22 +20,22 @@ changed afterwards.
 
 | | aws-lambda-simulator | moto 5.2 |
 |---|---|---|
-| Scenarios that agree with real Lambda | 27 of 40 | 0 of 40 |
-| Calls with the same outcome | 95.7% | 66.1% |
-| Calls with the same fields | 95.1% | 16.2% |
-| Calls with the same values | 93.6% | 9.6% |
-| Calls compared | 345 | 345 |
+| Scenarios that agree with real Lambda | 34 of 47 | 0 of 47 |
+| Calls with the same outcome | 97.0% | 75.8% |
+| Calls with the same fields | 94.9% | 18.1% |
+| Calls with the same values | 94.1% | 10.6% |
+| Calls compared | 508 | 508 |
 
 ## All scenarios
 
 | | aws-lambda-simulator | moto 5.2 |
 |---|---|---|
-| Scenarios that agree with real Lambda | 111 of 134 | 0 of 134 |
-| Calls with the same outcome | 97.9% | 73.6% |
-| Calls with the same fields | 97.5% | 17.0% |
-| Calls with the same values | 96.0% | 11.5% |
-| Calls with the same outcome and error message | 95.3% | 72.2% |
-| Calls compared | 1109 | 1109 |
+| Scenarios that agree with real Lambda | 213 of 240 | 0 of 181 |
+| Calls with the same outcome | 98.6% | 74.3% |
+| Calls with the same fields | 98.0% | 17.4% |
+| Calls with the same values | 97.2% | 11.3% |
+| Calls with the same outcome and error message | 97.6% | 73.0% |
+| Calls compared | 2352 | 1617 |
 
 > [!NOTE]
 > moto covers far more of AWS than this project. It was run here without Docker, which it needs to
@@ -52,10 +52,36 @@ changed afterwards.
 
 | | aws-lambda-simulator | moto 5.2 |
 |---|---|---|
-| Scenarios that agree | 13 of 14 | 0 of 14 |
+| Scenarios that agree | 14 of 14 | 0 of 14 |
 | Same outcome | 100.0% | 82.5% |
-| Same fields | 99.2% | 22.2% |
-| Same values | 99.2% | 19.1% |
+| Same fields | 100.0% | 22.2% |
+| Same values | 100.0% | 19.1% |
+
+### 0.2.0 features: execution environments, async invocation and destinations, URLs, permissions, layers (hand-written)
+
+5 scenarios, 116 calls (`tests/fixtures/scenarios/features_0_2.json`).
+
+| | aws-lambda-simulator |
+|---|---|
+| Scenarios that agree | 5 of 5 |
+| Same outcome | 100.0% |
+| Same fields | 100.0% |
+| Same values | 100.0% |
+
+First run of the simulator on this file, before any fix (code `b06f637`): 0 of 5 scenarios, outcome 15.5%, values 10.3%.
+
+### 0.2.0: what the held-out file of 0.1.0 found (hand-written)
+
+3 scenarios, 82 calls (`tests/fixtures/scenarios/fixes_0_2.json`).
+
+| | aws-lambda-simulator |
+|---|---|
+| Scenarios that agree | 3 of 3 |
+| Same outcome | 100.0% |
+| Same fields | 100.0% |
+| Same values | 100.0% |
+
+First run of the simulator on this file, before any fix (code `b06f637`): 0 of 3 scenarios, outcome 79.3%, values 75.6%.
 
 ### Round 1a: Invoke and the Python runtime
 
@@ -63,10 +89,10 @@ changed afterwards.
 
 | | aws-lambda-simulator | moto 5.2 |
 |---|---|---|
-| Scenarios that agree | 38 of 40 | 0 of 40 |
+| Scenarios that agree | 40 of 40 | 0 of 40 |
 | Same outcome | 100.0% | 90.5% |
 | Same fields | 100.0% | 1.0% |
-| Same values | 98.0% | 0.0% |
+| Same values | 100.0% | 0.0% |
 
 First run of the simulator on this file, before any fix (code `2cf26d8`): 26 of 40 scenarios, outcome 98.5%, values 86.6%.
 
@@ -76,25 +102,77 @@ First run of the simulator on this file, before any fix (code `2cf26d8`): 26 of 
 
 | | aws-lambda-simulator | moto 5.2 |
 |---|---|---|
-| Scenarios that agree | 33 of 40 | 0 of 40 |
-| Same outcome | 98.2% | 69.1% |
-| Same fields | 97.7% | 23.6% |
-| Same values | 96.1% | 16.2% |
+| Scenarios that agree | 34 of 40 | 0 of 40 |
+| Same outcome | 98.4% | 69.1% |
+| Same fields | 98.4% | 23.6% |
+| Same values | 96.6% | 16.2% |
 
 First run of the simulator on this file, before any fix (code `8f840da`): 13 of 40 scenarios, outcome 84.2%, values 72.8%.
 
-### Held-out a (scored once, engine not changed afterwards)
+### 0.2.0 round a: invocation and the runtime (written by Gemini)
+
+19 scenarios, 125 calls (`tests/fixtures/scenarios/gemini_r2a.json`).
+
+| | aws-lambda-simulator |
+|---|---|
+| Scenarios that agree | 19 of 19 |
+| Same outcome | 100.0% |
+| Same fields | 100.0% |
+| Same values | 100.0% |
+
+First run of the simulator on this file, before any fix (code `3f54c2a`): 18 of 19 scenarios, outcome 98.4%, values 97.6%.
+
+### 0.2.0 round b: invoke configuration, URLs, layers, aliases, tags (written by Gemini)
+
+30 scenarios, 376 calls (`tests/fixtures/scenarios/gemini_r2b.json`).
+
+| | aws-lambda-simulator |
+|---|---|
+| Scenarios that agree | 24 of 30 |
+| Same outcome | 96.8% |
+| Same fields | 96.0% |
+| Same values | 95.2% |
+
+First run of the simulator on this file, before any fix (code `3f54c2a`): 16 of 30 scenarios, outcome 90.2%, values 86.2%.
+
+### Held-out file of 0.1.0 (a; its first run is its one held-out score; fixed for 0.2.0)
 
 40 scenarios, 345 calls (`tests/fixtures/scenarios/holdout_a.json`).
 
 | | aws-lambda-simulator | moto 5.2 |
 |---|---|---|
-| Scenarios that agree | 27 of 40 | 0 of 40 |
-| Same outcome | 95.7% | 66.1% |
-| Same fields | 95.1% | 16.2% |
-| Same values | 93.6% | 9.6% |
+| Scenarios that agree | 38 of 40 | 0 of 40 |
+| Same outcome | 100.0% | 66.1% |
+| Same fields | 100.0% | 16.2% |
+| Same values | 98.8% | 9.6% |
 
 First run of the simulator on this file, before any fix (code `53f6d1e`): 27 of 40 scenarios, outcome 95.7%, values 93.6%.
+
+### Held-out file of 0.2.0 (scored once with the engine frozen; that run is its held-out score)
+
+47 scenarios, 508 calls (`tests/fixtures/scenarios/holdout_b.json`).
+
+| | aws-lambda-simulator | moto 5.2 |
+|---|---|---|
+| Scenarios that agree | 34 of 47 | 0 of 47 |
+| Same outcome | 97.0% | 75.8% |
+| Same fields | 94.9% | 18.1% |
+| Same values | 94.1% | 10.6% |
+
+First run of the simulator on this file, before any fix (code `a02252b`): 34 of 47 scenarios, outcome 97.0%, values 94.1%.
+
+### 0.2.0 features: response streaming, provisioned concurrency, event source mappings (hand-written)
+
+2 scenarios, 36 calls (`tests/fixtures/scenarios/more_0_2.json`).
+
+| | aws-lambda-simulator |
+|---|---|
+| Scenarios that agree | 2 of 2 |
+| Same outcome | 100.0% |
+| Same fields | 100.0% |
+| Same values | 100.0% |
+
+First run of the simulator on this file, before any fix (code `21d058b`): 0 of 2 scenarios, outcome 52.8%, values 25.0%.
 
 ## Reproduce
 

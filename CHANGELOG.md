@@ -3,6 +3,29 @@
 All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/).
 
+## [0.2.0] - 2026-12-05
+
+### Added
+- Execution environments kept between invocations (module state and `/tmp`), one per function version, with
+  `/var/task`, `/opt` and `/tmp` paths as on Lambda; a new environment after a code or configuration change.
+- Event invoke configuration, asynchronous invocation with retries and destinations (to another simulated function or
+  to the `add_destination` hook).
+- Function URLs with CORS and invoke-mode validation; permissions and resource policies; layers on `/opt` with
+  their limits and list filters; `InvokeWithResponseStream`; provisioned concurrency settings; event source mapping
+  records (no delivery).
+- [docs/related.md](docs/related.md): the closest projects and what their issue trackers showed.
+
+### Changed
+- `Invoke` checks the payload first, with the JSON parser messages of real Lambda.
+- A `DryRun` code update answers as a function being restored; `AWS_EXECUTION_ENV` and
+  `AWS_LAMBDA_INITIALIZATION_TYPE` may be set by the user; a missing function is reported before layer errors.
+
+### Measured
+- New held-out file (47 scenarios, engine frozen first): 34 agree with real Lambda, 97.0% of calls with the same
+  outcome; moto 5.2 without Docker 0 of 47 (75.8%). Six of the 13 misses are one topic, the execution role's
+  permission to invoke a destination; all are in [docs/limits.md](docs/limits.md).
+- The 0.1.0 held-out file: 27 of 40 at 0.1.0, 38 of 40 now (it was used for fixes, so it is no longer held out).
+
 ## [0.1.0] - 2026-12-05
 
 First version.

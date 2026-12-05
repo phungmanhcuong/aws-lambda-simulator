@@ -26,7 +26,13 @@ ALLOWED = {
            "DeleteObject", "DeleteObjects", "CopyObject", "ListObjectsV2", "ListObjects", "CreateMultipartUpload",
            "UploadPart", "CompleteMultipartUpload", "AbortMultipartUpload", "ListParts", "ListMultipartUploads",
            "PutBucketVersioning", "GetBucketVersioning", "ListObjectVersions", "PutObjectTagging", "GetObjectTagging",
-           "DeleteObjectTagging", "GetObjectAttributes", "PutBucketTagging", "GetBucketTagging", "DeleteBucketTagging"},
+           "DeleteObjectTagging", "GetObjectAttributes", "PutBucketTagging", "GetBucketTagging", "DeleteBucketTagging",
+           # 0.2.0: bucket configurations on the scenario's own bucket (policies in scenarios only deny)
+           "UploadPartCopy", "PutBucketPolicy", "GetBucketPolicy", "DeleteBucketPolicy", "PutBucketCors",
+           "GetBucketCors", "DeleteBucketCors", "PutBucketLifecycleConfiguration", "GetBucketLifecycleConfiguration",
+           "DeleteBucketLifecycle", "PutBucketEncryption", "GetBucketEncryption", "DeleteBucketEncryption",
+           "PutPublicAccessBlock", "GetPublicAccessBlock", "DeletePublicAccessBlock", "PutBucketOwnershipControls",
+           "GetBucketOwnershipControls", "DeleteBucketOwnershipControls"},
 }
 ALLOWED["dynamodb"] = {"CreateTable", "DeleteTable", "DescribeTable", "ListTables", "PutItem", "GetItem", "DeleteItem",
                        "UpdateItem", "Query", "Scan", "BatchWriteItem", "BatchGetItem", "TransactWriteItems",
@@ -302,7 +308,7 @@ def mask(record: dict) -> dict:
         if isinstance(v, list):
             return [walk(x, key, parent) for x in v]
         if isinstance(v, str):
-            if key in SYMBOLS and v not in ("null", ""):
+            if key in SYMBOLS and v not in ("null", "") and not (key == "NextMarker" and record.get("service") == "s3"):
                 seen.setdefault(((key.replace("Next", "").replace("Marker", "").replace("Source", "")
                                   .replace("Copy", "").replace("Continuation", "C").replace("DeleteMarker", "")) or "Marker", v),
                                 len(seen) + 1)
@@ -322,6 +328,8 @@ def mask(record: dict) -> dict:
                 return "<date>"
             if key == "FunctionUrl":
                 return re.sub(r"https://[a-z0-9]{20,}\.lambda-url\.", "https://<url-id>.lambda-url.", v)
+            if key == "Expiration" and "expiry-date=" in v:      # depends on the day of the run
+                return re.sub(r'expiry-date="[^"]*"', 'expiry-date="<date>"', text(v))
             if key == "LogResult":
                 return "<log>"
             if key in TIMES and v.isdigit():
