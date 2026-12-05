@@ -386,7 +386,12 @@ class Engine(Extras, Streams):
                  _pending=True)
 
     def op_UpdateFunctionConfiguration(self, p):
-        self._check_config(p)
+        try:
+            self._check_config(p)
+        except LambdaError as e:          # a missing function comes before the reserved-variable check (recorded)
+            if "reserved keys" in str(e) and self._split(p["FunctionName"])[0] not in self.functions:
+                self._updatable(p)            # raises the not-found error; an existing function keeps this error
+            raise
         fn, asked = self._updatable(p)                        # a missing function is reported before the layers
         layers = self._layers_for(p["Layers"]) if p.get("Layers") else None
         c = fn.latest

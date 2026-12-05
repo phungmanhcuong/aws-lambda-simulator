@@ -152,11 +152,46 @@ def install_mounts():
         inner.__wrapped__ = f
         return inner
 
-    builtins.open = io.open = wrap(io.open, 0)
-    for name in ("open", "stat", "lstat", "listdir", "scandir", "remove", "unlink", "mkdir", "rmdir", "access", "chmod",
-                 "utime", "truncate", "readlink"):
+    import errno
+
+    def read_only(path, writing: bool):
+        """/var/task and /opt are read-only on Lambda: a write there is OSError (EROFS)."""
+        try:
+            text = os.fsdecode(os.fspath(path))
+        except TypeError:
+            return
+        if writing and any(text == v or text.startswith(v + "/") for v in ("/var/task", "/opt")):
+            raise OSError(errno.EROFS, "Read-only file system", text)
+
+    def guarded_open(f):
+        def inner(file, mode="r", *args, **kw):
+            read_only(file, any(c in str(kw.get("mode", mode)) for c in "wax+"))
+            return f(real_path(file), mode, *args, **kw)
+        inner.__wrapped__ = f
+        return inner
+
+    def guarded_os_open(f):
+        def inner(path, flags, *args, **kw):
+            read_only(path, bool(flags & (os.O_WRONLY | os.O_RDWR | os.O_CREAT | os.O_TRUNC | os.O_APPEND)))
+            return f(real_path(path), flags, *args, **kw)
+        inner.__wrapped__ = f
+        return inner
+
+    def guarded_change(f):
+        def inner(path, *args, **kw):
+            read_only(path, True)
+            return f(real_path(path), *args, **kw)
+        inner.__wrapped__ = f
+        return inner
+
+    builtins.open = io.open = guarded_open(io.open)
+    for name in ("stat", "lstat", "listdir", "scandir", "access", "readlink"):
         if hasattr(os, name):
             setattr(os, name, wrap(getattr(os, name), 0))
+    os.open = guarded_os_open(os.open)
+    for name in ("remove", "unlink", "mkdir", "rmdir", "chmod", "utime", "truncate"):
+        if hasattr(os, name):
+            setattr(os, name, guarded_change(getattr(os, name)))
     for name in ("rename", "replace", "link", "symlink"):
         setattr(os, name, wrap(getattr(os, name), 0, 1))
     import tokenize

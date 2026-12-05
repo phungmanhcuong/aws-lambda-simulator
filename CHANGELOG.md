@@ -9,6 +9,10 @@ All notable changes to this project are documented here. The format follows
 - A function as a destination of asynchronous invocations is refused by default, with Lambda's message for an
   execution role that may not invoke it, as in every recording; `Simulator(role_can_invoke=True)` accepts it.
 
+### Fixed
+- `/var/task` and `/opt` are read-only for the handler (a write is `OSError`, EROFS), as on Lambda; a missing
+  function is reported before a reserved environment variable in `UpdateFunctionConfiguration`.
+
 ## [0.2.1] - 2026-12-05
 
 ### Fixed
