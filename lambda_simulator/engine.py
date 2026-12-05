@@ -23,8 +23,19 @@ from typing import Optional
 
 ACCOUNT = "123456789012"
 BOOTSTRAP = str(Path(__file__).with_name("bootstrap.py"))
-RUNTIMES = {"python3.9", "python3.10", "python3.11", "python3.12", "python3.13", "python3.14"}
-RETIRED = {"python2.7", "python3.6", "python3.7", "python3.8"}
+RUNTIMES = {"python3.8", "python3.9", "python3.10", "python3.11", "python3.12", "python3.13", "python3.14", "python3.15"}
+RETIRED = {"python2.7", "python3.6", "python3.7", "nodejs", "nodejs4.3", "nodejs6.10", "nodejs8.10", "nodejs10.x",
+           "nodejs12.x", "nodejs14.x", "nodejs16.x", "ruby2.5", "ruby2.7", "dotnetcore2.1", "dotnetcore3.1", "go1.x",
+           "java8", "provided"}
+OTHER_RUNTIMES = {"nodejs18.x", "nodejs20.x", "nodejs22.x", "nodejs24.x", "nodejs26.x", "java8.al2", "java11", "java17",
+                  "java21", "java25", "ruby3.2", "ruby3.3", "ruby3.4", "ruby4.0", "dotnet6", "dotnet8", "dotnet10",
+                  "provided.al2", "provided.al2023"}
+NAME_PATTERN = (r"(arn:(aws[a-zA-Z-]*)?:lambda:)?((eusc-)?[a-z]{2}((-gov)|(-iso([a-z]?)))?-[a-z]+-\d{1}:)?(\d{12}:)?"
+                r"(function:)?([a-zA-Z0-9-_]+)(:(\$LATEST|[a-zA-Z0-9-_]+))?")
+ONLY_FUNCTIONS = ("This operation is permitted on Lambda functions only. Aliases and versions do not support this "
+                  "operation. Please specify either a function name or an unqualified function ARN.")
+BAD_TAGS = ("One or more of your tags had a problem, please ensure none of your tag names start with \"aws:\", none are "
+            "empty, and there are no duplicate tags")
 RESERVED_ENV = ("AWS_REGION", "AWS_DEFAULT_REGION", "AWS_ACCESS_KEY", "AWS_ACCESS_KEY_ID", "AWS_SECRET_KEY",
                 "AWS_SECRET_ACCESS_KEY", "AWS_SESSION_TOKEN", "AWS_SECURITY_TOKEN", "AWS_EXECUTION_ENV",
                 "AWS_LAMBDA_FUNCTION_NAME", "AWS_LAMBDA_FUNCTION_MEMORY_SIZE", "AWS_LAMBDA_FUNCTION_VERSION",
@@ -49,6 +60,25 @@ def invalid(message: str) -> LambdaError:
     return LambdaError("InvalidParameterValueException", message)
 
 
+def constraint(value, field: str, rule: str) -> LambdaError:
+    return LambdaError("ValidationException", f"1 validation error detected: Value '{value}' at '{field}' failed to "
+                                              f"satisfy constraint: {rule}")
+
+
+def check_tags(tags: dict, existing: int = 0):
+    if any(k == "" or k.lower().startswith("aws:") for k in tags):
+        raise invalid(BAD_TAGS)
+    shown = "{" + ", ".join(f"{k}={v}" for k, v in tags.items()) + "}"
+    if any(len(k) > 128 for k in tags):
+        raise constraint(shown, "tags", "Map keys must satisfy constraint: [Member must have length less than or equal "
+                                        "to 128, Member must have length greater than or equal to 1]")
+    if any(len(v) > 256 for v in tags.values()):
+        raise constraint(shown, "tags", "Map value must satisfy constraint: [Member must have length less than or "
+                                        "equal to 256, Member must have length greater than or equal to 0]")
+    if existing + len(tags) > 50:
+        raise invalid("Number of tags exceeds resource tag limit.")
+
+
 def not_found(what: str) -> LambdaError:
     return LambdaError("ResourceNotFoundException", what, 404)
 
@@ -60,6 +90,7 @@ class Function:
         self.versions: dict = {}          # "1" -> config snapshot
         self.aliases: dict = {}
         self.next_version = 1
+        self.changes = 0                  # how often $LATEST was updated: PublishVersion makes a version when it has grown
         self.tags: dict = {}
         self.concurrency: Optional[int] = None
 
@@ -155,6 +186,9 @@ class Engine:
             with zipfile.ZipFile(io.BytesIO(raw)) as z:
                 if z.testzip() is not None:
                     raise zipfile.BadZipFile
+                empty = not z.namelist()
+            if empty:
+                raise invalid("Uploaded file must be a non-empty zip")
         except (zipfile.BadZipFile, ValueError, OSError):
             raise invalid("Could not unzip uploaded file. Please check your file, then try to upload again.") from None
         sha = base64.b64encode(hashlib.sha256(raw).digest()).decode()
@@ -163,6 +197,27 @@ class Engine:
 
     @staticmethod
     def _check_config(p: dict):
+        if len(p.get("Handler", "")) > 128:
+            raise constraint(p["Handler"], "handler", "Member must have length less than or equal to 128")
+        if len(p.get("Description", "")) > 256:
+            raise constraint(p["Description"], "description", "Member must have length less than or equal to 256")
+        archs = p.get("Architectures")
+        if archs is not None:
+            shown = "[" + ", ".join(archs) + "]"
+            if len(archs) > 1:
+                raise constraint(shown, "architectures", "Member must have length less than or equal to 1")
+            if any(a not in ("x86_64", "arm64") for a in archs):
+                raise constraint(shown, "architectures", "Member must satisfy constraint: [Member must satisfy enum "
+                                                         "value set: [x86_64, arm64], Member must not be null]")
+        size = (p.get("EphemeralStorage") or {}).get("Size")
+        if size is not None and size > 10240:
+            raise LambdaError("ValidationException", "'EphemeralStorage.Size' value failed to satisfy constraint: Member "
+                                                     "must have value less than or equal to 10240")
+        variables = (p.get("Environment") or {}).get("Variables") or {}
+        if any(not re.fullmatch(r"[a-zA-Z]([a-zA-Z0-9_])+", k) for k in variables):
+            raise LambdaError("ValidationException", "1 validation error detected: Value at 'environment.variables' "
+                              "failed to satisfy constraint: Map keys must satisfy constraint: [Member must satisfy "
+                              "regular expression pattern: [a-zA-Z]([a-zA-Z0-9_])+]")
         if "Handler" in p and not re.fullmatch(r"[^\s]+", p["Handler"]):
             raise LambdaError("ValidationException", f"1 validation error detected: Value '{p['Handler']}' at 'handler' "
                               "failed to satisfy constraint: Member must satisfy regular expression pattern: [^\\s]+")
@@ -175,16 +230,30 @@ class Engine:
                           "Lambda functions. We recommend you use a supported runtime while creating or updating "
                           "functions.")
         if runtime is not None and runtime not in RUNTIMES:
-            raise NotSimulated(f"lambda runtime {runtime!r} is not simulated: only Python runtimes run here")
+            if runtime in OTHER_RUNTIMES:
+                raise NotSimulated(f"lambda runtime {runtime!r} is not simulated: only Python runtimes run here")
+            raise constraint(runtime, "runtime", "Member must satisfy enum value set: ["
+                             + ", ".join(sorted(RUNTIMES | OTHER_RUNTIMES)) + "]")
         bad = [k for k in (p.get("Environment") or {}).get("Variables") or {} if k in RESERVED_ENV]
         if bad:
             raise invalid("Lambda was unable to configure your environment variables because the environment variables "
                           "you have provided contains reserved keys that are currently not supported for modification. "
                           "Reserved keys used in this request: " + ", ".join(bad))
+        measured = sum(len(k) + len(str(v)) for k, v in variables.items())
+        if measured > 4096:
+            raise invalid("Lambda was unable to configure your environment variables because the environment variables "
+                          f"you have provided exceeded the 4KB limit. Measured size: {measured} bytes")
 
     # -- functions
     def op_CreateFunction(self, p):
+        if not re.fullmatch(NAME_PATTERN, p["FunctionName"]):
+            raise constraint(p["FunctionName"], "functionName", "Member must satisfy regular expression pattern: "
+                             + NAME_PATTERN)
         name, _ = self._split(p["FunctionName"])
+        if len(name) > 64:
+            raise invalid(f"1 validation error detected: Value '{name}' at 'functionName' failed to satisfy constraint: "
+                          "Member must have length less than or equal to 64")
+        check_tags(p.get("Tags") or {})
         if p.get("PackageType", "Zip") != "Zip" or p.get("Layers") or p.get("VpcConfig"):
             raise NotSimulated("lambda.CreateFunction with container images, layers or a VPC is not simulated")
         self._check_config(p)
@@ -237,7 +306,7 @@ class Engine:
             v.pop("LastUpdateStatus", None)
         else:
             v.update(State="Active", LastUpdateStatus="Successful")
-        v["_basis"] = self._basis(fn.latest)
+        v["_basis"] = fn.changes
         fn.versions[v["Version"]] = v
         return v
 
@@ -252,10 +321,11 @@ class Engine:
         c, _, used = self._config(fn, q)
         out = {"Configuration": self._view(fn, c, used), "Code": {"RepositoryType": "S3",
                                                                    "Location": "https://simulated.invalid/code"}}
-        if fn.tags:
-            out["Tags"] = dict(fn.tags)
-        if fn.concurrency is not None:
-            out["Concurrency"] = {"ReservedConcurrentExecutions": fn.concurrency}
+        if q is None:                       # tags and reserved concurrency belong to the function, not to a version
+            if fn.tags:
+                out["Tags"] = dict(fn.tags)
+            if fn.concurrency is not None:
+                out["Concurrency"] = {"ReservedConcurrentExecutions": fn.concurrency}
         return out
 
     def op_GetFunctionConfiguration(self, p):
@@ -263,14 +333,15 @@ class Engine:
         c, _, used = self._config(fn, q)
         return self._view(fn, c, used)
 
-    def _updatable(self, p: dict) -> Function:
+    def _updatable(self, p: dict) -> tuple:
         fn, q = self._find(p)
         if q not in (None, "$LATEST"):
             raise invalid("This API only supports unqualified ARN or $LATEST.")
         if p.get("RevisionId") and p["RevisionId"] != fn.latest["RevisionId"]:
             raise LambdaError("PreconditionFailedException", "The Revision Id provided does not match the latest "
                               "Revision Id. Call the GetFunction/GetAlias API to retrieve the latest Revision Id", 412)
-        return fn
+        fn.changes += 1
+        return fn, q
 
     @staticmethod
     def _touch(c: dict):
@@ -279,40 +350,50 @@ class Engine:
                  _pending=True)
 
     def op_UpdateFunctionConfiguration(self, p):
-        fn = self._updatable(p)
         self._check_config(p)
+        fn, asked = self._updatable(p)
         c = fn.latest
         for k in ("Runtime", "Role", "Handler", "Description", "Timeout", "MemorySize"):
             if k in p:
                 c[k] = p[k]
-        if "Environment" in p:
-            variables = (p["Environment"] or {}).get("Variables")
+        if "Variables" in (p.get("Environment") or {}):      # an Environment without Variables changes nothing
+            variables = p["Environment"]["Variables"]
             if variables:
                 c["Environment"] = {"Variables": dict(variables)}
             else:
                 c.pop("Environment", None)
+        if (p.get("EphemeralStorage") or {}).get("Size"):
+            c["EphemeralStorage"] = {"Size": p["EphemeralStorage"]["Size"]}
+        if (p.get("TracingConfig") or {}).get("Mode"):
+            c["TracingConfig"] = {"Mode": p["TracingConfig"]["Mode"]}
         c["LastModified"] = self._now()
         self._touch(c)
-        return self._view(fn, self._ordered(c), None)
+        return self._view(fn, self._ordered(c), asked)
 
     @staticmethod
     def _ordered(c: dict) -> dict:
         return c
 
     def op_UpdateFunctionCode(self, p):
-        fn = self._updatable(p)
+        if p.get("DryRun") and p.get("Publish"):
+            raise invalid("Publish and DryRun are mutually exclusive parameters. Please provide only one of the two "
+                          "parameters and try again.")
+        fn, asked = self._updatable({k: v for k, v in p.items() if not (k == "RevisionId" and p.get("DryRun"))})
         if "ZipFile" not in p:
             raise NotSimulated("lambda.UpdateFunctionCode with code from S3 or an image is not simulated")
         sha, size = self._store_code(p["ZipFile"])
         if p.get("DryRun"):
-            return self._view(fn, fn.latest, None)
+            fn.changes -= 1
+            return self._view(fn, {**fn.latest, "CodeSha256": sha, "CodeSize": size}, asked)
         c = fn.latest
         c.update(CodeSha256=sha, CodeSize=size, LastModified=self._now())
+        if p.get("Architectures"):
+            c["Architectures"] = list(p["Architectures"])
         self._touch(c)
         if p.get("Publish"):
             v = self._publish(fn, pending=True)
             return self._view(fn, v, v["Version"])
-        return self._view(fn, c, None)
+        return self._view(fn, c, asked)
 
     def op_DeleteFunction(self, p):
         fn, q = self._find(p)
@@ -321,6 +402,8 @@ class Engine:
         if q is None:
             del self.functions[fn.name]
             return {"StatusCode": 204}
+        if q in fn.aliases:
+            raise invalid("Deletion of aliases is not currently supported.")
         if q in fn.versions:
             used = sorted(a for a, v in fn.aliases.items() if v["FunctionVersion"] == q
                           or q in ((v.get("RoutingConfig") or {}).get("AdditionalVersionWeights") or {}))
@@ -337,6 +420,8 @@ class Engine:
     def op_PublishVersion(self, p):
         fn, _ = self._find(p)
         latest = fn.latest
+        if len(p.get("Description") or "") > 256:
+            raise constraint(p["Description"], "description", "Member must have length less than or equal to 256")
         if p.get("CodeSha256") and p["CodeSha256"] != latest["CodeSha256"]:
             raise invalid(f"CodeSHA256 ({p['CodeSha256']}) is different from current CodeSHA256 in $LATEST "
                           f"({latest['CodeSha256']}). Please try again with the CodeSHA256 in $LATEST.")
@@ -345,7 +430,7 @@ class Engine:
                               "Revision Id. Call the GetFunction/GetAlias API to retrieve the latest Revision Id", 412)
         if fn.versions:
             last = fn.versions[max(fn.versions, key=int)]
-            if last.get("_basis") == self._basis(latest):      # nothing changed: the last version again
+            if last.get("_basis") == fn.changes:      # no update since the last version: that version again
                 return self._view(fn, last, last["Version"])
         v = self._publish(fn, description=p.get("Description"))
         return self._view(fn, v, v["Version"])
@@ -354,7 +439,16 @@ class Engine:
         fn, _ = self._find(p)
         rows = [self._view(fn, fn.latest, "$LATEST", listing=True)]
         rows += [self._view(fn, fn.versions[k], k, listing=True) for k in sorted(fn.versions, key=int)]
-        return {"Versions": rows}
+        return self._paged(rows, p, "Versions")
+
+    @staticmethod
+    def _paged(rows: list, p: dict, key: str) -> dict:
+        start = int(p["Marker"][4:]) if str(p.get("Marker") or "").startswith("sim-") else 0
+        size = p.get("MaxItems") or len(rows) or 1
+        out = {key: rows[start:start + size]}
+        if start + size < len(rows):
+            out = {"NextMarker": f"sim-{start + size}", **out}
+        return out
 
     def _alias_view(self, fn: Function, a: dict) -> dict:
         out = {"AliasArn": self._arn(fn.name, a["Name"]), "Name": a["Name"], "FunctionVersion": a["FunctionVersion"],
@@ -368,6 +462,29 @@ class Engine:
         if version != "$LATEST" and version not in fn.versions:
             raise not_found("Function not found: " + self._arn(fn.name, version))
 
+    def _check_routing(self, fn: Function, version: str, routing):
+        weights = (routing or {}).get("AdditionalVersionWeights") or {}
+        if not weights:
+            return
+        shown = "{" + ", ".join(f"{k}={v}" for k, v in weights.items()) + "}"
+        field = "routingConfig.additionalVersionWeights"
+        if any(not re.fullmatch(r"[0-9]+", k) for k in weights):
+            raise constraint(shown, field, "Map keys must satisfy constraint: [Member must have length less than or "
+                             "equal to 1024, Member must have length greater than or equal to 1, Member must satisfy "
+                             "regular expression pattern: [0-9]+]")
+        if any(not 0.0 <= w <= 1.0 for w in weights.values()):
+            raise constraint(shown, field, "Map value must satisfy constraint: [Member must have value less than or "
+                             "equal to 1.0, Member must have value greater than or equal to 0.0, Member must not be null]")
+        if version == "$LATEST":
+            raise invalid("$LATEST is not supported for an alias pointing to more than 1 version")
+        if len(weights) > 1:
+            raise invalid("Number of items in AdditionalVersionWeights cannot be greater than 1")
+        (other, _), = weights.items()
+        if other == version:
+            raise invalid(f"Invalid function version {other}. Function version {other} is already included in routing "
+                          "configuration.")
+        self._check_version(fn, other)
+
     def op_CreateAlias(self, p):
         fn, _ = self._find(p)
         name = p["Name"]
@@ -375,9 +492,12 @@ class Engine:
             raise LambdaError("ValidationException", f"1 validation error detected: Value '{name}' at 'name' failed to "
                               "satisfy constraint: Member must satisfy regular expression pattern: "
                               "(?!^[0-9]+$)([a-zA-Z0-9-_]+)")
+        if len(name) > 128:
+            raise constraint(name, "name", "Member must have length less than or equal to 128")
         if name in fn.aliases:
             raise LambdaError("ResourceConflictException", "Alias already exists: " + self._arn(fn.name, name), 409)
         self._check_version(fn, p["FunctionVersion"])
+        self._check_routing(fn, p["FunctionVersion"], p.get("RoutingConfig"))
         fn.aliases[name] = {"Name": name, "FunctionVersion": p["FunctionVersion"], "Description": p.get("Description", ""),
                             "RoutingConfig": copy.deepcopy(p.get("RoutingConfig")), "RevisionId": str(uuid.uuid4())}
         return self._alias_view(fn, fn.aliases[name])
@@ -396,13 +516,17 @@ class Engine:
         if p.get("RevisionId") and p["RevisionId"] != a["RevisionId"]:
             raise LambdaError("PreconditionFailedException", "The Revision Id provided does not match the latest "
                               "Revision Id. Call the GetFunction/GetAlias API to retrieve the latest Revision Id", 412)
+        version = p.get("FunctionVersion", a["FunctionVersion"])
+        self._check_version(fn, version)
+        self._check_routing(fn, version, p.get("RoutingConfig", a.get("RoutingConfig")))
         if "FunctionVersion" in p:
-            self._check_version(fn, p["FunctionVersion"])
             a["FunctionVersion"] = p["FunctionVersion"]
         if "Description" in p:
             a["Description"] = p["Description"]
         if "RoutingConfig" in p:
             a["RoutingConfig"] = copy.deepcopy(p["RoutingConfig"])
+            if not (a["RoutingConfig"] or {}).get("AdditionalVersionWeights"):
+                a["RoutingConfig"] = None
         a["RevisionId"] = str(uuid.uuid4())
         return self._alias_view(fn, a)
 
@@ -414,35 +538,53 @@ class Engine:
     def op_ListAliases(self, p):
         fn, _ = self._find(p)
         want = p.get("FunctionVersion")
-        return {"Aliases": [self._alias_view(fn, a) for _, a in sorted(fn.aliases.items())
-                            if want is None or a["FunctionVersion"] == want]}
+        return self._paged([self._alias_view(fn, a) for _, a in sorted(fn.aliases.items())
+                            if want is None or a["FunctionVersion"] == want], p, "Aliases")
 
     # -- concurrency and tags
     def op_PutFunctionConcurrency(self, p):
-        fn, _ = self._find(p)
+        fn, q = self._find(p)
+        if q is not None:
+            raise invalid(ONLY_FUNCTIONS)
         fn.concurrency = p["ReservedConcurrentExecutions"]
         return {"ReservedConcurrentExecutions": fn.concurrency}
 
     def op_GetFunctionConcurrency(self, p):
-        fn, _ = self._find(p)
+        fn, q = self._find(p)
+        if q is not None:
+            raise invalid(ONLY_FUNCTIONS)
         return {} if fn.concurrency is None else {"ReservedConcurrentExecutions": fn.concurrency}
 
     def op_DeleteFunctionConcurrency(self, p):
-        fn, _ = self._find(p)
+        fn, q = self._find(p)
+        if q is not None:
+            raise invalid(ONLY_FUNCTIONS)
         fn.concurrency = None
         return {}
 
+    def _tagged(self, p: dict) -> Function:
+        arn = p["Resource"]
+        if not re.fullmatch(r"arn:(aws[a-zA-Z-]*):lambda:[a-z0-9-]+:\d{12}:function:[a-zA-Z0-9-_]+(:(\$LATEST|[a-zA-Z0-9-_]+))?", arn):
+            raise constraint(arn, "resource", "Member must satisfy regular expression pattern: "
+                             "arn:(aws[a-zA-Z-]*):lambda:(eusc-)?[a-z]{2}((-gov)|(-iso([a-z]?)))?-[a-z]+-\\d{1}:\\d{12}:"
+                             "(function:[a-zA-Z0-9-_]+(:(\\$LATEST|[a-zA-Z0-9-_]+))?|layer:([a-zA-Z0-9-_]+)|"
+                             "code-signing-config:csc-[a-z0-9]{17}|event-source-mapping:[a-fA-F0-9-]{36})")
+        fn, q = self._find(p, "Resource")
+        if q is not None:
+            raise invalid("Tags on function aliases and versions are not supported. Please specify a function ARN.")
+        return fn
+
     def op_ListTags(self, p):
-        fn, _ = self._find(p, "Resource")
-        return {"Tags": dict(fn.tags)}
+        return {"Tags": dict(self._tagged(p).tags)}
 
     def op_TagResource(self, p):
-        fn, _ = self._find(p, "Resource")
+        fn = self._tagged(p)
+        check_tags(p["Tags"], len(set(fn.tags) - set(p["Tags"])))
         fn.tags.update(p["Tags"])
         return {}
 
     def op_UntagResource(self, p):
-        fn, _ = self._find(p, "Resource")
+        fn = self._tagged(p)
         for k in p["TagKeys"]:
             fn.tags.pop(k, None)
         return {}

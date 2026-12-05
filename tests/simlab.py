@@ -216,7 +216,7 @@ def run(scenario: dict, client, real: bool = False, clock=None, run_id: str = ""
 
 
 # ------------------------------------------------------------------------------------------------- masking
-SYMBOLS = ("NextToken", "RevisionId", "MessageId", "ReceiptHandle", "SequenceNumber", "TableId", "VersionId", "UploadId", "NextContinuationToken", "ContinuationToken", "NextVersionIdMarker",
+SYMBOLS = ("NextMarker", "NextToken", "RevisionId", "MessageId", "ReceiptHandle", "SequenceNumber", "TableId", "VersionId", "UploadId", "NextContinuationToken", "ContinuationToken", "NextVersionIdMarker",
            "NextUploadIdMarker", "UploadIdMarker", "VersionIdMarker", "SourceVersionId", "CopySourceVersionId",
            "DeleteMarkerVersionId")
 OWNER = ("ID", "DisplayName")
@@ -247,10 +247,12 @@ def mask(record: dict) -> dict:
             return [walk(x, key, parent) for x in v]
         if isinstance(v, str):
             if key in SYMBOLS and v not in ("null", ""):
-                seen.setdefault((key.replace("Next", "").replace("Marker", "").replace("Source", "")
-                                 .replace("Copy", "").replace("Continuation", "C").replace("DeleteMarker", ""), v), len(seen) + 1)
+                seen.setdefault(((key.replace("Next", "").replace("Marker", "").replace("Source", "")
+                                  .replace("Copy", "").replace("Continuation", "C").replace("DeleteMarker", "")) or "Marker", v),
+                                len(seen) + 1)
                 k2 = key.replace("Next", "").replace("Marker", "").replace("Source", "").replace("Copy", "") \
                     .replace("Continuation", "C").replace("DeleteMarker", "")
+                k2 = k2 or "Marker"
                 return f"<{k2}#{seen[(k2, v)]}>"
             if key in OWNER and parent in ("Owner", "Initiator"):
                 return "<owner>"

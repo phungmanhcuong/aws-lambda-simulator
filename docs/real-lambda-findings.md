@@ -50,3 +50,22 @@ differ from what is commonly assumed, or from what other emulators return.
 | not-found messages | `GetFunction`: "Function not found: arn:...:function:name"; `Invoke` adds `:$LATEST`; `GetAlias`: "Cannot find alias arn: ..."; `UpdateAlias`: "Alias not found: ..." |
 | `DeleteAlias` of a missing alias | succeeds (204) |
 | a role of another account | HTTP 403 `AccessDeniedException`: "Cross-account pass role is not allowed." |
+
+## Validation, versions and aliases (round 1b)
+
+| Request | Real Lambda |
+|---|---|
+| `PublishVersion` after `UpdateFunctionCode` with the same zip | a new version: any accepted update counts, not the content |
+| `UpdateFunctionConfiguration` with `Environment={}` | the variables stay; `Environment={"Variables": {}}` removes them |
+| `GetFunction` on a version or an alias | no `Tags` and no `Concurrency`; both belong to the unqualified function |
+| `FunctionName="name:$LATEST"` on an update | the `FunctionArn` in the answer ends with `:$LATEST` |
+| `UpdateFunctionCode` with `DryRun` and `Publish` | `InvalidParameterValueException`: "Publish and DryRun are mutually exclusive parameters..." |
+| a zip without files | "Uploaded file must be a non-empty zip" |
+| `Runtime="python3.8"` | still accepted for a new function; `python3.7` and `nodejs14.x` are "no longer supported"; an unknown name is a `ValidationException` listing the runtimes |
+| an environment variable named `_HANDLER` | `ValidationException` for the name pattern, before the reserved-key check |
+| alias routing | one additional version, a number as key, a weight between 0 and 1, not the alias's own version, never with `$LATEST`: a different error for each |
+| `UpdateAlias` with empty `AdditionalVersionWeights` | removes the routing configuration |
+| `DeleteFunction` with an alias name as `Qualifier` | "Deletion of aliases is not currently supported." |
+| concurrency calls with a qualifier, tag calls with a qualified ARN or a bare name | refused, each with its own message |
+| `Invoke` on a version published a moment ago | may answer HTTP 409 "The function is currently in the following state: Pending" (not simulated) |
+| a function deleted and created again with `Publish=True` | may get version `2`: version numbers were not reset (not simulated) |

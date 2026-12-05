@@ -45,7 +45,7 @@ def comparison_md(d: dict) -> str:
              "The simulator was corrected on each file after its first run on it, so its totals below are the state after",
              "those corrections. What it scored on a file before seeing it is given under each file as its first run.", "",
              "## Held-out scenarios: what to expect on calls it has not seen", "",
-             "The engine was frozen before these two files were written, they were scored once, and the engine was not",
+             "The engine was frozen before these files were written, they were scored once, and the engine was not",
              "changed afterwards.", "", "| | " + " | ".join(NAMES[t] for t in targets) + " |", "|---|" + "---|" * len(targets)]
     held = {t: totals(d, t, HELD) for t in targets}
     lines.append("| Scenarios that agree with real Lambda | " + " | ".join(f"{held[t]['agree']} of {held[t]['scenarios']}" for t in targets) + " |")
