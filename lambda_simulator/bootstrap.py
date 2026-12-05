@@ -13,19 +13,27 @@ import time
 import traceback
 from decimal import Decimal
 
-# What the python3.12 runtime shows above the user's frames when the module fails while it is imported.
+# What each runtime shows above the user's frames when the module fails while it is imported (recorded on
+# python3.11, python3.12 and python3.13); the bootstrap runs on the function's own Python, so its version picks them.
+_VERSION = "%d.%d" % sys.version_info[:2]
+_IMPORT_LINES = {"3.11": (126, 1204, 1176, 1147, 690, 940, 241), "3.12": (90, 1387, 1360, 1331, 935, 999, 488),
+                 "3.13": (88, 1404, 1369, 1340, 935, 1027, 488)}
+_RUNTIME = _VERSION if _VERSION in _IMPORT_LINES else "3.12"
+_L = _IMPORT_LINES[_RUNTIME]
 IMPORT_FRAMES = [
-    '  File "/var/lang/lib/python3.12/importlib/__init__.py", line 90, in import_module\n'
+    f'  File "/var/lang/lib/python{_RUNTIME}/importlib/__init__.py", line {_L[0]}, in import_module\n'
     '    return _bootstrap._gcd_import(name[level:], package, level)\n',
-    '  File "<frozen importlib._bootstrap>", line 1387, in _gcd_import\n',
-    '  File "<frozen importlib._bootstrap>", line 1360, in _find_and_load\n',
-    '  File "<frozen importlib._bootstrap>", line 1331, in _find_and_load_unlocked\n',
-    '  File "<frozen importlib._bootstrap>", line 935, in _load_unlocked\n',
-    '  File "<frozen importlib._bootstrap_external>", line 999, in exec_module\n',
-    '  File "<frozen importlib._bootstrap>", line 488, in _call_with_frames_removed\n']
+    f'  File "<frozen importlib._bootstrap>", line {_L[1]}, in _gcd_import\n',
+    f'  File "<frozen importlib._bootstrap>", line {_L[2]}, in _find_and_load\n',
+    f'  File "<frozen importlib._bootstrap>", line {_L[3]}, in _find_and_load_unlocked\n',
+    f'  File "<frozen importlib._bootstrap>", line {_L[4]}, in _load_unlocked\n',
+    f'  File "<frozen importlib._bootstrap_external>", line {_L[5]}, in exec_module\n',
+    f'  File "<frozen importlib._bootstrap>", line {_L[6]}, in _call_with_frames_removed\n']
 # The one frame the runtime shows when the handler could not even be called (not callable, wrong arguments).
-CALL_FRAME = ('  File "/var/lang/lib/python3.12/site-packages/awslambdaric/bootstrap.py", line 178, in '
+CALL_FRAME = (f'  File "/var/lang/lib/python{_RUNTIME}/site-packages/awslambdaric/bootstrap.py", line 178, in '
               'handle_event_request\n    response = request_handler(event, lambda_context)\n')
+# python3.11 writes the result with non-ASCII characters escaped; 3.12 and later write them as they are
+ASCII = _RUNTIME == "3.11"
 MARK = "@@lambda-simulator-decimal:"
 
 
@@ -109,7 +117,7 @@ def encode(result) -> str:
             return MARK + str(o) + "@@"
         return o
 
-    text = json.dumps(convert(result), ensure_ascii=False)
+    text = json.dumps(convert(result), ensure_ascii=ASCII)
     if MARK in text:
         import re
         text = re.sub('"' + MARK + r'([^"@]*)@@"', lambda m: m.group(1), text)

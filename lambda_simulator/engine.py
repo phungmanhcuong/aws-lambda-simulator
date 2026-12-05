@@ -117,18 +117,29 @@ class Function:
 
 
 def find_python(runtime: str, fallback: str) -> str:
-    """The local interpreter for a runtime (python3.11 runs on Python 3.11 when it is installed), else the fallback."""
+    """The local interpreter for a runtime (python3.11 runs on Python 3.11 when one is installed), else the fallback.
+    A candidate counts only when it starts and reports that version: a pyenv shim of another version does not."""
+    import glob
+    import os
     import shutil
+    import subprocess
     wanted = runtime.replace("python", "")
-    for name in (f"python{wanted}",):
-        found = shutil.which(name)
-        if found:                                     # the interpreter itself, not a shim that adds to the environment
-            import subprocess
-            try:
-                return subprocess.run([found, "-c", "import sys; print(sys.executable)"], capture_output=True,
-                                      text=True, timeout=30, check=True).stdout.strip() or found
-            except (OSError, subprocess.SubprocessError):
-                return found
+    home = os.path.expanduser("~")
+    candidates = [shutil.which(f"python{wanted}")]
+    candidates += sorted(glob.glob(f"{home}/.pyenv/versions/{wanted}*/bin/python{wanted}"), reverse=True)
+    candidates += sorted(glob.glob(f"{home}/.local/share/uv/python/cpython-{wanted}*/bin/python{wanted}"), reverse=True)
+    candidates += [f"/opt/homebrew/bin/python{wanted}", f"/usr/local/bin/python{wanted}", f"/usr/bin/python{wanted}"]
+    for found in candidates:
+        if not found or not os.path.exists(found):
+            continue
+        try:
+            got = subprocess.run([found, "-c", "import sys; print(sys.executable); print('%d.%d' % sys.version_info[:2])"],
+                                 capture_output=True, text=True, timeout=30)
+        except (OSError, subprocess.SubprocessError):
+            continue
+        lines = got.stdout.split()
+        if got.returncode == 0 and len(lines) == 2 and lines[1] == wanted:
+            return lines[0]                       # the interpreter itself, not a shim that adds to the environment
     return fallback
 
 
