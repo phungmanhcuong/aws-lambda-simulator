@@ -16,6 +16,8 @@ configuration.
 | The interpreter | Handlers run in your Python, not in the Lambda runtime of `Runtime`: the Python version, the installed packages (boto3 included) and the operating system are yours |
 | Isolation | A child process with the function's environment variables, not a sandbox: the handler can read your files and reach the network. AWS credentials in the environment are removed |
 | Execution environments | Every invocation is a new process: module-level state and `/tmp` content are not kept between invocations, there is no warm start |
+| Paths | The code is unpacked into a temporary directory, which is the working directory, the first `sys.path` entry and `LAMBDA_TASK_ROOT`. Real Lambda uses `/var/task`; stack traces show `/var/task` as there, but a handler that returns its own paths returns other values |
+| Stack traces of the runtime itself | copied from the python3.12 runtime (importlib frames, the `bootstrap.py` frame), whatever Python runs the handler |
 | Memory | `MemorySize` is reported to the handler and not enforced |
 | Timeout | Enforced by stopping the process; the time needed to start Python counts |
 | A boto3 call inside the handler | goes to AWS (or fails without credentials): the simulators of this family patch only the process they run in |

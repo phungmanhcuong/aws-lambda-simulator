@@ -1,0 +1,2517 @@
+[
+ {
+  "name": "return_none_and_primitives",
+  "service": "lambda",
+  "resources": {
+   "f1": "function"
+  },
+  "expect": "Implicit/explicit None returns JSON 'null' (not empty body), and bare booleans/zero/empty containers serialize directly without wrapping.",
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "handler.handler",
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "handler.py": "def handler(event, context):\n    c = event['case']\n    if c == 'implicit_none':\n        pass\n    elif c == 'explicit_none':\n        return None\n    elif c == 'true':\n        return True\n    elif c == 'false':\n        return False\n    elif c == 'zero':\n        return 0\n    elif c == 'empty_str':\n        return ''\n    elif c == 'empty_list':\n        return []\n    elif c == 'empty_dict':\n        return {}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"case\": \"implicit_none\"}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"case\": \"explicit_none\"}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"case\": \"true\"}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"case\": \"false\"}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"case\": \"zero\"}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"case\": \"empty_str\"}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"case\": \"empty_list\"}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"case\": \"empty_dict\"}"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "return_unicode_non_ascii",
+  "service": "lambda",
+  "resources": {
+   "f1": "function"
+  },
+  "expect": "awslambdaric emits raw UTF-8 characters (ensure_ascii=False) rather than \\uXXXX escapes, while escaping control characters.",
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "handler.handler",
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "handler.py": "def handler(event, context):\n    if event.get('top'):\n        return 'café 日本語 😀🚀'\n    return {\n        'latin': 'café naïve résumé',\n        'cjk': '日本語テスト',\n        'emoji': '😀🚀🇸🇬',\n        '鍵': '値',\n        'ctrl': 'line1\\nline2\\t\"q\"\\\\s\\u0000end'\n    }\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"top\": true}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"top\": false}"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "return_numbers_and_floats",
+  "service": "lambda",
+  "resources": {
+   "f1": "function"
+  },
+  "expect": "Python numeric formatting preserves 0.1, 1e+20, 1e-10, -0.0, 1.0, and arbitrary-precision integers beyond int64 without float64 loss.",
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "handler.handler",
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "handler.py": "def handler(event, context):\n    c = event['case']\n    if c == 'floats':\n        return {'tenth': 0.1, 'big_sci': 1e20, 'small_sci': 1e-10, 'neg_zero': -0.0, 'whole_float': 1.0, 'max_f': 1e308, 'subnormal': 5e-324}\n    if c == 'ints':\n        return {'big': 10**30, 'neg_big': -(10**30), 'i64_plus': 2**63 + 7}\n    if c == 'top_float':\n        return 1e20\n    return 0.1\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"case\": \"floats\"}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"case\": \"ints\"}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"case\": \"top_float\"}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"case\": \"top_tenth\"}"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "return_nan_and_infinity",
+  "service": "lambda",
+  "resources": {
+   "f1": "function"
+  },
+  "expect": "Returning float('nan'), float('inf'), or float('-inf') exposes whether the serializer emits non-RFC8259 JSON tokens, nulls, or Runtime.MarshalError.",
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "handler.handler",
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "handler.py": "def handler(event, context):\n    c = event['case']\n    if c == 'nan':\n        return float('nan')\n    if c == 'inf':\n        return float('inf')\n    if c == 'ninf':\n        return float('-inf')\n    return {'nan': float('nan'), 'inf': float('inf'), 'ninf': float('-inf'), 'list': [float('nan'), float('inf')]}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"case\": \"nan\"}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"case\": \"inf\"}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"case\": \"ninf\"}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"case\": \"nested\"}"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "return_nested_tuples_and_namedtuple",
+  "service": "lambda",
+  "resources": {
+   "f1": "function"
+  },
+  "expect": "Tuples serialize as JSON arrays, while namedtuple exposes simplejson (object via _asdict) vs stdlib json (array).",
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "handler.handler",
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "handler.py": "from collections import namedtuple\nPoint = namedtuple('Point', ['x', 'y'])\n\ndef handler(event, context):\n    if event['case'] == 'tuples':\n        return {'empty': (), 'nested': (1, (2, (3,)), [4, (5,)]), 'deep': {'a': [{'b': (True, None, 'x')}]}}\n    if event['case'] == 'top_tuple':\n        return ('first', 2, (3, 4))\n    return {'pt': Point(3, 4), 'list': [Point(0, -1)]}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"case\": \"tuples\"}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"case\": \"top_tuple\"}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"case\": \"namedtuple\"}"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "return_unserializable_builtin_types",
+  "service": "lambda",
+  "resources": {
+   "f1": "function"
+  },
+  "expect": "Returning set, frozenset, bytes, complex, or a custom object yields HTTP 200 FunctionError=Unhandled with Runtime.MarshalError and empty stackTrace.",
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "handler.handler",
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "handler.py": "class CustomBox:\n    def __init__(self, v):\n        self.v = v\n\ndef handler(event, context):\n    k = event['kind']\n    if k == 'set':\n        return {1, 2}\n    if k == 'frozenset':\n        return frozenset([1])\n    if k == 'bytes':\n        return b'raw bytes'\n    if k == 'complex':\n        return 1 + 2j\n    return CustomBox(7)\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"kind\": \"set\"}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"kind\": \"frozenset\"}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"kind\": \"bytes\"}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"kind\": \"complex\"}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"kind\": \"object\"}"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "return_decimal_and_datetime",
+  "service": "lambda",
+  "resources": {
+   "f1": "function"
+  },
+  "expect": "Decimal tests simplejson vs stdlib json marshaling differences, and datetime/date must fail with Runtime.MarshalError instead of auto-ISO formatting.",
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "handler.handler",
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "handler.py": "from datetime import date, datetime\nfrom decimal import Decimal\n\ndef handler(event, context):\n    k = event['kind']\n    if k == 'dec_frac':\n        return {'v': Decimal('12.34')}\n    if k == 'dec_int':\n        return {'v': Decimal('10')}\n    if k == 'dec_trailing':\n        return {'v': Decimal('0.10')}\n    if k == 'datetime':\n        return {'dt': datetime(2024, 1, 2, 3, 4, 5)}\n    return {'d': date(2024, 1, 2)}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"kind\": \"dec_frac\"}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"kind\": \"dec_int\"}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"kind\": \"dec_trailing\"}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"kind\": \"datetime\"}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"kind\": \"date\"}"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "return_non_string_dict_keys",
+  "service": "lambda",
+  "resources": {
+   "f1": "function"
+  },
+  "expect": "Python JSON encoders coerce int/bool/float/None dict keys to strings ('2', 'true', 'false', 'null', '1.5'), while tuple and object keys raise Runtime.MarshalError.",
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "handler.handler",
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "handler.py": "def handler(event, context):\n    k = event['kind']\n    if k == 'coercible':\n        return {2: 'two', True: 't', False: 'f', None: 'n', 1.5: 'fl'}\n    if k == 'tuple_key':\n        return {(1, 2): 'bad'}\n    return {object(): 'bad'}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"kind\": \"coercible\"}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"kind\": \"tuple_key\"}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"kind\": \"object_key\"}"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "return_very_long_string_and_size_limit",
+  "service": "lambda",
+  "resources": {
+   "f1": "function"
+  },
+  "expect": "A 200KB string returns intact without truncation, while exceeding the 6,291,556-byte sync response quota returns Function.ResponseSizeTooLarge.",
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "handler.handler",
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "handler.py": "def handler(event, context):\n    return 'a' * event['n']\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"n\": 200000}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"n\": 6300000}"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "event_all_json_types",
+  "service": "lambda",
+  "resources": {
+   "f1": "function"
+  },
+  "expect": "Invoke accepts any valid top-level JSON value (object, array, string, int, float, bool, null) and passes the native Python type to event.",
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "handler.handler",
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "handler.py": "def handler(event, context):\n    return {'type': type(event).__name__, 'value': event}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"k\": 1}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "[1, \"two\", null]"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "\"hello\""
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "42"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "3.5"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "true"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "false"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "null"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "event_empty_and_omitted_payload",
+  "service": "lambda",
+  "resources": {
+   "f1": "function"
+  },
+  "expect": "Omitted Payload and empty bytes become {} (dict) in Python, whereas whitespace-only bytes test frontend JSON validation vs empty coercion.",
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "handler.handler",
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "handler.py": "def handler(event, context):\n    return {'type': type(event).__name__, 'value': event}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": ""
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "   \n\t  "
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "event_invalid_json_payload",
+  "service": "lambda",
+  "resources": {
+   "f1": "function"
+  },
+  "expect": "Malformed JSON and non-standard JSON like bare NaN are rejected synchronously with HTTP 400 InvalidRequestContentException before the handler runs.",
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "handler.handler",
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "handler.py": "def handler(event, context):\n    return {'reached': True}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{bad"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "hello"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"a\": 1,}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "NaN"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "event_large_numbers_and_precision",
+  "service": "lambda",
+  "resources": {
+   "f1": "function"
+  },
+  "expect": "Raw JSON payload bytes preserve arbitrary-precision integers (beyond 2^53), -0.0 sign, and scientific notation float typing without float64 re-encoding.",
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "handler.handler",
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "handler.py": "import math\n\ndef handler(event, context):\n    return {\n        'types': {k: type(v).__name__ for k, v in event.items()},\n        'big_eq': event['big'] == 10**30,\n        'js_unsafe_str': str(event['js_unsafe']),\n        'neg_zero_sign': math.copysign(1.0, event['neg_zero']),\n        'sci': event['sci'],\n        'dec': event['dec']\n    }\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"big\": 1000000000000000000000000000000, \"js_unsafe\": 9007199254740993, \"neg_zero\": -0.0, \"sci\": 1e20, \"dec\": 0.1234567890123456789}"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "event_duplicate_keys",
+  "service": "lambda",
+  "resources": {
+   "f1": "function"
+  },
+  "expect": "Duplicate JSON object keys follow last-value-wins while keeping first-seen key order in Python dicts.",
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "handler.handler",
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "handler.py": "def handler(event, context):\n    return {\n        'event': event,\n        'keys': list(event.keys()),\n        'nested_keys': list(event['nested'].keys())\n    }\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"a\": 1, \"b\": 2, \"a\": 3, \"nested\": {\"x\": \"first\", \"y\": \"mid\", \"x\": \"second\"}}"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "event_unicode_escapes_and_utf8",
+  "service": "lambda",
+  "resources": {
+   "f1": "function"
+  },
+  "expect": "JSON \\uXXXX escapes including UTF-16 surrogate pairs decode to single Unicode code points alongside raw UTF-8 and control escapes.",
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "handler.handler",
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "handler.py": "def handler(event, context):\n    s = event['s']\n    return {\n        's': s,\n        'len': len(s),\n        'ords': [ord(c) for c in s],\n        'raw': event['raw'],\n        'ctrl': event['ctrl']\n    }\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"s\": \"\\uD83D\\uDE00\\u00E9\", \"raw\": \"日本語\", \"ctrl\": \"a\\nb\\tc\\\"d\\\\e\"}"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "exception_builtin_and_arg_counts",
+  "service": "lambda",
+  "resources": {
+   "f1": "function"
+  },
+  "expect": "errorMessage uses str(exc) (quotes on KeyError, empty string for 0 args, tuple repr for multi-args) with HTTP 200 and FunctionError=Unhandled.",
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "handler.handler",
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "handler.py": "def handler(event, context):\n    c = event['case']\n    if c == 'value':\n        raise ValueError('bad value')\n    if c == 'key':\n        raise KeyError('missing')\n    if c == 'no_args':\n        raise RuntimeError()\n    if c == 'multi_args':\n        raise ValueError('a', 'b', 3)\n    return 1 / 0\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"case\": \"value\"}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"case\": \"key\"}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"case\": \"no_args\"}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"case\": \"multi_args\"}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"case\": \"zero_div\"}"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "exception_custom_and_non_string_arg",
+  "service": "lambda",
+  "resources": {
+   "f1": "function"
+  },
+  "expect": "Custom exceptions report unqualified class name as errorType (even from submodules), and non-string args or custom __str__ are stringified into errorMessage.",
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "handler.handler",
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "errors.py": "class SubError(Exception):\n    pass\n",
+        "handler.py": "from errors import SubError\n\nclass MyLocalError(Exception):\n    pass\n\nclass FancyError(Exception):\n    def __str__(self):\n        return 'café 日本語'\n\ndef handler(event, context):\n    c = event['case']\n    if c == 'local':\n        raise MyLocalError('local boom')\n    if c == 'submod':\n        raise SubError('sub boom')\n    if c == 'dict_arg':\n        raise ValueError({'code': 42, 'ok': False})\n    if c == 'int_arg':\n        raise RuntimeError(404)\n    raise FancyError()\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"case\": \"local\"}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"case\": \"submod\"}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"case\": \"dict_arg\"}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"case\": \"int_arg\"}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"case\": \"custom_str\"}"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "exception_chained_cause_and_context",
+  "service": "lambda",
+  "resources": {
+   "f1": "function"
+  },
+  "expect": "awslambdaric formats only the outermost exception's stackTrace and omits __cause__/__context__ chains, unlike traceback.format_exception.",
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "handler.handler",
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "handler.py": "def handler(event, context):\n    c = event['case']\n    if c == 'explicit':\n        try:\n            raise ValueError('inner')\n        except ValueError as e:\n            raise RuntimeError('outer') from e\n    if c == 'implicit':\n        try:\n            1 / 0\n        except ZeroDivisionError:\n            raise KeyError('during_except')\n    try:\n        raise ValueError('hidden')\n    except ValueError:\n        raise RuntimeError('suppressed') from None\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"case\": \"explicit\"}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"case\": \"implicit\"}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"case\": \"suppressed\"}"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "exception_nested_and_cross_module",
+  "service": "lambda",
+  "resources": {
+   "f1": "function"
+  },
+  "expect": "stackTrace contains exact /var/task/... frame strings across nested functions and zip submodules without leaking internal runtime frames.",
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "handler.handler",
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "pkg/__init__.py": "",
+        "pkg/helper.py": "def fail_here(msg):\n    raise ValueError(msg)\n",
+        "handler.py": "from pkg.helper import fail_here\n\ndef inner(x):\n    return fail_here(x)\n\ndef outer(x):\n    return inner(x)\n\ndef handler(event, context):\n    return outer('deep boom')\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "exception_system_exit_and_keyboard_interrupt",
+  "service": "lambda",
+  "resources": {
+   "f1": "function"
+  },
+  "expect": "sys.exit (even exit code 0) and KeyboardInterrupt inherit from BaseException, killing the runtime process and returning Runtime.ExitError instead of success or a Python traceback.",
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "handler.handler",
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "handler.py": "import sys\n\ndef handler(event, context):\n    c = event['case']\n    if c == 'exit_0':\n        sys.exit(0)\n    if c == 'exit_1':\n        sys.exit(1)\n    if c == 'exit_42':\n        sys.exit(42)\n    if c == 'exit_str':\n        sys.exit('stopping')\n    raise KeyboardInterrupt('interrupted')\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"case\": \"exit_0\"}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"case\": \"exit_1\"}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"case\": \"exit_42\"}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"case\": \"exit_str\"}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"case\": \"kb_int\"}"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "exception_recursion_error",
+  "service": "lambda",
+  "resources": {
+   "f1": "function"
+  },
+  "expect": "Infinite recursion yields RecursionError with Python 3.12's repeated-frame collapsing inside stackTrace.",
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "handler.handler",
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "handler.py": "def recurse(n):\n    return recurse(n + 1)\n\ndef handler(event, context):\n    return recurse(0)\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "exception_import_time_errors",
+  "service": "lambda",
+  "resources": {
+   "f1": "function",
+   "f2": "function"
+  },
+  "expect": "Top-level ImportError returns Runtime.ImportModuleError, while non-ImportError module-init crashes test exact init-error wrapping and stackTrace.",
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "handler.handler",
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "handler.py": "import nonexistent_pkg_xyz\n\ndef handler(event, context):\n    return {'ok': True}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f2}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "handler.handler",
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "handler.py": "BAD = 1 / 0\n\ndef handler(event, context):\n    return {'ok': True}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f2}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionCode",
+    "params": {
+     "FunctionName": "${f1}",
+     "ZipFile": {
+      "$zip": {
+       "bad_dep.py": "raise RuntimeError('dep init failed')\n",
+       "handler.py": "import bad_dep\n\ndef handler(event, context):\n    return {'ok': True}\n"
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "exception_syntax_error",
+  "service": "lambda",
+  "resources": {
+   "f1": "function",
+   "f2": "function"
+  },
+  "expect": "SyntaxError in the handler module or an imported sibling module returns Runtime.UserCodeSyntaxError with formatted errorMessage and stackTrace.",
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "handler.handler",
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "handler.py": "def handler(event, context)\n    return 1\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f2}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "handler.handler",
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "broken.py": "x = (\n",
+        "handler.py": "import broken\n\ndef handler(event, context):\n    return 1\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f2}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "handler_subpackage_dots_and_slashes",
+  "service": "lambda",
+  "resources": {
+   "f1": "function"
+  },
+  "expect": "Both dot ('pkg.sub.mod.fn') and slash ('pkg/sub/mod.fn') handler paths resolve in awslambdaric, while a dotless handler returns Runtime.MalformedHandlerName.",
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "pkg.sub.mod.fn",
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "pkg/__init__.py": "",
+        "pkg/sub/__init__.py": "",
+        "pkg/sub/mod.py": "def fn(event, context):\n    return {'module': __name__}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "Handler": "pkg/sub/mod.fn"
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "Handler": "justmodule"
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "handler_missing_module_and_function",
+  "service": "lambda",
+  "resources": {
+   "f1": "function"
+  },
+  "expect": "Missing module gives Runtime.ImportModuleError, missing function gives Runtime.HandlerNotFound, and trailing-dot empty function name tests malformed vs missing handler.",
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "no_such_mod.fn",
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "handler.py": "def real_fn(event, context):\n    return {'ok': True}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "Handler": "handler.no_such_fn"
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "Handler": "handler."
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "handler_not_callable_and_wrong_arity",
+  "service": "lambda",
+  "resources": {
+   "f1": "function"
+  },
+  "expect": "A non-callable handler attribute and wrong argument counts raise TypeError at invoke time (not HandlerNotFound), while *args receives exactly 2 arguments.",
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "handler.not_fn",
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "handler.py": "not_fn = 42\n\ndef zero():\n    return 1\n\ndef one(event):\n    return event\n\ndef three(event, context, extra):\n    return extra\n\ndef varargs(*args):\n    return {'argc': len(args), 'first': args[0]}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "Handler": "handler.zero"
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "Handler": "handler.one"
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "Handler": "handler.three"
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "Handler": "handler.varargs"
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"x\": 9}"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "handler_class_callable_and_method",
+  "service": "lambda",
+  "resources": {
+   "f1": "function"
+  },
+  "expect": "A plain class fails marshaling its instance, a dict-subclass class and callable instance succeed, a bound method alias succeeds, and 'handler.Holder.method' fails with ImportModuleError due to rsplit('.', 1).",
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "handler.PlainClass",
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "handler.py": "class PlainClass:\n    def __init__(self, event, context):\n        self.event = event\n\nclass DictClass(dict):\n    def __init__(self, event, context):\n        super().__init__(got=event)\n\nclass CallableObj:\n    def __call__(self, event, context):\n        return {'callable': True, 'got': event}\n\ncallable_inst = CallableObj()\n\nclass Holder:\n    @staticmethod\n    def method(event, context):\n        return {'static': True, 'got': event}\n    def bound(self, event, context):\n        return {'bound': True, 'got': event}\n\nbound_method = Holder().bound\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"a\": 1}"
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "Handler": "handler.DictClass"
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"a\": 1}"
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "Handler": "handler.callable_inst"
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"a\": 1}"
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "Handler": "handler.bound_method"
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"a\": 1}"
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "Handler": "handler.Holder.method"
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"a\": 1}"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "handler_async_def_coroutine",
+  "service": "lambda",
+  "resources": {
+   "f1": "function"
+  },
+  "expect": "Real Lambda Python does not await async def handlers; invoking one returns a coroutine object and fails with Runtime.MarshalError.",
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "handler.handler",
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "handler.py": "async def handler(event, context):\n    return {'async': True}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "handler_generator_function",
+  "service": "lambda",
+  "resources": {
+   "f1": "function"
+  },
+  "expect": "Sync and async generator handlers are not consumed into lists; they return generator/async_generator objects and fail with Runtime.MarshalError.",
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "handler.gen",
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "handler.py": "def gen(event, context):\n    yield {'a': 1}\n    yield {'b': 2}\n\nasync def agen(event, context):\n    yield {'a': 1}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "Handler": "handler.agen"
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "context_attributes_and_memory_type",
+  "service": "lambda",
+  "resources": {
+   "f1": "function"
+  },
+  "expect": "context.memory_limit_in_mb is a str ('256') in real awslambdaric (not int), log_group_name is /aws/lambda/<name>, and get_remaining_time_in_millis returns a positive int.",
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "handler.handler",
+     "MemorySize": 256,
+     "Timeout": 3,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "handler.py": "def handler(event, context):\n    rem = context.get_remaining_time_in_millis()\n    return {\n        'function_name': context.function_name,\n        'function_version': context.function_version,\n        'invoked_function_arn': context.invoked_function_arn,\n        'memory_limit_in_mb': context.memory_limit_in_mb,\n        'memory_type': type(context.memory_limit_in_mb).__name__,\n        'log_group_name': context.log_group_name,\n        'remaining_is_int': isinstance(rem, int),\n        'remaining_in_range': 0 < rem <= 3000\n    }\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "context_qualifiers_version_and_alias",
+  "service": "lambda",
+  "resources": {
+   "f1": "function"
+  },
+  "expect": "invoked_function_arn mirrors the caller's qualifier (none, :$LATEST, :1, or :live), while context.function_version resolves aliases to the numeric version ('1').",
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "handler.handler",
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "handler.py": "import os\n\ndef handler(event, context):\n    return {\n        'ctx_ver': context.function_version,\n        'env_ver': os.environ['AWS_LAMBDA_FUNCTION_VERSION'],\n        'invoked_arn': context.invoked_function_arn\n    }\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "PublishVersion",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "CreateAlias",
+    "params": {
+     "FunctionName": "${f1}",
+     "Name": "live",
+     "FunctionVersion": "1"
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}:$LATEST",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}:1",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}:live",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Qualifier": "live",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "context_missing_attr_and_optional_fields",
+  "service": "lambda",
+  "resources": {
+   "f1": "function"
+  },
+  "expect": "Unknown context attributes raise AttributeError on LambdaContext, client_context is None when unset, and identity is a CognitoIdentity object with None fields (not None itself).",
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "handler.handler",
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "handler.py": "def handler(event, context):\n    if event['case'] == 'missing':\n        return context.does_not_exist\n    return {\n        'has_missing': hasattr(context, 'does_not_exist'),\n        'client_context_is_none': context.client_context is None,\n        'identity_is_none': context.identity is None,\n        'cognito_id': getattr(context.identity, 'cognito_identity_id', 'NO_ATTR'),\n        'cognito_pool': getattr(context.identity, 'cognito_identity_pool_id', 'NO_ATTR')\n    }\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"case\": \"inspect\"}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"case\": \"missing\"}"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "env_variables_and_version_snapshot",
+  "service": "lambda",
+  "resources": {
+   "f1": "function"
+  },
+  "expect": "Empty-string user env vars persist, UpdateFunctionConfiguration replaces the whole Variables map, AWS_* runtime vars match config, and published version 1 keeps its frozen snapshot.",
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "handler.handler",
+     "MemorySize": 128,
+     "Environment": {
+      "Variables": {
+       "USER_A": "alpha",
+       "EMPTY_VAR": "",
+       "UNICODE_VAR": "café"
+      }
+     },
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "handler.py": "import os\n\ndef handler(event, context):\n    return {\n        'user_a': os.environ.get('USER_A', '<missing>'),\n        'empty_present': 'EMPTY_VAR' in os.environ,\n        'empty_val': os.environ.get('EMPTY_VAR', '<missing>'),\n        'unicode_var': os.environ.get('UNICODE_VAR', '<missing>'),\n        'user_b': os.environ.get('USER_B', '<missing>'),\n        'region': os.environ.get('AWS_REGION'),\n        'region_matches_arn': os.environ.get('AWS_REGION') == context.invoked_function_arn.split(':')[3],\n        'fn_name': os.environ.get('AWS_LAMBDA_FUNCTION_NAME'),\n        'fn_ver': os.environ.get('AWS_LAMBDA_FUNCTION_VERSION'),\n        'mem': os.environ.get('AWS_LAMBDA_FUNCTION_MEMORY_SIZE'),\n        'handler': os.environ.get('_HANDLER'),\n        'task_root': os.environ.get('LAMBDA_TASK_ROOT')\n    }\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "PublishVersion",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "MemorySize": 256,
+     "Environment": {
+      "Variables": {
+       "USER_B": "beta"
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}:1",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "env_cwd_sys_path_and_zip_data_files",
+  "service": "lambda",
+  "resources": {
+   "f1": "function"
+  },
+  "expect": "Working directory, LAMBDA_TASK_ROOT, __file__ dir, and sys.path[0] are all /var/task, allowing both relative and LAMBDA_TASK_ROOT reads of zip-packed data files.",
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "handler.handler",
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "data/config.json": "{\"items\": [1, 2, 3], \"label\": \"café\"}",
+        "data/nested/note.txt": "hello from zip",
+        "handler.py": "import json\nimport os\nimport sys\n\ndef handler(event, context):\n    root = os.environ['LAMBDA_TASK_ROOT']\n    with open('data/config.json', encoding='utf-8') as f:\n        rel_cfg = json.load(f)\n    with open(os.path.join(root, 'data/nested/note.txt'), encoding='utf-8') as f:\n        abs_txt = f.read()\n    return {\n        'cwd': os.getcwd(),\n        'task_root': root,\n        'file_dir': os.path.dirname(os.path.abspath(__file__)),\n        'task_sys_path': [p for p in sys.path if p.startswith('/var/task')],\n        'sys_path_0_is_task': sys.path[0] == '/var/task',\n        'rel_cfg': rel_cfg,\n        'abs_txt': abs_txt\n    }\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "timeout_handler_exceeds_limit_and_recovery",
+  "service": "lambda",
+  "resources": {
+   "f1": "function"
+  },
+  "expect": "Exceeding Timeout=1 returns HTTP 200 FunctionError=Unhandled with a timeout payload, and a subsequent fast invocation succeeds on a clean sandbox.",
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "handler.handler",
+     "Timeout": 1,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "handler.py": "import time\n\ndef handler(event, context):\n    s = event.get('sleep', 0)\n    if s:\n        time.sleep(s)\n    return {'slept': s}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"sleep\": 3}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"sleep\": 0}"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "timeout_config_update_and_init_window",
+  "service": "lambda",
+  "resources": {
+   "f1": "function"
+  },
+  "expect": "A 1.5s module-init sleep succeeds under Timeout=1 because Lambda's Init phase has a 10s limit; handler sleep=2 times out at Timeout=1 and succeeds after updating Timeout=3.",
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "handler.handler",
+     "Timeout": 1,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "handler.py": "import time\ntime.sleep(1.5)\n\ndef handler(event, context):\n    s = event.get('sleep', 0)\n    if s:\n        time.sleep(s)\n    return {'ok': True, 'slept': s}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"sleep\": 0}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"sleep\": 2}"
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "Timeout": 3
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"sleep\": 2}"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "invoke_event_and_dryrun_failing_handler",
+  "service": "lambda",
+  "resources": {
+   "f1": "function",
+   "f2": "function"
+  },
+  "expect": "DryRun returns 204 and Event returns 202 with empty payload and no FunctionError even when the handler raises or its module cannot be imported.",
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "handler.handler",
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "handler.py": "def handler(event, context):\n    raise RuntimeError('boom')\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f2}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "nonexistent_mod.missing",
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "handler.py": "def handler(event, context):\n    return 1\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "InvocationType": "DryRun",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f2}",
+     "InvocationType": "DryRun",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "InvocationType": "Event",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f2}",
+     "InvocationType": "Event",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "invoke_dryrun_and_event_validation_errors",
+  "service": "lambda",
+  "resources": {
+   "f1": "function"
+  },
+  "expect": "DryRun and Event still synchronously reject malformed JSON payloads (InvalidRequestContentException) and nonexistent qualifiers (ResourceNotFoundException).",
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "handler.handler",
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "handler.py": "def handler(event, context):\n    return {'ok': True}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "InvocationType": "DryRun",
+     "Payload": {
+      "$bytes": "{broken"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "InvocationType": "Event",
+     "Payload": {
+      "$bytes": "{broken"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "InvocationType": "DryRun",
+     "Qualifier": "99",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "InvocationType": "Event",
+     "Qualifier": "no_such_alias",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "invoke_qualifier_and_arn_forms",
+  "service": "lambda",
+  "resources": {
+   "f1": "function"
+  },
+  "expect": "Invoke routes name, name:qualifier, Qualifier param, unqualified/qualified/alias ARNs, and matching ARN+Qualifier correctly, while conflicting qualifiers raise InvalidParameterValueException.",
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "handler.handler",
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "handler.py": "def handler(event, context):\n    return {'code': 'v1', 'ver': context.function_version}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "PublishVersion",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "CreateAlias",
+    "params": {
+     "FunctionName": "${f1}",
+     "Name": "live",
+     "FunctionVersion": "1"
+    }
+   },
+   {
+    "op": "UpdateFunctionCode",
+    "params": {
+     "FunctionName": "${f1}",
+     "ZipFile": {
+      "$zip": {
+       "handler.py": "def handler(event, context):\n    return {'code': 'v2', 'ver': context.function_version}\n"
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}:1",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}:live",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Qualifier": "1",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Qualifier": "live",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${0.FunctionArn}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${1.FunctionArn}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${2.AliasArn}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${1.FunctionArn}",
+     "Qualifier": "1",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}:1",
+     "Qualifier": "$LATEST",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${1.FunctionArn}",
+     "Qualifier": "live",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "print_and_logging_not_in_payload",
+  "service": "lambda",
+  "resources": {
+   "f1": "function"
+  },
+  "expect": "stdout print() (including JSON text), sys.stderr writes, and logging output never contaminate the Invoke response Payload.",
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "handler.handler",
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "handler.py": "import logging\nimport sys\n\nlogger = logging.getLogger()\nlogger.setLevel(logging.INFO)\n\ndef handler(event, context):\n    print('{\"fake\": 1}', flush=True)\n    print('plain stdout line', flush=True)\n    sys.stderr.write('stderr noise\\n')\n    sys.stderr.flush()\n    logger.info('info log')\n    logger.warning('warn log')\n    logger.error('error log')\n    if event.get('none'):\n        return None\n    return {'real': 'payload'}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"none\": false}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"none\": true}"
+     }
+    }
+   }
+  ]
+ }
+]

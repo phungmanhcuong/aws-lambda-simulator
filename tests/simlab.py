@@ -41,6 +41,7 @@ ALLOWED["lambda"] = {"CreateFunction", "GetFunction", "GetFunctionConfiguration"
                      "PutFunctionConcurrency", "GetFunctionConcurrency", "DeleteFunctionConcurrency",
                      "TagResource", "UntagResource", "ListTags"}
 NAME_PARAMS = {"s3": ("Bucket",), "dynamodb": ("TableName",), "sqs": ("QueueName",), "lambda": ()}
+WAIT_FOR_STATE = {"on": False}      # the recorder turns this on for an emulator that is asynchronous too
 ROLE = {"arn": "arn:aws:iam::123456789012:role/simtest-lambda-basic"}      # the recorder sets the real role's ARN
 
 
@@ -185,7 +186,7 @@ def run(scenario: dict, client, real: bool = False, clock=None, run_id: str = ""
             plain = _plain(resp)
             results.append(plain)
             steps.append({"op": op, "ok": True, "status": meta.get("HTTPStatusCode"), "response": plain})
-            if real and service == "lambda" and op in ("CreateFunction", "UpdateFunctionCode",
+            if (real or WAIT_FOR_STATE["on"]) and service == "lambda" and op in ("CreateFunction", "UpdateFunctionCode",
                                                        "UpdateFunctionConfiguration", "PublishVersion"):
                 fn = params["FunctionName"]         # a function is Pending / InProgress for a moment: wait it out
                 for _ in range(120):
@@ -215,7 +216,7 @@ def run(scenario: dict, client, real: bool = False, clock=None, run_id: str = ""
 
 
 # ------------------------------------------------------------------------------------------------- masking
-SYMBOLS = ("RevisionId", "MessageId", "ReceiptHandle", "SequenceNumber", "TableId", "VersionId", "UploadId", "NextContinuationToken", "ContinuationToken", "NextVersionIdMarker",
+SYMBOLS = ("NextToken", "RevisionId", "MessageId", "ReceiptHandle", "SequenceNumber", "TableId", "VersionId", "UploadId", "NextContinuationToken", "ContinuationToken", "NextVersionIdMarker",
            "NextUploadIdMarker", "UploadIdMarker", "VersionIdMarker", "SourceVersionId", "CopySourceVersionId",
            "DeleteMarkerVersionId")
 OWNER = ("ID", "DisplayName")
@@ -296,7 +297,8 @@ def _keys(v, prefix="") -> set:
 
 
 QUEUE_HOST = re.compile(r"https?://[^/\s\"]+/(?=<account>/)")
-UNORDERED = ("TagSet", "Deleted", "Errors", "QueueUrls", "queueUrls")      # lists whose order real S3 does not keep
+UNORDERED = ("TagSet", "Deleted", "Errors", "QueueUrls", "queueUrls", "GlobalSecondaryIndexes",
+             "LocalSecondaryIndexes")      # lists whose order real S3 does not keep
 
 
 def canon(record: dict) -> dict:

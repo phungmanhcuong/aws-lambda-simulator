@@ -106,6 +106,8 @@ class Engine:
     def _find(self, p: dict, key: str = "FunctionName", implied: Optional[str] = None) -> tuple:
         """(function, qualifier or None). `implied`: the qualifier named in the not-found message when none is given."""
         name, q = self._split(p[key])
+        if q and p.get("Qualifier") and p["Qualifier"] != q:
+            raise invalid("The derived qualifier from the function name does not match the specified qualifier.")
         q = p.get("Qualifier") or q
         fn = self.functions.get(name)
         if fn is None:
@@ -462,8 +464,11 @@ class Engine:
             raw = raw.read()
         raw = raw.encode() if isinstance(raw, str) else bytes(raw or b"")
         if raw:
+            def refuse(word):
+                raise ValueError(f"Non-standard token '{word}'")
+
             try:
-                json.loads(raw)
+                json.loads(raw, parse_constant=refuse)
             except ValueError as e:
                 raise LambdaError("InvalidRequestContentException", "Could not parse request body into json: Could not "
                                   f"parse payload into json: {e}") from None
@@ -494,7 +499,7 @@ class Engine:
                     "AWS_LAMBDA_LOG_GROUP_NAME": f"/aws/lambda/{fn.name}",
                     "AWS_LAMBDA_LOG_STREAM_NAME": datetime.date.today().strftime("%Y/%m/%d") + f"/[{version}]simulated",
                     "AWS_EXECUTION_ENV": "AWS_Lambda_" + c["Runtime"], "_HANDLER": c["Handler"],
-                    "LAMBDA_TASK_ROOT": "/var/task", "_SIM_REQUEST_ID": request_id, "_SIM_INVOKED_ARN": invoked_arn,
+                    "LAMBDA_TASK_ROOT": self._code_dir(c["CodeSha256"]), "_SIM_REQUEST_ID": request_id, "_SIM_INVOKED_ARN": invoked_arn,
                     "_SIM_TIMEOUT": str(c["Timeout"]), "PYTHONDONTWRITEBYTECODE": "1"})
         fd, result_path = tempfile.mkstemp(prefix="lambda-simulator-result-")
         os.close(fd)
@@ -502,7 +507,7 @@ class Engine:
         try:
             try:
                 done = subprocess.run([self.python, BOOTSTRAP, self._code_dir(c["CodeSha256"]), c["Handler"], result_path],
-                                      input=raw, capture_output=True, env=env, timeout=c["Timeout"])
+                                      input=raw, capture_output=True, env=env, timeout=c["Timeout"] + 10)
             except subprocess.TimeoutExpired as e:
                 log += (e.stdout or b"").decode(errors="replace")
                 payload = json.dumps({"errorType": "Sandbox.Timedout", "errorMessage": f"RequestId: {request_id} Error: "
@@ -512,12 +517,20 @@ class Engine:
             text = Path(result_path).read_text(encoding="utf-8")
         finally:
             os.unlink(result_path)
-        if not text:        # the process ended without an answer (os._exit, a crash of the interpreter)
+        if not text:        # the process ended without an answer (sys.exit, a signal, a crash of the interpreter)
+            code = done.returncode
+            why = "Runtime exited without providing a reason" if code == 0 else "Runtime exited with error: " + (
+                {2: "signal: interrupt", 9: "signal: killed", 15: "signal: terminated",
+                 11: "signal: segmentation fault"}.get(-code, f"signal: {-code}") if code < 0 else f"exit status {code}")
             payload = json.dumps({"errorType": "Runtime.ExitError", "errorMessage": f"RequestId: {request_id} Error: "
-                                  f"Runtime exited with error: exit status {done.returncode}"}, separators=(",", ":"))
+                                  f"{why}"}, separators=(",", ":"))
             return {"error": True, "payload": payload.encode(), "log": log + self._report(request_id, c), "request_id": request_id}
         outcome = json.loads(text)
         value = outcome["value"]
+        if outcome["kind"] == "timeout":
+            payload = json.dumps({"errorType": "Sandbox.Timedout", "errorMessage": f"RequestId: {request_id} Error: "
+                                  f"Task timed out after {c['Timeout']:.2f} seconds"}, separators=(",", ":"))
+            return {"error": True, "payload": payload.encode(), "log": log + self._report(request_id, c), "request_id": request_id}
         if outcome["kind"] == "ok":
             payload, error = value.encode(), False
         elif outcome["kind"] == "bytes":        # real Lambda sends returned bytes as they are
@@ -526,7 +539,11 @@ class Engine:
             if outcome["kind"] == "request":
                 value = {"errorMessage": value, "errorType": "Runtime.UnmarshalError", "requestId": request_id,
                          "stackTrace": []}
-            payload = json.dumps(value).encode()
+            payload = json.dumps(value, ensure_ascii=False).encode()
+            error = True
+        if len(payload) > 6291556:
+            payload = json.dumps({"errorMessage": "Response payload size exceeded maximum allowed payload size (6291556 "
+                                  "bytes).", "errorType": "Function.ResponseSizeTooLarge"}, indent=2).encode()
             error = True
         return {"error": error, "payload": payload, "log": log + self._report(request_id, c), "request_id": request_id}
 

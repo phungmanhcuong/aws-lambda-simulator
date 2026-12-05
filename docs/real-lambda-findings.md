@@ -17,6 +17,24 @@ differ from what is commonly assumed, or from what other emulators return.
 | reserved concurrency 0 | HTTP 429 `TooManyRequestsException`: "Rate Exceeded." |
 | `context.memory_limit_in_mb` | a string |
 
+## The Python runtime, continued
+
+| Handler or request | Real Lambda |
+|---|---|
+| returns `float("nan")` or infinity | the payload is `NaN`, `Infinity`, `-Infinity`, also inside objects: not valid JSON, no error |
+| returns a `Decimal` | a JSON number with the Decimal's digits (`0.10` stays `0.10`) |
+| returns a named tuple | a JSON object with the field names; a plain tuple is an array |
+| returns more than 6,291,556 bytes | `FunctionError: Unhandled`, `Function.ResponseSizeTooLarge`, in indented JSON |
+| an exception message with non-ASCII text | not escaped in the payload |
+| `sys.exit(0)` / `sys.exit(1)` / `KeyboardInterrupt` | `Runtime.ExitError`: "Runtime exited without providing a reason" / "... exit status 1" / "... signal: interrupt" |
+| `RecursionError` | three frames of the repeated call, then `[Previous line repeated 991 more times]` |
+| the module raises while it is imported | `"requestId": ""` and a stack trace that starts with seven importlib frames of the runtime |
+| the handler is not callable or takes the wrong arguments | `TypeError` with one stack frame of the runtime's own `bootstrap.py` |
+| the module sleeps 1.5 s at import and `Timeout` is 1 | the invocation succeeds: importing is not counted against `Timeout` |
+| `context.identity` | an object whose `cognito_identity_id` and `cognito_identity_pool_id` are `None` |
+| a payload of `NaN` | `InvalidRequestContentException` |
+| `FunctionName="name:1"` with another `Qualifier` | `InvalidParameterValueException`: "The derived qualifier from the function name does not match the specified qualifier." |
+
 ## Functions and versions
 
 | Request | Real Lambda |
