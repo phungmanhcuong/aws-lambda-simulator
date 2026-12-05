@@ -316,8 +316,8 @@ def mask(record: dict) -> dict:
                 return "<sender>"
             if key == "LastModified" and re.match(r"\d{4}-\d\d-\d\dT", v):
                 return "<date>"
-            if key in ("Location", "RuntimeVersionArn"):
-                return "<" + key + ">"
+            if key == "RuntimeVersionArn" or (key == "Location" and any(s in v for s in ("X-Amz-", "awslambda", "simulated.invalid"))):
+                return "<" + key + ">"          # a Lambda code URL is presigned; an S3 bucket Location is compared
             if key in ("CreationTime", "LastModifiedTime", "CreatedDate") and re.match(r"\d{4}-\d\d-\d\dT", v):
                 return "<date>"
             if key == "FunctionUrl":
