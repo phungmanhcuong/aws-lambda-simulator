@@ -840,7 +840,7 @@ class Engine(Extras, Streams):
             if outcome["kind"] == "request":
                 value = {"errorMessage": value, "errorType": "Runtime.UnmarshalError", "requestId": request_id,
                          "stackTrace": []}
-            payload = json.dumps(value, ensure_ascii=False).encode()
+            payload = json.dumps(value, ensure_ascii=c["Runtime"] == "python3.11").encode()   # 3.11 escapes
             error = True
         if len(payload) > 6291556:
             payload = json.dumps({"errorMessage": "Response payload size exceeded maximum allowed payload size (6291556 "
