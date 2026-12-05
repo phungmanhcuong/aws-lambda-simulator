@@ -3,6 +3,13 @@
 All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+- Found by the 0.2.0 held-out file, each recorded on real Lambda: `LoggingConfig` keeps the format and log levels
+  given at creation; `CreateFunctionUrlConfig` names an invoke mode that was given; a handler error in
+  `InvokeWithResponseStream` comes as a payload chunk followed by `InvokeComplete` with the error code.
+
 ## [0.2.0] - 2026-12-05
 
 ### Added

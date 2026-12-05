@@ -39,6 +39,17 @@ ONLY_FUNCTIONS = ("This operation is permitted on Lambda functions only. Aliases
                   "operation. Please specify either a function name or an unqualified function ARN.")
 BAD_TAGS = ("One or more of your tags had a problem, please ensure none of your tag names start with \"aws:\", none are "
             "empty, and there are no duplicate tags")
+def _logging(given, name: str) -> dict:
+    """LoggingConfig as Lambda keeps it: the format and levels given, and the function's own log group."""
+    given = dict(given or {})
+    out = {"LogFormat": given.get("LogFormat", "Text")}
+    for key in ("ApplicationLogLevel", "SystemLogLevel"):
+        if given.get(key):
+            out[key] = given[key]
+    out["LogGroup"] = given.get("LogGroup") or f"/aws/lambda/{name}"
+    return out
+
+
 RESERVED_ENV = ("AWS_REGION", "AWS_DEFAULT_REGION", "AWS_ACCESS_KEY", "AWS_ACCESS_KEY_ID", "AWS_SECRET_KEY",
                 "AWS_SECRET_ACCESS_KEY", "AWS_SESSION_TOKEN", "AWS_SECURITY_TOKEN",
                 "AWS_LAMBDA_FUNCTION_NAME", "AWS_LAMBDA_FUNCTION_MEMORY_SIZE", "AWS_LAMBDA_FUNCTION_VERSION",
@@ -306,7 +317,7 @@ class Engine(Extras, Streams):
                   "EphemeralStorage": {"Size": (p.get("EphemeralStorage") or {}).get("Size", 512)},
                   "SnapStart": {"ApplyOn": "None", "OptimizationStatus": "Off"},
                   "RuntimeVersionConfig": {"RuntimeVersionArn": f"arn:aws:lambda:{self.region}::runtime:simulated"},
-                  "LoggingConfig": {"LogFormat": "Text", "LogGroup": f"/aws/lambda/{name}"}, "_pending": True})
+                  "LoggingConfig": _logging(p.get("LoggingConfig"), name), "_pending": True})
         fn.latest = c
         fn.tags = dict(p.get("Tags") or {})
         self.functions[name] = fn

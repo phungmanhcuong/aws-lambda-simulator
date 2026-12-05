@@ -221,7 +221,7 @@ class Extras:
         out["CreationTime"] = u["CreationTime"]
         if not created:
             out.update(LastModifiedTime=u["LastModifiedTime"], InvokeMode=u["InvokeMode"])
-        elif u["InvokeMode"] != "BUFFERED":
+        elif u["InvokeMode"] != "BUFFERED" or u.get("_mode_set"):    # named when it was given (recordings)
             out["InvokeMode"] = u["InvokeMode"]
         return out
 
@@ -508,11 +508,11 @@ class Streams:
         out = self.op_Invoke({**p, "InvocationType": "RequestResponse"})
         body = out["Payload"].read()
         complete = {}
-        if out.get("FunctionError"):
-            complete = {"ErrorCode": out["FunctionError"], "ErrorDetails": body.decode(errors="replace")}
+        if out.get("FunctionError"):        # the error document comes as the payload; the completion only names it
+            complete = {"ErrorCode": out["FunctionError"], "ErrorDetails": ""}
         if p.get("LogType") == "Tail" and out.get("LogResult"):
             complete["LogResult"] = out["LogResult"]
-        events = ([] if out.get("FunctionError") else [{"PayloadChunk": {"Payload": body}}]) + [{"InvokeComplete": complete}]
+        events = [{"PayloadChunk": {"Payload": body}}] + [{"InvokeComplete": complete}]
         return {"StatusCode": 200, "ExecutedVersion": out["ExecutedVersion"],
                 "ResponseStreamContentType": "application/vnd.amazon.eventstream", "EventStream": events}
 
