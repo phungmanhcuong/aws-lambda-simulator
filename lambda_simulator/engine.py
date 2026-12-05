@@ -116,6 +116,7 @@ class Engine(Extras, Streams):
         self.code: dict = {}               # CodeSha256 -> zip bytes
         self._dirs: dict = {}
         self._sandboxes: dict = {}         # (function, version, generation) -> its execution environment
+        self.retired: dict = {}            # name of a deleted function -> the version number it had reached
         self.invocations: list = []        # (function, version, event, outcome) of asynchronous invocations too
 
     def close(self):
@@ -179,7 +180,8 @@ class Engine(Extras, Streams):
         for fn in self.functions.values():
             for c in [fn.latest, *fn.versions.values()]:
                 if c.pop("_pending", None):
-                    c["RevisionId"] = str(uuid.uuid4())
+                    if not c.pop("_keep_revision", False):      # a version published with a code update keeps its own
+                        c["RevisionId"] = str(uuid.uuid4())
                     for k in ("StateReason", "StateReasonCode", "LastUpdateStatusReason", "LastUpdateStatusReasonCode"):
                         c.pop(k, None)
                     c["State"], c["LastUpdateStatus"] = "Active", "Successful"
@@ -287,6 +289,7 @@ class Engine(Extras, Streams):
         if name in self.functions:
             raise LambdaError("ResourceConflictException", f"Function already exist: {name}", 409)
         fn = Function(name)
+        fn.next_version = self.retired.get(name, 1)
         c = {"FunctionName": name, "FunctionArn": "", "Runtime": p.get("Runtime", "python3.12"), "Role": p["Role"],
              "Handler": p.get("Handler", ""), "CodeSize": size, "Description": p.get("Description", ""),
              "Timeout": p.get("Timeout", 3), "MemorySize": p.get("MemorySize", 128), "LastModified": self._now(),
@@ -420,14 +423,18 @@ class Engine(Extras, Streams):
         self._touch(c)
         if p.get("Publish"):
             v = self._publish(fn, pending=True)
+            v["_keep_revision"] = True
             return self._view(fn, v, v["Version"])
         return self._view(fn, c, asked)
 
     def op_DeleteFunction(self, p):
+        if p.get("Qualifier") == "$LATEST" or str(p["FunctionName"]).endswith(":$LATEST"):
+            raise invalid("$LATEST version cannot be deleted without deleting the function.")
         fn, q = self._find(p)
         if q == "$LATEST":
             raise invalid("$LATEST version cannot be deleted without deleting the function.")
         if q is None:
+            self.retired[fn.name] = fn.next_version         # a new function of this name goes on numbering from here
             del self.functions[fn.name]
             return {"StatusCode": 204}
         if q in fn.aliases:
@@ -526,6 +533,7 @@ class Engine(Extras, Streams):
         name = p["Name"]
         self._alias_name(name)
         fn, _ = self._find(p, implied=p["FunctionVersion"])
+        self._check_version(fn, p["FunctionVersion"])
         if name in fn.aliases:
             raise LambdaError("ResourceConflictException", "Alias already exists: " + self._arn(fn.name, name), 409)
         self._check_version(fn, p["FunctionVersion"])
@@ -550,11 +558,11 @@ class Engine(Extras, Streams):
         a = fn.aliases.get(p["Name"])
         if a is None:
             raise not_found("Alias not found: " + self._arn(fn.name, p["Name"]))
+        version = p.get("FunctionVersion", a["FunctionVersion"])
+        self._check_version(fn, version)
         if p.get("RevisionId") and p["RevisionId"] != a["RevisionId"]:
             raise LambdaError("PreconditionFailedException", "The Revision Id provided does not match the latest "
                               "Revision Id. Call the GetFunction/GetAlias API to retrieve the latest Revision Id", 412)
-        version = p.get("FunctionVersion", a["FunctionVersion"])
-        self._check_version(fn, version)
         self._check_routing(fn, version, p.get("RoutingConfig", a.get("RoutingConfig")))
         if "FunctionVersion" in p:
             a["FunctionVersion"] = p["FunctionVersion"]
@@ -586,6 +594,7 @@ class Engine(Extras, Streams):
         if q is not None:
             raise invalid(ONLY_FUNCTIONS)
         fn.concurrency = p["ReservedConcurrentExecutions"]
+        fn.latest["RevisionId"] = str(uuid.uuid4())
         return {"ReservedConcurrentExecutions": fn.concurrency}
 
     def op_GetFunctionConcurrency(self, p):
@@ -598,6 +607,8 @@ class Engine(Extras, Streams):
         fn, q = self._find(p)
         if q is not None:
             raise invalid(ONLY_FUNCTIONS)
+        if fn.concurrency is not None:
+            fn.latest["RevisionId"] = str(uuid.uuid4())
         fn.concurrency = None
         return {}
 
@@ -618,6 +629,8 @@ class Engine(Extras, Streams):
 
     def op_TagResource(self, p):
         fn = self._tagged(p)
+        if not p["Tags"]:
+            raise invalid("An error occurred and the request cannot be processed.")
         check_tags(p["Tags"], len(set(fn.tags) - set(p["Tags"])))
         fn.tags.update(p["Tags"])
         return {}
@@ -654,7 +667,7 @@ class Engine(Extras, Streams):
                 raise LambdaError("InvalidRequestContentException", "Could not parse request body into json: Could not "
                                   f"parse payload into json: {problem}")
         client_context = p.get("ClientContext")
-        if client_context is not None:
+        if client_context is not None and kind != "DryRun":
             try:
                 if not isinstance(json.loads(base64.b64decode(client_context, validate=True)), dict):
                     raise ValueError

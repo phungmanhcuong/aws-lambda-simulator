@@ -34,11 +34,20 @@ class CognitoIdentity:
     cognito_identity_pool_id = None
 
 
+class Client:
+    def __init__(self, data: dict):
+        self.installation_id = data.get("installation_id")
+        self.app_title = data.get("app_title")
+        self.app_version_name = data.get("app_version_name")
+        self.app_version_code = data.get("app_version_code")
+        self.app_package_name = data.get("app_package_name")
+
+
 class ClientContext:
     def __init__(self, data: dict):
         self.custom = data.get("custom")
         self.env = data.get("env")
-        self.client = data.get("client")
+        self.client = Client(data["client"]) if isinstance(data.get("client"), dict) else None
 
 
 class LambdaContext:
