@@ -1,0 +1,9 @@
+aws-lambda-simulator
+Copyright 2026 phungmanhcuong
+
+This project is not affiliated with, endorsed by, or sponsored by Amazon Web Services, Inc. or its affiliates.
+"AWS Lambda", "AWS" and "Amazon Web Services" are trademarks of Amazon.com, Inc. or its affiliates.
+
+tests/fixtures/real/ holds responses recorded from AWS Lambda for the scenarios in tests/fixtures/scenarios/, with
+function names, account ids and request ids removed.
+Scenario files named gemini_*.json were written by Google Gemini on request for this project.
