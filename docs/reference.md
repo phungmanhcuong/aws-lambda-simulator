@@ -28,6 +28,9 @@ Only the `lambda` service is served. Other services' clients are not touched.
 | Function URLs | `CreateFunctionUrlConfig`, `GetFunctionUrlConfig`, `UpdateFunctionUrlConfig`, `DeleteFunctionUrlConfig`, `ListFunctionUrlConfigs` (the configuration; no HTTP endpoint is served) |
 | Permissions | `AddPermission`, `RemovePermission`, `GetPolicy` (the policy document is built and returned; nothing is enforced) |
 | Layers | `PublishLayerVersion`, `GetLayerVersion`, `ListLayerVersions`, `DeleteLayerVersion`; the Layers of a function put each layer's python directory on the import path |
+| Streaming | `InvokeWithResponseStream` (a Python function's response comes as one payload chunk and a completion event, as on real Lambda) |
+| Event source mappings | `CreateEventSourceMapping`, `GetEventSourceMapping`, `DeleteEventSourceMapping`, `ListEventSourceMappings` for SQS queues: stored and validated as real Lambda validates them; the queue is not polled |
+| Provisioned concurrency | `PutProvisionedConcurrencyConfig`, `GetProvisionedConcurrencyConfig`, `DeleteProvisionedConcurrencyConfig`, `ListProvisionedConcurrencyConfigs` (stored; ready at the next call) |
 | Concurrency | `PutFunctionConcurrency`, `GetFunctionConcurrency`, `DeleteFunctionConcurrency` |
 | Tags | `TagResource`, `UntagResource`, `ListTags` |
 
@@ -48,6 +51,7 @@ Any other operation raises `NotSimulated`.
 | Reserved concurrency 0 | `TooManyRequestsException` on a synchronous Invoke; an `Event` invocation is accepted (202) and not run |
 | Order of checks on Invoke | as on real Lambda: payload size (6 MB, 1 MB for `Event`), then the payload's JSON with the service's own messages, then the client context, then the function |
 | Asynchronous invocations | an error is retried twice, or `MaximumRetryAttempts` times; then the invocation record goes to the `OnFailure` destination, a success to `OnSuccess`. Attempts follow at once (real Lambda waits one and two minutes) |
+| Execution environments | one per version and configuration: module state and `/tmp` stay between invocations; a code or configuration change starts a new one; a timeout or an exit restarts the module and keeps `/tmp`. `/tmp` is a directory of the environment, so tests do not share files |
 | What a handler sees | the context attributes and the environment variable names of the python3.12 runtime, `TZ` and `LANG` as there; the paths are local ones |
 
 ## Errors

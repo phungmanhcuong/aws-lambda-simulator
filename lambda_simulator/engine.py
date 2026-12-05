@@ -22,7 +22,7 @@ from pathlib import Path
 from typing import Optional
 
 from . import payload as payload_check
-from .extras import Extras
+from .extras import Extras, Streams
 
 ACCOUNT = "123456789012"
 BOOTSTRAP = str(Path(__file__).with_name("bootstrap.py"))
@@ -104,19 +104,24 @@ class Function:
         self.policies: dict = {}          # None or a qualifier -> {"Statement": [...], "RevisionId"}
 
 
-class Engine(Extras):
+class Engine(Extras, Streams):
     def __init__(self, python: Optional[str] = None):
         self.functions: dict = {}
         self.layers: dict = {}             # layer name -> {"next": n, "versions": {n: {...}}}
+        self.mappings: dict = {}           # UUID -> event source mapping
         self.destinations: dict = {}       # ARN -> a callable that receives the invocation record, or None
         self.delivered: list = []          # what asynchronous invocations sent to their destinations
         self.python = python or sys.executable
         self.region = "us-east-1"
         self.code: dict = {}               # CodeSha256 -> zip bytes
         self._dirs: dict = {}
+        self._sandboxes: dict = {}         # (function, version, generation) -> its execution environment
         self.invocations: list = []        # (function, version, event, outcome) of asynchronous invocations too
 
     def close(self):
+        for box in self._sandboxes.values():
+            box.close()
+        self._sandboxes = {}
         for d in self._dirs.values():
             shutil.rmtree(d, ignore_errors=True)
         self._dirs = {}
@@ -360,6 +365,7 @@ class Engine(Extras):
 
     @staticmethod
     def _touch(c: dict):
+        c["_generation"] = c.get("_generation", 0) + 1         # a new execution environment from now on
         c.update(RevisionId=str(uuid.uuid4()), State="Active", LastUpdateStatus="InProgress",
                  LastUpdateStatusReason="The function is being created.", LastUpdateStatusReasonCode="Creating",
                  _pending=True)
@@ -681,8 +687,18 @@ class Engine(Extras):
         out["Payload"] = _Body(result["payload"])
         return out
 
-    def _run(self, fn: Function, c: dict, version: str, raw: bytes, invoked_arn: str) -> dict:
-        request_id = str(uuid.uuid4())
+    def _sandbox(self, fn: Function, c: dict, version: str) -> "Sandbox":
+        """The execution environment of a version: kept between invocations, so module state and /tmp stay, as on real
+        Lambda. A change of code or configuration retires it; a timeout or a crash ends its process but keeps /tmp."""
+        key = (fn.name, version, c.get("_generation", 0))
+        box = self._sandboxes.get(key)
+        if box is None:
+            for old in [k for k in self._sandboxes if k[:2] == key[:2]]:
+                self._sandboxes.pop(old).close()
+            box = self._sandboxes[key] = Sandbox()
+        return box
+
+    def _environment(self, fn: Function, c: dict, version: str, box: "Sandbox") -> dict:
         env = {k: v for k, v in os.environ.items() if not k.startswith(("AWS_", "_"))}
         # what the Lambda runtime sets for every function (values that describe AWS's own machine are placeholders)
         env.update({"LANG": "en_US.UTF-8", "TZ": ":UTC", "LAMBDA_RUNTIME_DIR": "/var/runtime",
@@ -697,44 +713,41 @@ class Engine(Extras):
                     "PYTHONPATH": os.pathsep.join(x for x in (os.environ.get("PYTHONPATH"), "/var/runtime") if x)})
         env.update({k: str(v) for k, v in ((c.get("Environment") or {}).get("Variables") or {}).items()})
         env["_SIM_LAYERS"] = os.pathsep.join(os.path.join(self._code_dir(sha), "python") for sha in c.get("_layers") or [])
-        if getattr(self, "_client_context", None):
-            env["_SIM_CLIENT_CONTEXT"] = self._client_context
         env.update({"AWS_REGION": self.region, "AWS_DEFAULT_REGION": self.region, "AWS_LAMBDA_FUNCTION_NAME": fn.name,
                     "AWS_LAMBDA_FUNCTION_VERSION": version, "AWS_LAMBDA_FUNCTION_MEMORY_SIZE": str(c["MemorySize"]),
                     "AWS_LAMBDA_LOG_GROUP_NAME": f"/aws/lambda/{fn.name}",
                     "AWS_LAMBDA_LOG_STREAM_NAME": datetime.date.today().strftime("%Y/%m/%d") + f"/[{version}]simulated",
                     "AWS_EXECUTION_ENV": "AWS_Lambda_" + c["Runtime"], "_HANDLER": c["Handler"],
-                    "LAMBDA_TASK_ROOT": self._code_dir(c["CodeSha256"]), "_SIM_REQUEST_ID": request_id, "_SIM_INVOKED_ARN": invoked_arn,
-                    "_SIM_TIMEOUT": str(c["Timeout"]), "PYTHONDONTWRITEBYTECODE": "1"})
-        fd, result_path = tempfile.mkstemp(prefix="lambda-simulator-result-")
-        os.close(fd)
+                    "LAMBDA_TASK_ROOT": self._code_dir(c["CodeSha256"]), "PYTHONDONTWRITEBYTECODE": "1"})
+        env["_SIM_TMP"] = box.tmp
+        return env
+
+    def _run(self, fn: Function, c: dict, version: str, raw: bytes, invoked_arn: str) -> dict:
+        request_id = str(uuid.uuid4())
+        box = self._sandbox(fn, c, version)
+        if box.proc is None or box.proc.poll() is not None:
+            box.start(self.python, BOOTSTRAP, self._code_dir(c["CodeSha256"]), c["Handler"], self._environment(fn, c, version, box))
         log = f"START RequestId: {request_id} Version: {version}\n"
-        try:
-            try:
-                done = subprocess.run([self.python, BOOTSTRAP, self._code_dir(c["CodeSha256"]), c["Handler"], result_path],
-                                      input=raw, capture_output=True, env=env, timeout=c["Timeout"] + 10)
-            except subprocess.TimeoutExpired as e:
-                log += (e.stdout or b"").decode(errors="replace")
-                payload = json.dumps({"errorType": "Sandbox.Timedout", "errorMessage": f"RequestId: {request_id} Error: "
-                                      f"Task timed out after {c['Timeout']:.2f} seconds"}, separators=(",", ":"))
-                return {"error": True, "payload": payload.encode(), "log": log + self._report(request_id, c), "request_id": request_id}
-            log += done.stdout.decode(errors="replace") + done.stderr.decode(errors="replace")
-            text = Path(result_path).read_text(encoding="utf-8")
-        finally:
-            os.unlink(result_path)
-        if not text:        # the process ended without an answer (sys.exit, a signal, a crash of the interpreter)
-            code = done.returncode
-            why = "Runtime exited without providing a reason" if code == 0 else "Runtime exited with error: " + (
-                {2: "signal: interrupt", 9: "signal: killed", 15: "signal: terminated",
-                 11: "signal: segmentation fault"}.get(-code, f"signal: {-code}") if code < 0 else f"exit status {code}")
-            payload = json.dumps({"errorType": "Runtime.ExitError", "errorMessage": f"RequestId: {request_id} Error: "
-                                  f"{why}"}, separators=(",", ":"))
+        timed_out = {"errorType": "Sandbox.Timedout", "errorMessage": f"RequestId: {request_id} Error: Task timed out "
+                                                                         f"after {c['Timeout']:.2f} seconds"}
+        outcome, output = box.call({"payload": base64.b64encode(raw).decode(), "request_id": request_id,
+                                    "invoked_arn": invoked_arn, "timeout": c["Timeout"],
+                                    "client_context": getattr(self, "_client_context", None) or ""}, c["Timeout"] + 10)
+        log += output
+        if outcome is None:            # the process ended without an answer (sys.exit, a signal, a crash of the interpreter)
+            code = box.proc.returncode if box.proc is not None else -9
+            if code == "hung":
+                payload = json.dumps(timed_out, separators=(",", ":"))
+            else:
+                why = "Runtime exited without providing a reason" if code == 0 else "Runtime exited with error: " + (
+                    {2: "signal: interrupt", 9: "signal: killed", 15: "signal: terminated",
+                     11: "signal: segmentation fault"}.get(-code, f"signal: {-code}") if code < 0 else f"exit status {code}")
+                payload = json.dumps({"errorType": "Runtime.ExitError", "errorMessage": f"RequestId: {request_id} Error: "
+                                      f"{why}"}, separators=(",", ":"))
             return {"error": True, "payload": payload.encode(), "log": log + self._report(request_id, c), "request_id": request_id}
-        outcome = json.loads(text)
         value = outcome["value"]
         if outcome["kind"] == "timeout":
-            payload = json.dumps({"errorType": "Sandbox.Timedout", "errorMessage": f"RequestId: {request_id} Error: "
-                                  f"Task timed out after {c['Timeout']:.2f} seconds"}, separators=(",", ":"))
+            payload = json.dumps(timed_out, separators=(",", ":"))
             return {"error": True, "payload": payload.encode(), "log": log + self._report(request_id, c), "request_id": request_id}
         if outcome["kind"] == "ok":
             payload, error = value.encode(), False
@@ -756,6 +769,63 @@ class Engine(Extras):
     def _report(request_id: str, c: dict) -> str:
         return (f"END RequestId: {request_id}\nREPORT RequestId: {request_id}\tDuration: 1.00 ms\tBilled Duration: 1 ms\t"
                 f"Memory Size: {c['MemorySize']} MB\tMax Memory Used: 0 MB\t\n")
+
+
+class Sandbox:
+    """A child process that keeps the function loaded between invocations, with a /tmp of its own."""
+
+    def __init__(self):
+        self.tmp = tempfile.mkdtemp(prefix="lambda-simulator-tmp-")
+        self.work = tempfile.mkdtemp(prefix="lambda-simulator-io-")
+        self.proc = None
+        self.done = None
+
+    def start(self, python: str, bootstrap: str, code: str, handler: str, env: dict):
+        read, write = os.pipe()
+        self.proc = subprocess.Popen([python, bootstrap, code, handler, str(write)], stdin=subprocess.PIPE,
+                                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=env, pass_fds=(write,))
+        os.close(write)
+        if self.done is not None:
+            os.close(self.done)
+        self.done = read
+
+    def call(self, request: dict, limit: float) -> tuple:
+        """(outcome or None when the process ended without one, the invocation's output)."""
+        import select
+        request = {**request, "result": os.path.join(self.work, "result.json"), "log": os.path.join(self.work, "log.txt")}
+        for path in (request["result"], request["log"]):
+            if os.path.exists(path):
+                os.unlink(path)
+        try:
+            self.proc.stdin.write((json.dumps(request) + "\n").encode())
+            self.proc.stdin.flush()
+        except (BrokenPipeError, OSError):
+            pass
+        ready, _, _ = select.select([self.done], [], [], limit)
+        signal = os.read(self.done, 64) if ready else None
+        output = Path(request["log"]).read_text(errors="replace") if os.path.exists(request["log"]) else ""
+        if not signal:                        # the process ended (or hangs: it is stopped) without an answer
+            if not ready:
+                self.proc.kill()
+                self.proc.wait()
+                self.proc.returncode = "hung"
+            else:
+                self.proc.wait()
+            return None, output
+        outcome = json.loads(Path(request["result"]).read_text(encoding="utf-8"))
+        if outcome["kind"] in ("timeout", "init"):         # the runtime process is gone; /tmp stays
+            self.proc.wait()
+        return outcome, output
+
+    def close(self):
+        if self.proc is not None and self.proc.poll() is None:
+            self.proc.kill()
+            self.proc.wait()
+        if self.done is not None:
+            os.close(self.done)
+            self.done = None
+        shutil.rmtree(self.tmp, ignore_errors=True)
+        shutil.rmtree(self.work, ignore_errors=True)
 
 
 class _Body(io.BytesIO):

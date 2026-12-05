@@ -430,3 +430,106 @@ class Extras:
                 raise invalid(f"Layer version {a} does not exist.")
             out.append({"Arn": a, "CodeSize": v["CodeSize"], "_sha": v["CodeSha256"]})
         return out
+
+
+class Streams:
+    """InvokeWithResponseStream, provisioned concurrency configuration and event source mappings."""
+
+    def op_InvokeWithResponseStream(self, p):
+        """A Python function cannot stream: its whole response comes as one PayloadChunk, then InvokeComplete.
+        InvocationType DryRun is not honoured by real Lambda here: the function runs."""
+        out = self.op_Invoke({**p, "InvocationType": "RequestResponse"})
+        body = out["Payload"].read()
+        complete = {}
+        if out.get("FunctionError"):
+            complete = {"ErrorCode": out["FunctionError"], "ErrorDetails": body.decode(errors="replace")}
+        if p.get("LogType") == "Tail" and out.get("LogResult"):
+            complete["LogResult"] = out["LogResult"]
+        events = ([] if out.get("FunctionError") else [{"PayloadChunk": {"Payload": body}}]) + [{"InvokeComplete": complete}]
+        return {"StatusCode": 200, "ExecutedVersion": out["ExecutedVersion"],
+                "ResponseStreamContentType": "application/vnd.amazon.eventstream", "EventStream": events}
+
+    # -- provisioned concurrency
+    def _provisioned_target(self, p: dict) -> tuple:
+        from .engine import invalid, not_found
+        fn, q = self._find(p)
+        q = p.get("Qualifier") or q
+        if q == "$LATEST":
+            raise invalid("Provisioned Concurrency Configs cannot be applied to unpublished function versions.")
+        if q not in fn.versions and q not in fn.aliases:
+            raise not_found("Function not found: " + self._arn(fn.name, q))
+        return fn, q
+
+    def op_PutProvisionedConcurrencyConfig(self, p):
+        fn, q = self._provisioned_target(p)
+        n = p["ProvisionedConcurrentExecutions"]
+        fn.provisioned = getattr(fn, "provisioned", {})
+        fn.provisioned[q] = {"RequestedProvisionedConcurrentExecutions": n, "AllocatedProvisionedConcurrentExecutions": n,
+                             "AvailableProvisionedConcurrentExecutions": n, "Status": "READY", "LastModified": self._now()}
+        return {"RequestedProvisionedConcurrentExecutions": n, "Status": "IN_PROGRESS",
+                "LastModified": fn.provisioned[q]["LastModified"], "_status": 202}
+
+    def op_GetProvisionedConcurrencyConfig(self, p):
+        from .engine import LambdaError
+        fn, q = self._provisioned_target(p)
+        row = getattr(fn, "provisioned", {}).get(q)
+        if row is None:
+            raise LambdaError("ProvisionedConcurrencyConfigNotFoundException",
+                              "No Provisioned Concurrency Config found for this function", 404)
+        return dict(row)
+
+    def op_DeleteProvisionedConcurrencyConfig(self, p):
+        fn, q = self._provisioned_target(p)
+        getattr(fn, "provisioned", {}).pop(q, None)
+        return {"_status": 204}
+
+    def op_ListProvisionedConcurrencyConfigs(self, p):
+        fn, _ = self._find(p)
+        rows = [{"FunctionArn": self._arn(fn.name, q), **row} for q, row in sorted(getattr(fn, "provisioned", {}).items())]
+        return self._paged(rows, p, "ProvisionedConcurrencyConfigs")
+
+    # -- event source mappings
+    def op_CreateEventSourceMapping(self, p):
+        from .engine import ACCOUNT, NotSimulated, constraint, invalid
+        arn = p.get("EventSourceArn", "")
+        if p.get("BatchSize") is not None and p["BatchSize"] > 10000:
+            raise constraint(p["BatchSize"], "batchSize", "Member must have value less than or equal to 10000")
+        kind = arn.split(":")[2] if arn.count(":") >= 5 else ""
+        if kind == "sqs" and p.get("StartingPosition"):
+            raise invalid("StartingPosition is not valid for SQS event sources.")
+        if kind in ("dynamodb", "kinesis") and not p.get("StartingPosition"):
+            raise invalid("1 validation error detected: Value null at 'startingPosition' failed to satisfy constraint: "
+                          "Member must not be null.")
+        fn, q = self._find(p)
+        if kind == "sqs" and arn.split(":")[4] != ACCOUNT:
+            raise invalid("Error occurred while ReceiveMessage. SQS Error Code: InvalidAddress. SQS Error Message: The "
+                          f"address https://sqs.{arn.split(':')[3]}.amazonaws.com/ is not valid for this endpoint.")
+        if kind != "sqs":
+            raise NotSimulated("event source mappings other than SQS are not simulated")
+        mapping = {"UUID": str(uuid.uuid4()), "BatchSize": p.get("BatchSize", 10),
+                   "MaximumBatchingWindowInSeconds": p.get("MaximumBatchingWindowInSeconds", 0), "EventSourceArn": arn,
+                   "FunctionArn": self._arn(fn.name, q), "LastModified": self._moment(), "State": "Creating",
+                   "StateTransitionReason": "USER_INITIATED", "FunctionResponseTypes": list(p.get("FunctionResponseTypes") or [])}
+        self.mappings[mapping["UUID"]] = mapping
+        return {**copy.deepcopy(mapping), "_status": 202}
+
+    def _mapping(self, uuid_: str) -> dict:
+        from .engine import not_found
+        if uuid_ not in self.mappings:
+            raise not_found(MISSING)
+        m = self.mappings[uuid_]
+        if m["State"] == "Creating":
+            m["State"] = "Enabled"
+        return m
+
+    def op_GetEventSourceMapping(self, p):
+        return copy.deepcopy(self._mapping(p["UUID"]))
+
+    def op_DeleteEventSourceMapping(self, p):
+        m = self.mappings.pop(self._mapping(p["UUID"])["UUID"])
+        return {**copy.deepcopy(m), "State": "Deleting", "_status": 202}
+
+    def op_ListEventSourceMappings(self, p):
+        rows = [copy.deepcopy(m) for m in self.mappings.values()
+                if p.get("FunctionName") is None or m["FunctionArn"].split(":")[6] == self._split(p["FunctionName"])[0]]
+        return self._paged(rows, p, "EventSourceMappings")

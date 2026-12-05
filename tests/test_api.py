@@ -78,8 +78,8 @@ def test_outside_the_scope_says_so(lam):
     with pytest.raises(NotSimulated, match="nodejs"):
         lam.create_function(FunctionName="js", Runtime="nodejs22.x", Role=ROLE, Handler="index.handler",
                             Code={"ZipFile": package(index="x")})
-    with pytest.raises(NotSimulated, match="CreateEventSourceMapping"):
-        lam.create_event_source_mapping(FunctionName="fn", EventSourceArn="arn:aws:sqs:us-east-1:123456789012:q")
+    with pytest.raises(NotSimulated, match="CreateCodeSigningConfig"):
+        lam.create_code_signing_config(AllowedPublishers={"SigningProfileVersionArns": ["arn:aws:signer:us-east-1:123456789012:/signing-profiles/p/1"]})
 
 
 def test_asynchronous_invocation_retries_and_destination():
@@ -112,3 +112,23 @@ def test_asynchronous_invocation_retries_and_destination():
         assert record["requestContext"]["approximateInvokeCount"] == 2
         assert record["requestPayload"] == {"n": 7}
         assert record["responsePayload"]["errorMessage"] == "no: 7"
+
+
+def test_warm_environment_keeps_module_state_and_tmp():
+    """As on real Lambda: module state and /tmp stay between invocations; a configuration change starts afresh."""
+    import json
+
+    import boto3
+
+    from lambda_simulator import Simulator
+    source = ("import os\nCOUNT = 0\n\n\ndef handler(event, context):\n    global COUNT\n    COUNT += 1\n"
+              "    with open('/tmp/mark', 'a') as f:\n        f.write('x')\n"
+              "    return [COUNT, os.path.getsize('/tmp/mark')]\n")
+    with Simulator():
+        lam = boto3.client("lambda", region_name="us-east-1", aws_access_key_id="x", aws_secret_access_key="x")
+        lam.create_function(FunctionName="warm", Runtime="python3.12", Role=ROLE, Handler="handler.handler",
+                            Code={"ZipFile": package(handler=source)})
+        seen = [json.loads(lam.invoke(FunctionName="warm")["Payload"].read()) for _ in range(3)]
+        assert seen == [[1, 1], [2, 2], [3, 3]]
+        lam.update_function_configuration(FunctionName="warm", Description="changed")
+        assert json.loads(lam.invoke(FunctionName="warm")["Payload"].read()) == [1, 1]
