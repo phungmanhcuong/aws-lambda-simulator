@@ -725,13 +725,18 @@ class Engine(Extras, Streams):
                     "LD_LIBRARY_PATH": os.environ.get("LD_LIBRARY_PATH", "/var/lang/lib:/lib64:/usr/lib64"),
                     "PYTHONPATH": os.pathsep.join(x for x in (os.environ.get("PYTHONPATH"), "/var/runtime") if x)})
         env.update({k: str(v) for k, v in ((c.get("Environment") or {}).get("Variables") or {}).items()})
-        env["_SIM_LAYERS"] = os.pathsep.join(os.path.join(self._code_dir(sha), "python") for sha in c.get("_layers") or [])
+        if c.get("_layers"):                     # the layers, unpacked into one /opt in their order, as Lambda does
+            opt = os.path.join(box.work, "opt")
+            shutil.rmtree(opt, ignore_errors=True)
+            for sha in c["_layers"]:
+                shutil.copytree(self._code_dir(sha), opt, dirs_exist_ok=True)
+            env["_SIM_OPT"] = opt
         env.update({"AWS_REGION": self.region, "AWS_DEFAULT_REGION": self.region, "AWS_LAMBDA_FUNCTION_NAME": fn.name,
                     "AWS_LAMBDA_FUNCTION_VERSION": version, "AWS_LAMBDA_FUNCTION_MEMORY_SIZE": str(c["MemorySize"]),
                     "AWS_LAMBDA_LOG_GROUP_NAME": f"/aws/lambda/{fn.name}",
                     "AWS_LAMBDA_LOG_STREAM_NAME": datetime.date.today().strftime("%Y/%m/%d") + f"/[{version}]simulated",
                     "AWS_EXECUTION_ENV": "AWS_Lambda_" + c["Runtime"], "_HANDLER": c["Handler"],
-                    "LAMBDA_TASK_ROOT": self._code_dir(c["CodeSha256"]), "PYTHONDONTWRITEBYTECODE": "1"})
+                    "LAMBDA_TASK_ROOT": "/var/task", "PYTHONDONTWRITEBYTECODE": "1"})
         env["_SIM_TMP"] = box.tmp
         return env
 

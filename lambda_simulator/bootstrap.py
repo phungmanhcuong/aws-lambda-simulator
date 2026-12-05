@@ -79,8 +79,8 @@ def user_frames(tb, root: str) -> list:
     """The traceback as the runtime prints it: only frames of the function's own files, under /var/task."""
     lines = []
     for f in traceback.extract_tb(tb):
-        if f.filename.startswith(root):
-            name = "/var/task" + f.filename[len(root):]
+        if f.filename.startswith(root) or f.filename.startswith("/var/task/"):
+            name = f.filename if f.filename.startswith("/var/task/") else "/var/task" + f.filename[len(root):]
             lines.append(f'  File "{name}", line {f.lineno}, in {f.name}\n' + (f"    {f.line}\n" if f.line else ""))
     out, i = [], 0
     while i < len(lines):               # as Python prints a recursion: three equal frames, then a count
@@ -116,19 +116,31 @@ def encode(result) -> str:
     return text
 
 
-def map_tmp(tmp: str):
-    """/tmp of the function is a directory of its own environment, as each Lambda execution environment has one."""
+MOUNTS: dict = {}           # the paths a function sees (/var/task, /opt, /tmp) -> local directories
+
+
+def real_path(p):
+    """The local path for a path the function sees."""
+    try:
+        s = os.fspath(p)
+    except TypeError:
+        return p
+    text = s.decode() if isinstance(s, bytes) else s
+    for virtual, local in MOUNTS.items():
+        if text == virtual or text.startswith(virtual + "/"):
+            mapped = local + text[len(virtual):]
+            return mapped.encode() if isinstance(s, bytes) else mapped
+    return p
+
+
+def install_mounts():
+    """Make /var/task, /opt and /tmp what they are on Lambda: file calls and imports go to the local directories."""
     import builtins
+    import importlib.abc
+    import importlib.machinery
     import io
 
-    def remap(p):
-        try:
-            s = os.fspath(p)
-        except TypeError:
-            return p
-        if isinstance(s, bytes):
-            return (tmp.encode() + s[4:]) if s == b"/tmp" or s.startswith(b"/tmp/") else p
-        return (tmp + s[4:]) if s == "/tmp" or s.startswith("/tmp/") else p
+    remap = real_path
 
     def wrap(f, *at):
         def inner(*args, **kw):
@@ -147,8 +159,52 @@ def map_tmp(tmp: str):
             setattr(os, name, wrap(getattr(os, name), 0))
     for name in ("rename", "replace", "link", "symlink"):
         setattr(os, name, wrap(getattr(os, name), 0, 1))
+    import tokenize
+    tokenize.open = wrap(tokenize.open, 0)         # source lines of tracebacks are read through it
     import tempfile
-    tempfile.tempdir = tmp
+    tempfile.tempdir = MOUNTS.get("/tmp")
+    os.getcwd = lambda: "/var/task"
+
+    class Loader(importlib.machinery.SourceFileLoader):
+        """Loads a module whose path is a Lambda path from the local file behind it."""
+        def get_data(self, path):
+            with io.FileIO(real_path(path), "r") as f:
+                return f.read()
+
+        def path_stats(self, path):
+            st = os.stat(path)
+            return {"mtime": st.st_mtime, "size": st.st_size}
+
+    class Finder(importlib.abc.MetaPathFinder):
+        def __init__(self, virtual: str):
+            self.virtual = virtual
+            self.local = importlib.machinery.FileFinder(real_path(virtual), (
+                importlib.machinery.ExtensionFileLoader, importlib.machinery.EXTENSION_SUFFIXES),
+                (importlib.machinery.SourceFileLoader, importlib.machinery.SOURCE_SUFFIXES))
+
+        def find_spec(self, fullname, target=None):
+            spec = self.local.find_spec(fullname, target)
+            if spec is None or not isinstance(spec.loader, importlib.machinery.SourceFileLoader):
+                return spec                                # extension modules keep their local path
+            local_dir = real_path(self.virtual)
+            origin = self.virtual + spec.origin[len(local_dir):]
+            out = importlib.machinery.ModuleSpec(fullname, Loader(fullname, origin), origin=origin,
+                                                 is_package=spec.submodule_search_locations is not None)
+            if spec.submodule_search_locations is not None:
+                out.submodule_search_locations = [self.virtual + d[len(local_dir):] for d in spec.submodule_search_locations]
+            out.has_location = True
+            return out
+
+        def invalidate_caches(self):
+            self.local.invalidate_caches()
+
+    def hook(path):
+        if path != real_path(path) and os.path.isdir(path):
+            return Finder(path)
+        raise ImportError("not a Lambda path")
+
+    sys.path_hooks.insert(0, hook)
+    sys.path_importer_cache.clear()
 
 
 def main():
@@ -158,12 +214,16 @@ def main():
     env = dict(os.environ)
     for key in [k for k in os.environ if k.startswith("_SIM_")]:      # the simulator's own: not for the handler to see
         del os.environ[key]
-    sys.path.insert(0, root)
-    for layer in [d for d in env.get("_SIM_LAYERS", "").split(os.pathsep) if d]:       # /opt/python on real Lambda
-        sys.path.insert(1, layer)
-    os.chdir(root)
+    MOUNTS["/var/task"] = root
+    if env.get("_SIM_OPT"):
+        MOUNTS["/opt"] = env["_SIM_OPT"]
     if env.get("_SIM_TMP"):
-        map_tmp(env["_SIM_TMP"])
+        MOUNTS["/tmp"] = env["_SIM_TMP"]
+    os.chdir(root)
+    install_mounts()
+    sys.path.insert(0, "/var/task")
+    if env.get("_SIM_OPT"):
+        sys.path.insert(1, "/opt/python")
     requests = os.fdopen(os.dup(0), "rb")
     lock = threading.Lock()
     state = {"func": None, "request": None}
