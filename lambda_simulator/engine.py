@@ -21,6 +21,9 @@ import zipfile
 from pathlib import Path
 from typing import Optional
 
+from . import payload as payload_check
+from .extras import Extras
+
 ACCOUNT = "123456789012"
 BOOTSTRAP = str(Path(__file__).with_name("bootstrap.py"))
 RUNTIMES = {"python3.8", "python3.9", "python3.10", "python3.11", "python3.12", "python3.13", "python3.14", "python3.15"}
@@ -40,7 +43,7 @@ RESERVED_ENV = ("AWS_REGION", "AWS_DEFAULT_REGION", "AWS_ACCESS_KEY", "AWS_ACCES
                 "AWS_SECRET_ACCESS_KEY", "AWS_SESSION_TOKEN", "AWS_SECURITY_TOKEN", "AWS_EXECUTION_ENV",
                 "AWS_LAMBDA_FUNCTION_NAME", "AWS_LAMBDA_FUNCTION_MEMORY_SIZE", "AWS_LAMBDA_FUNCTION_VERSION",
                 "AWS_LAMBDA_LOG_GROUP_NAME", "AWS_LAMBDA_LOG_STREAM_NAME", "AWS_LAMBDA_RUNTIME_API", "LAMBDA_TASK_ROOT",
-                "LAMBDA_RUNTIME_DIR", "_HANDLER", "_X_AMZN_TRACE_ID", "AWS_LAMBDA_INITIALIZATION_TYPE", "TZ")
+                "LAMBDA_RUNTIME_DIR", "_HANDLER", "_X_AMZN_TRACE_ID", "AWS_LAMBDA_INITIALIZATION_TYPE")
 SUCCESS = {"CreateFunction": 201, "PublishVersion": 201, "CreateAlias": 201, "DeleteFunction": 204, "DeleteAlias": 204,
            "TagResource": 204, "UntagResource": 204, "DeleteFunctionConcurrency": 204}
 ALIAS_NAME = re.compile(r"(?!^[0-9]+$)([a-zA-Z0-9-_]+)")
@@ -69,12 +72,15 @@ def check_tags(tags: dict, existing: int = 0):
     if any(k == "" or k.lower().startswith("aws:") for k in tags):
         raise invalid(BAD_TAGS)
     shown = "{" + ", ".join(f"{k}={v}" for k, v in tags.items()) + "}"
-    if any(len(k) > 128 for k in tags):
+    allowed = re.compile(r"[\w\s.:/=+\-@]*")
+    pattern = "Member must satisfy regular expression pattern: ([\\p{L}\\p{Z}\\p{N}_.:/=+\\-@]*)"
+    if any(len(k) > 128 or not allowed.fullmatch(k) for k in tags):
         raise constraint(shown, "tags", "Map keys must satisfy constraint: [Member must have length less than or equal "
-                                        "to 128, Member must have length greater than or equal to 1]")
-    if any(len(v) > 256 for v in tags.values()):
+                                        "to 128, Member must have length greater than or equal to 1, " + pattern + "]")
+    if any(len(v) > 256 or not allowed.fullmatch(v) for v in tags.values()):
         raise constraint(shown, "tags", "Map value must satisfy constraint: [Member must have length less than or "
-                                        "equal to 256, Member must have length greater than or equal to 0]")
+                                        "equal to 256, Member must have length greater than or equal to 0, " + pattern
+                                        + ", Member must not be null]")
     if existing + len(tags) > 50:
         raise invalid("Number of tags exceeds resource tag limit.")
 
@@ -93,11 +99,17 @@ class Function:
         self.changes = 0                  # how often $LATEST was updated: PublishVersion makes a version when it has grown
         self.tags: dict = {}
         self.concurrency: Optional[int] = None
+        self.invoke_configs: dict = {}    # qualifier ("$LATEST", a version, an alias) -> event invoke configuration
+        self.urls: dict = {}              # None or an alias -> function URL configuration
+        self.policies: dict = {}          # None or a qualifier -> {"Statement": [...], "RevisionId"}
 
 
-class Engine:
+class Engine(Extras):
     def __init__(self, python: Optional[str] = None):
         self.functions: dict = {}
+        self.layers: dict = {}             # layer name -> {"next": n, "versions": {n: {...}}}
+        self.destinations: dict = {}       # ARN -> a callable that receives the invocation record, or None
+        self.delivered: list = []          # what asynchronous invocations sent to their destinations
         self.python = python or sys.executable
         self.region = "us-east-1"
         self.code: dict = {}               # CodeSha256 -> zip bytes
@@ -116,7 +128,7 @@ class Engine:
         self.region = request.get("region") or "us-east-1"
         self._settle()
         out = method(params)
-        if operation in SUCCESS:
+        if operation in SUCCESS and "_status" not in out:
             out["_status"] = SUCCESS[operation]
         return out
 
@@ -239,7 +251,7 @@ class Engine:
             raise invalid("Lambda was unable to configure your environment variables because the environment variables "
                           "you have provided contains reserved keys that are currently not supported for modification. "
                           "Reserved keys used in this request: " + ", ".join(bad))
-        measured = sum(len(k) + len(str(v)) for k, v in variables.items())
+        measured = len(json.dumps(variables, separators=(",", ":")).encode()) if variables else 0
         if measured > 4096:
             raise invalid("Lambda was unable to configure your environment variables because the environment variables "
                           f"you have provided exceeded the 4KB limit. Measured size: {measured} bytes")
@@ -254,9 +266,10 @@ class Engine:
             raise invalid(f"1 validation error detected: Value '{name}' at 'functionName' failed to satisfy constraint: "
                           "Member must have length less than or equal to 64")
         check_tags(p.get("Tags") or {})
-        if p.get("PackageType", "Zip") != "Zip" or p.get("Layers") or p.get("VpcConfig"):
-            raise NotSimulated("lambda.CreateFunction with container images, layers or a VPC is not simulated")
+        if p.get("PackageType", "Zip") != "Zip" or p.get("VpcConfig"):
+            raise NotSimulated("lambda.CreateFunction with container images or a VPC is not simulated")
         self._check_config(p)
+        layers = self._layers_for(p["Layers"]) if p.get("Layers") else None
         role = p["Role"].split(":")
         if len(role) > 4 and role[4] != ACCOUNT:
             raise LambdaError("AccessDeniedException", "Cross-account pass role is not allowed.", 403)
@@ -275,6 +288,8 @@ class Engine:
              "CodeSha256": sha, "Version": "$LATEST"}
         if (p.get("Environment") or {}).get("Variables"):
             c["Environment"] = {"Variables": dict(p["Environment"]["Variables"])}
+        if layers:
+            c["Layers"], c["_layers"] = [{"Arn": x["Arn"], "CodeSize": x["CodeSize"]} for x in layers], [x["_sha"] for x in layers]
         c.update({"TracingConfig": {"Mode": (p.get("TracingConfig") or {}).get("Mode", "PassThrough")},
                   "RevisionId": str(uuid.uuid4()), "State": "Pending", "StateReason": "The function is being created.",
                   "StateReasonCode": "Creating", "PackageType": "Zip",
@@ -351,8 +366,15 @@ class Engine:
 
     def op_UpdateFunctionConfiguration(self, p):
         self._check_config(p)
+        layers = self._layers_for(p["Layers"]) if p.get("Layers") else None
         fn, asked = self._updatable(p)
         c = fn.latest
+        if "Layers" in p:
+            c.pop("Layers", None)
+            c.pop("_layers", None)
+            if layers:
+                c["Layers"] = [{"Arn": x["Arn"], "CodeSize": x["CodeSize"]} for x in layers]
+                c["_layers"] = [x["_sha"] for x in layers]
         for k in ("Runtime", "Role", "Handler", "Description", "Timeout", "MemorySize"):
             if k in p:
                 c[k] = p[k]
@@ -422,12 +444,12 @@ class Engine:
         latest = fn.latest
         if len(p.get("Description") or "") > 256:
             raise constraint(p["Description"], "description", "Member must have length less than or equal to 256")
-        if p.get("CodeSha256") and p["CodeSha256"] != latest["CodeSha256"]:
-            raise invalid(f"CodeSHA256 ({p['CodeSha256']}) is different from current CodeSHA256 in $LATEST "
-                          f"({latest['CodeSha256']}). Please try again with the CodeSHA256 in $LATEST.")
         if p.get("RevisionId") and p["RevisionId"] != latest["RevisionId"]:
             raise LambdaError("PreconditionFailedException", "The Revision Id provided does not match the latest "
                               "Revision Id. Call the GetFunction/GetAlias API to retrieve the latest Revision Id", 412)
+        if p.get("CodeSha256") and p["CodeSha256"] != latest["CodeSha256"]:
+            raise invalid(f"CodeSHA256 ({p['CodeSha256']}) is different from current CodeSHA256 in $LATEST "
+                          f"({latest['CodeSha256']}). Please try again with the CodeSHA256 in $LATEST.")
         if fn.versions:
             last = fn.versions[max(fn.versions, key=int)]
             if last.get("_basis") == fn.changes:      # no update since the last version: that version again
@@ -485,15 +507,19 @@ class Engine:
                           "configuration.")
         self._check_version(fn, other)
 
-    def op_CreateAlias(self, p):
-        fn, _ = self._find(p)
-        name = p["Name"]
+    @staticmethod
+    def _alias_name(name: str):
         if not ALIAS_NAME.fullmatch(name):
             raise LambdaError("ValidationException", f"1 validation error detected: Value '{name}' at 'name' failed to "
                               "satisfy constraint: Member must satisfy regular expression pattern: "
                               "(?!^[0-9]+$)([a-zA-Z0-9-_]+)")
         if len(name) > 128:
             raise constraint(name, "name", "Member must have length less than or equal to 128")
+
+    def op_CreateAlias(self, p):
+        name = p["Name"]
+        self._alias_name(name)
+        fn, _ = self._find(p, implied=p["FunctionVersion"])
         if name in fn.aliases:
             raise LambdaError("ResourceConflictException", "Alias already exists: " + self._arn(fn.name, name), 409)
         self._check_version(fn, p["FunctionVersion"])
@@ -503,12 +529,17 @@ class Engine:
         return self._alias_view(fn, fn.aliases[name])
 
     def op_GetAlias(self, p):
+        self._alias_name(p["Name"])
+        name, _ = self._split(p["FunctionName"])
+        if name not in self.functions:
+            raise not_found("Cannot find alias arn: " + self._arn(name, p["Name"]))
         fn, _ = self._find(p)
         if p["Name"] not in fn.aliases:
             raise not_found("Cannot find alias arn: " + self._arn(fn.name, p["Name"]))
         return self._alias_view(fn, fn.aliases[p["Name"]])
 
     def op_UpdateAlias(self, p):
+        self._alias_name(p["Name"])
         fn, _ = self._find(p)
         a = fn.aliases.get(p["Name"])
         if a is None:
@@ -531,8 +562,10 @@ class Engine:
         return self._alias_view(fn, a)
 
     def op_DeleteAlias(self, p):
-        fn, _ = self._find(p)
-        fn.aliases.pop(p["Name"], None)
+        self._alias_name(p["Name"])
+        name, _ = self._split(p["FunctionName"])
+        if name in self.functions:           # deleting an alias of a function that is not there succeeds too
+            self.functions[name].aliases.pop(p["Name"], None)
         return {}
 
     def op_ListAliases(self, p):
@@ -599,30 +632,46 @@ class Engine:
         return self._dirs[sha]
 
     def op_Invoke(self, p):
-        fn, q = self._find(p, implied="$LATEST")
-        c, version, _ = self._config(fn, q)
         raw = p.get("Payload")
         if hasattr(raw, "read"):
             raw = raw.read()
         raw = raw.encode() if isinstance(raw, str) else bytes(raw or b"")
-        if raw:
-            def refuse(word):
-                raise ValueError(f"Non-standard token '{word}'")
-
-            try:
-                json.loads(raw, parse_constant=refuse)
-            except ValueError as e:
-                raise LambdaError("InvalidRequestContentException", "Could not parse request body into json: Could not "
-                                  f"parse payload into json: {e}") from None
         kind = p.get("InvocationType", "RequestResponse")
+        # the request itself is checked before the function is looked for: size, then JSON, then the client context
+        limit = 1048576 if kind == "Event" else 6291456
+        if len(raw) > limit:
+            raise LambdaError("RequestEntityTooLargeException", f"{len(raw)} byte payload is too large for the {kind} "
+                              f"invocation type (limit {limit} bytes)", 413)
+        if raw:
+            problem = payload_check.check(raw)
+            if problem is not None:
+                raise LambdaError("InvalidRequestContentException", "Could not parse request body into json: Could not "
+                                  f"parse payload into json: {problem}")
+        client_context = p.get("ClientContext")
+        if client_context is not None:
+            try:
+                if not isinstance(json.loads(base64.b64decode(client_context, validate=True)), dict):
+                    raise ValueError
+            except ValueError:
+                raise LambdaError("InvalidRequestContentException", "Client context must be a valid Base64-encoded JSON "
+                                                                    "object.") from None
+        fn, q = self._find(p, implied="$LATEST")
+        c, version, _ = self._config(fn, q)
         if kind == "DryRun":
             return {"StatusCode": 204, "Payload": _Body(b""), "_status": 204}
+        if kind == "Event":                 # accepted and queued, also when the function may not run now
+            if fn.concurrency == 0:
+                self.invocations.append({"FunctionName": fn.name, "Version": version, "InvocationType": kind,
+                                         "throttled": True, "error": True, "payload": b"", "log": "", "request_id": ""})
+            else:
+                self._run_async(fn, c, version, q, raw)
+            return {"StatusCode": 202, "Payload": _Body(b""), "_status": 202}
         if fn.concurrency == 0:
             raise LambdaError("TooManyRequestsException", "Rate Exceeded.", 429)
+        self._client_context = client_context
         result = self._run(fn, c, version, raw, self._arn(fn.name, q))
+        self._client_context = None
         self.invocations.append({"FunctionName": fn.name, "Version": version, "InvocationType": kind, **result})
-        if kind == "Event":
-            return {"StatusCode": 202, "Payload": _Body(b""), "_status": 202}
         out = {"StatusCode": 200}
         if result["error"]:
             out["FunctionError"] = "Unhandled"
@@ -634,8 +683,22 @@ class Engine:
 
     def _run(self, fn: Function, c: dict, version: str, raw: bytes, invoked_arn: str) -> dict:
         request_id = str(uuid.uuid4())
-        env = {k: v for k, v in os.environ.items() if not k.startswith("AWS_")}
+        env = {k: v for k, v in os.environ.items() if not k.startswith(("AWS_", "_"))}
+        # what the Lambda runtime sets for every function (values that describe AWS's own machine are placeholders)
+        env.update({"LANG": "en_US.UTF-8", "TZ": ":UTC", "LAMBDA_RUNTIME_DIR": "/var/runtime",
+                    "AWS_LAMBDA_INITIALIZATION_TYPE": "on-demand", "AWS_LAMBDA_RUNTIME_API": "127.0.0.1:9001",
+                    "AWS_ACCESS_KEY_ID": "simulated", "AWS_SECRET_ACCESS_KEY": "simulated", "AWS_SESSION_TOKEN": "simulated",
+                    "AWS_XRAY_CONTEXT_MISSING": "LOG_ERROR", "AWS_XRAY_DAEMON_ADDRESS": "169.254.79.129:2000",
+                    "_AWS_XRAY_DAEMON_ADDRESS": "169.254.79.129", "_AWS_XRAY_DAEMON_PORT": "2000",
+                    "AWS_LAMBDA_METADATA_API": "127.0.0.1:9001", "AWS_LAMBDA_METADATA_TOKEN": "simulated",
+                    "AWS_LAMBDA_TLS_PROFILE": "default",
+                    "_X_AMZN_TRACE_ID": f"Root=1-{uuid.uuid4().hex[:8]}-{uuid.uuid4().hex[:24]};Parent={uuid.uuid4().hex[:16]};Sampled=0",
+                    "LD_LIBRARY_PATH": os.environ.get("LD_LIBRARY_PATH", "/var/lang/lib:/lib64:/usr/lib64"),
+                    "PYTHONPATH": os.pathsep.join(x for x in (os.environ.get("PYTHONPATH"), "/var/runtime") if x)})
         env.update({k: str(v) for k, v in ((c.get("Environment") or {}).get("Variables") or {}).items()})
+        env["_SIM_LAYERS"] = os.pathsep.join(os.path.join(self._code_dir(sha), "python") for sha in c.get("_layers") or [])
+        if getattr(self, "_client_context", None):
+            env["_SIM_CLIENT_CONTEXT"] = self._client_context
         env.update({"AWS_REGION": self.region, "AWS_DEFAULT_REGION": self.region, "AWS_LAMBDA_FUNCTION_NAME": fn.name,
                     "AWS_LAMBDA_FUNCTION_VERSION": version, "AWS_LAMBDA_FUNCTION_MEMORY_SIZE": str(c["MemorySize"]),
                     "AWS_LAMBDA_LOG_GROUP_NAME": f"/aws/lambda/{fn.name}",

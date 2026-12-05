@@ -34,6 +34,13 @@ class CognitoIdentity:
     cognito_identity_pool_id = None
 
 
+class ClientContext:
+    def __init__(self, data: dict):
+        self.custom = data.get("custom")
+        self.env = data.get("env")
+        self.client = data.get("client")
+
+
 class LambdaContext:
     def __init__(self, env: dict, deadline: float):
         self.function_name = env["AWS_LAMBDA_FUNCTION_NAME"]
@@ -45,8 +52,15 @@ class LambdaContext:
         self.log_stream_name = env["AWS_LAMBDA_LOG_STREAM_NAME"]
         self.identity = CognitoIdentity()
         self.client_context = None
+        if env.get("_SIM_CLIENT_CONTEXT"):
+            import base64
+            self.client_context = ClientContext(json.loads(base64.b64decode(env["_SIM_CLIENT_CONTEXT"])))
         self.tenant_id = None
+        self.w3c = None
         self._deadline = deadline
+
+    def log(self, message):
+        sys.stdout.write(str(message))
 
     def get_remaining_time_in_millis(self) -> int:
         return max(0, int((self._deadline - time.time()) * 1000))
@@ -95,10 +109,14 @@ def encode(result) -> str:
 
 def main():
     root, handler, result_path = os.path.realpath(sys.argv[1]), sys.argv[2], sys.argv[3]
-    env = os.environ
+    env = dict(os.environ)
+    for key in [k for k in os.environ if k.startswith("_SIM_")]:      # the simulator's own: not for the handler to see
+        del os.environ[key]
     request_id = env["_SIM_REQUEST_ID"]
     raw = sys.stdin.buffer.read()
     sys.path.insert(0, root)
+    for layer in [d for d in env.get("_SIM_LAYERS", "").split(os.pathsep) if d]:       # /opt/python on real Lambda
+        sys.path.insert(1, layer)
     os.chdir(root)
     lock = threading.Lock()
 
@@ -133,7 +151,14 @@ def main():
     try:
         event = json.loads(raw) if raw else {}
     except ValueError as e:
-        done("request", str(e))
+        message = str(e)
+        if getattr(e, "msg", "") == "Extra data":         # the runtime's parser names the whole stretch that is left over
+            text = raw.decode(errors="replace")
+
+            def place(pos: int) -> str:
+                return f"line {text.count(chr(10), 0, pos) + 1} column {pos - (text.rfind(chr(10), 0, pos) + 1) + 1}"
+            message = f"Extra data: {place(e.pos)} - {place(len(text))} (char {e.pos} - {len(text)})"
+        done("request", "Unable to unmarshal input: " + message)
     limit = float(env["_SIM_TIMEOUT"])        # the function's Timeout starts here: importing the module is not counted
     watchdog = threading.Timer(limit, lambda: done("timeout", None))
     watchdog.daemon = True
