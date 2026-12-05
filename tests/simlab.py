@@ -40,6 +40,20 @@ ALLOWED["lambda"] = {"CreateFunction", "GetFunction", "GetFunctionConfiguration"
                      "CreateAlias", "GetAlias", "UpdateAlias", "DeleteAlias", "ListAliases", "Invoke",
                      "PutFunctionConcurrency", "GetFunctionConcurrency", "DeleteFunctionConcurrency",
                      "TagResource", "UntagResource", "ListTags"}
+ALLOWED["dynamodb"] |= {"UpdateTable", "ExecuteStatement", "BatchExecuteStatement", "ExecuteTransaction",
+                        "DescribeStream", "GetShardIterator", "GetRecords", "ListStreams"}
+STREAM_OPS = ("DescribeStream", "GetShardIterator", "GetRecords", "ListStreams")      # sent with the dynamodbstreams client
+ALLOWED["lambda"] |= {"PutFunctionEventInvokeConfig", "GetFunctionEventInvokeConfig", "UpdateFunctionEventInvokeConfig",
+                      "DeleteFunctionEventInvokeConfig", "ListFunctionEventInvokeConfigs", "CreateFunctionUrlConfig",
+                      "GetFunctionUrlConfig", "UpdateFunctionUrlConfig", "DeleteFunctionUrlConfig", "ListFunctionUrlConfigs",
+                      "AddPermission", "RemovePermission", "GetPolicy", "PublishLayerVersion", "GetLayerVersion",
+                      "ListLayerVersions", "DeleteLayerVersion", "CreateEventSourceMapping", "ListEventSourceMappings",
+                      "GetFunctionCodeSigningConfig", "InvokeWithResponseStream", "PutProvisionedConcurrencyConfig",
+                      "GetProvisionedConcurrencyConfig", "DeleteProvisionedConcurrencyConfig",
+                      "ListProvisionedConcurrencyConfigs", "GetEventSourceMapping", "DeleteEventSourceMapping",
+                      "UpdateEventSourceMapping"}
+ALLOWED["sqs"] |= {"StartMessageMoveTask", "ListMessageMoveTasks", "CancelMessageMoveTask", "AddPermission",
+                   "RemovePermission"}
 NAME_PARAMS = {"s3": ("Bucket",), "dynamodb": ("TableName",), "sqs": ("QueueName",), "lambda": ()}
 WAIT_FOR_STATE = {"on": False}      # the recorder turns this on for an emulator that is asynchronous too
 ROLE = {"arn": "arn:aws:iam::123456789012:role/simtest-lambda-basic"}      # the recorder sets the real role's ARN
@@ -106,6 +120,15 @@ def _check_tables(params, allowed: set):
         for action in item.values():
             if isinstance(action, dict) and "TableName" in action:
                 found.add(action["TableName"])
+    statements = [params["Statement"]] if "Statement" in params else []
+    statements += [s.get("Statement", "") for s in (params.get("Statements") or []) + (params.get("TransactStatements") or [])]
+    for text in statements:                                   # PartiQL names its table inside the statement
+        named = re.findall(r'(?i)\b(?:FROM|INTO|UPDATE)\s+"([^"]+)"', str(text))
+        if not named:
+            raise NotAllowed("a PartiQL statement must name its table in double quotes")
+        found |= {n.split(".")[0] for n in named}
+    if "StreamArn" in params and not any(f":table/{n}/stream/" in str(params["StreamArn"]) for n in allowed):
+        raise NotAllowed("StreamArn is not a stream of this scenario")
     bad = [t for t in found if t not in allowed and not str(t).startswith(PREFIX)]
     if bad:
         raise NotAllowed(f"table {bad[0]!r} is not a resource of this scenario")
@@ -119,6 +142,8 @@ def _plain(value, limit: int = 200):
         return [_plain(v) for v in value]
     if isinstance(value, (datetime.datetime, datetime.date)):
         return "<date>"
+    if type(value).__name__ == "EventStream":          # InvokeWithResponseStream: the events, in order
+        return [_plain(e) for e in value]
     if hasattr(value, "read"):
         value = value.read()
     if isinstance(value, (bytes, bytearray)):
@@ -130,6 +155,11 @@ def _plain(value, limit: int = 200):
                 pass
         return out
     return value
+
+
+def _owned(names: dict) -> list:
+    """The resource names of a scenario: not the role ARN or the account id, which are filled in for references."""
+    return [v for k, v in names.items() if k not in ("role", "account")]
 
 
 def run(scenario: dict, client, real: bool = False, clock=None, run_id: str = "") -> dict:
@@ -164,27 +194,44 @@ def run(scenario: dict, client, real: bool = False, clock=None, run_id: str = ""
                           "error": {"Code": "<unresolved-reference>", "Message": str(e)[:80]}})
             continue
         for key in NAME_PARAMS[service]:
-            if key in params and params[key] not in names.values() and not str(params[key]).startswith(PREFIX):
+            given = str(params.get(key, ""))
+            if service == "dynamodb" and re.fullmatch(r"arn:aws:dynamodb:[a-z0-9-]+:\d{12}:table/[^/]+", given):
+                given = given.rsplit("/", 1)[1]              # a table may be named by its ARN
+            if key in params and given not in _owned(names) and not given.startswith(PREFIX):
                 raise NotAllowed(f"{op}: {key}={params[key]!r} is not a resource of this scenario")
         if service == "s3" and op == "CreateBucket" and "CreateBucketConfiguration" not in params:
             params["CreateBucketConfiguration"] = {"LocationConstraint": REGION}
         if service == "dynamodb":
             _check_tables(params, set(names.values()))
         if service == "lambda":
-            target = str(params.get("FunctionName") or params.get("Resource") or "")
+            target = str(params.get("FunctionName") or params.get("Resource") or params.get("LayerName") or "")
+            if "EventSourceArn" in params and PREFIX not in str(params["EventSourceArn"]):
+                raise NotAllowed("an event source must be a simtest- resource")
+            if op in ("GetEventSourceMapping", "DeleteEventSourceMapping") and \
+                    params.get("UUID") == "00000000-0000-0000-0000-000000000000":
+                target = next(n for k, n in names.items() if k != "role")      # a mapping that does not exist
             if not any(n in target for k, n in names.items() if k != "role"):
                 raise NotAllowed(f"{op}: {target!r} is not a function of this scenario")
         if service == "sqs":
+            for key in ("SourceArn", "DestinationArn"):           # message move tasks name queues by ARN
+                if params.get(key) is not None and not any(str(params[key]).endswith(":" + n) for n in _owned(names)):
+                    raise NotAllowed(f"{op}: {key} {params[key]!r} is not a queue of this scenario")
             url = params.get("QueueUrl")
-            if url is not None and not any(str(url).rstrip("/").endswith("/" + n) for n in names.values()):
+            if url is not None and not any(str(url).rstrip("/").endswith("/" + n) for n in _owned(names)):
                 raise NotAllowed(f"{op}: QueueUrl {url!r} is not a queue of this scenario")
             if op == "ListQueues" and not str(params.get("QueueNamePrefix", "")).startswith(PREFIX):
                 raise NotAllowed("ListQueues needs a QueueNamePrefix of this scenario")
         try:
-            resp = getattr(client, xform_name(op))(**params)
+            if op == "ListStreams" and params.get("TableName") not in names.values():
+                raise NotAllowed("ListStreams needs a TableName of this scenario")
+            sender = client.__dict__.get("_streams_client", client) if op in STREAM_OPS else client
+            resp = getattr(sender, xform_name(op))(**params)
             meta = resp.pop("ResponseMetadata", {})
             plain = _plain(resp)
             results.append(plain)
+            if service == "sqs" and op == "CreateQueue" and "account" not in names and \
+                    "${account}" in json.dumps(scenario["steps"]):
+                names["account"] = str(plain.get("QueueUrl", "")).rstrip("/").split("/")[-2]   # for "${account}"
             steps.append({"op": op, "ok": True, "status": meta.get("HTTPStatusCode"), "response": plain})
             if (real or WAIT_FOR_STATE["on"]) and service == "lambda" and op in ("CreateFunction", "UpdateFunctionCode",
                                                        "UpdateFunctionConfiguration", "PublishVersion"):
@@ -194,6 +241,13 @@ def run(scenario: dict, client, real: bool = False, clock=None, run_id: str = ""
                     if c.get("State") != "Pending" and c.get("LastUpdateStatus") != "InProgress":
                         break
                     time.sleep(0.5)
+            if real and service == "dynamodb" and op == "UpdateTable":
+                for _ in range(450):                        # an index is built or removed in the background: wait it out
+                    d = client.describe_table(TableName=params["TableName"])["Table"]
+                    if d["TableStatus"] == "ACTIVE" and all(g.get("IndexStatus") == "ACTIVE"
+                                                            for g in d.get("GlobalSecondaryIndexes") or []):
+                        break
+                    time.sleep(4)
             if real and service == "dynamodb" and op in ("CreateTable", "DeleteTable"):
                 client.get_waiter("table_exists" if op == "CreateTable" else "table_not_exists").wait(
                     TableName=params["TableName"], WaiterConfig={"Delay": 2, "MaxAttempts": 60})
@@ -216,11 +270,12 @@ def run(scenario: dict, client, real: bool = False, clock=None, run_id: str = ""
 
 
 # ------------------------------------------------------------------------------------------------- masking
-SYMBOLS = ("NextMarker", "NextToken", "RevisionId", "MessageId", "ReceiptHandle", "SequenceNumber", "TableId", "VersionId", "UploadId", "NextContinuationToken", "ContinuationToken", "NextVersionIdMarker",
+SYMBOLS = ("TaskHandle", "ShardId", "ShardIterator", "NextShardIterator", "eventID", "StartingSequenceNumber", "EndingSequenceNumber",
+           "LatestStreamLabel", "StreamLabel", "NextMarker", "NextToken", "RevisionId", "MessageId", "ReceiptHandle", "SequenceNumber", "TableId", "VersionId", "UploadId", "NextContinuationToken", "ContinuationToken", "NextVersionIdMarker",
            "NextUploadIdMarker", "UploadIdMarker", "VersionIdMarker", "SourceVersionId", "CopySourceVersionId",
            "DeleteMarkerVersionId")
 OWNER = ("ID", "DisplayName")
-TIMES = ("SentTimestamp", "ApproximateFirstReceiveTimestamp", "CreatedTimestamp", "LastModifiedTimestamp")
+TIMES = ("StartedTimestamp", "SentTimestamp", "ApproximateFirstReceiveTimestamp", "CreatedTimestamp", "LastModifiedTimestamp")
 ACCOUNT = re.compile(r"\b\d{12}\b")
 UUID = re.compile(r"\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b")
 
@@ -236,6 +291,7 @@ def mask(record: dict) -> dict:
         s = re.sub(PREFIX + r"[0-9a-f]{10}-", PREFIX + "<run>-", s)
         # the endpoint host of a queue URL belongs to the target (AWS, an emulator's port), not to the behaviour
         s = UUID.sub("<uuid>", s)
+        s = re.sub(r"/stream/\d{4}-\d\d-\d\dT[\d:.]+", "/stream/<label>", s)
         return QUEUE_HOST.sub("<endpoint>/", ACCOUNT.sub("<account>", s))
 
     def walk(v, key=None, parent=None):
@@ -262,6 +318,10 @@ def mask(record: dict) -> dict:
                 return "<date>"
             if key in ("Location", "RuntimeVersionArn"):
                 return "<" + key + ">"
+            if key in ("CreationTime", "LastModifiedTime", "CreatedDate") and re.match(r"\d{4}-\d\d-\d\dT", v):
+                return "<date>"
+            if key == "FunctionUrl":
+                return re.sub(r"https://[a-z0-9]{20,}\.lambda-url\.", "https://<url-id>.lambda-url.", v)
             if key == "LogResult":
                 return "<log>"
             if key in TIMES and v.isdigit():
@@ -269,6 +329,8 @@ def mask(record: dict) -> dict:
             if key == "ApproximateReceiveCount" or key == "QueueArn":
                 return text(v)
             return text(v)
+        if key == "StartedTimestamp" and isinstance(v, int):
+            return "<time>"
         return v
 
     steps = []

@@ -1,0 +1,761 @@
+[
+ {
+  "name": "invoke_checks_the_payload_first",
+  "service": "lambda",
+  "resources": {
+   "f1": "function"
+  },
+  "steps": [
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{not json"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"a\": 1}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{not json"
+     },
+     "InvocationType": "Event"
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{not json"
+     },
+     "InvocationType": "DryRun"
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{not json"
+     },
+     "Qualifier": "nope"
+    }
+   },
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "handler.handler",
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "handler.py": "def handler(event, context):\n    return {'got': event}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "PutFunctionConcurrency",
+    "params": {
+     "FunctionName": "${f1}",
+     "ReservedConcurrentExecutions": 0
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{not json"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"a\": 1}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"a\": 1}"
+     },
+     "InvocationType": "Event"
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"a\": 1}"
+     },
+     "InvocationType": "DryRun"
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{not json"
+     },
+     "InvocationType": "Event"
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"a\": 1}"
+     },
+     "Qualifier": "nope"
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{not json"
+     },
+     "Qualifier": "nope"
+    }
+   },
+   {
+    "op": "DeleteFunctionConcurrency",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "NaN"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "Infinity"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "-Infinity"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{'a': 1}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "[1,]"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"a\": 1,}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"a\": 1}{\"b\": 2}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "tru"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "True"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": ""
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "   "
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "1e999"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "01"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "\"a\\qb\""
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"a\": 1} trailing"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "\ufeff{}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"a\": 1, \"a\": 2}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "null"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "123456789012345678901234567890"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "// c\n{}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"a\": 0x10}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "\n{\"a\": 1}\n"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "alias_and_tag_validation_order",
+  "service": "lambda",
+  "resources": {
+   "f1": "function"
+  },
+  "steps": [
+   {
+    "op": "CreateAlias",
+    "params": {
+     "FunctionName": "${f1}",
+     "Name": "bad name",
+     "FunctionVersion": "1"
+    }
+   },
+   {
+    "op": "CreateAlias",
+    "params": {
+     "FunctionName": "${f1}",
+     "Name": "good",
+     "FunctionVersion": "1"
+    }
+   },
+   {
+    "op": "GetAlias",
+    "params": {
+     "FunctionName": "${f1}",
+     "Name": "bad name"
+    }
+   },
+   {
+    "op": "GetAlias",
+    "params": {
+     "FunctionName": "${f1}",
+     "Name": "good"
+    }
+   },
+   {
+    "op": "UpdateAlias",
+    "params": {
+     "FunctionName": "${f1}",
+     "Name": "bad name",
+     "FunctionVersion": "1"
+    }
+   },
+   {
+    "op": "DeleteAlias",
+    "params": {
+     "FunctionName": "${f1}",
+     "Name": "bad name"
+    }
+   },
+   {
+    "op": "DeleteAlias",
+    "params": {
+     "FunctionName": "${f1}",
+     "Name": "good"
+    }
+   },
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "handler.handler",
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "handler.py": "def handler(event, context):\n    return {'got': event}\n"
+       }
+      }
+     },
+     "Publish": true
+    }
+   },
+   {
+    "op": "CreateAlias",
+    "params": {
+     "FunctionName": "${f1}",
+     "Name": "$LATEST",
+     "FunctionVersion": "1"
+    }
+   },
+   {
+    "op": "CreateAlias",
+    "params": {
+     "FunctionName": "${f1}",
+     "Name": "1",
+     "FunctionVersion": "1"
+    }
+   },
+   {
+    "op": "CreateAlias",
+    "params": {
+     "FunctionName": "${f1}",
+     "Name": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "FunctionVersion": "1"
+    }
+   },
+   {
+    "op": "CreateAlias",
+    "params": {
+     "FunctionName": "${f1}",
+     "Name": "a-b_C9",
+     "FunctionVersion": "1"
+    }
+   },
+   {
+    "op": "CreateAlias",
+    "params": {
+     "FunctionName": "${f1}",
+     "Name": "to-latest",
+     "FunctionVersion": "$LATEST"
+    }
+   },
+   {
+    "op": "CreateAlias",
+    "params": {
+     "FunctionName": "${f1}",
+     "Name": "weights",
+     "FunctionVersion": "1",
+     "RoutingConfig": {
+      "AdditionalVersionWeights": {
+       "1": 0.5
+      }
+     }
+    }
+   },
+   {
+    "op": "CreateAlias",
+    "params": {
+     "FunctionName": "${f1}",
+     "Name": "weights2",
+     "FunctionVersion": "1",
+     "RoutingConfig": {
+      "AdditionalVersionWeights": {
+       "9": 0.5
+      }
+     }
+    }
+   },
+   {
+    "op": "CreateAlias",
+    "params": {
+     "FunctionName": "${f1}",
+     "Name": "weights3",
+     "FunctionVersion": "1",
+     "RoutingConfig": {
+      "AdditionalVersionWeights": {
+       "$LATEST": 0.5
+      }
+     }
+    }
+   },
+   {
+    "op": "DeleteAlias",
+    "params": {
+     "FunctionName": "${f1}",
+     "Name": "nosuch"
+    }
+   },
+   {
+    "op": "DeleteAlias",
+    "params": {
+     "FunctionName": "${f1}",
+     "Name": "bad name"
+    }
+   },
+   {
+    "op": "GetAlias",
+    "params": {
+     "FunctionName": "${f1}",
+     "Name": "nosuch"
+    }
+   },
+   {
+    "op": "ListAliases",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "TagResource",
+    "params": {
+     "Resource": "${0.FunctionArn}",
+     "Tags": {
+      "aws:reserved": "x"
+     }
+    }
+   },
+   {
+    "op": "TagResource",
+    "params": {
+     "Resource": "${7.FunctionArn}",
+     "Tags": {
+      "aws:reserved": "x"
+     }
+    }
+   },
+   {
+    "op": "TagResource",
+    "params": {
+     "Resource": "${7.FunctionArn}",
+     "Tags": {
+      "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk": "x"
+     }
+    }
+   },
+   {
+    "op": "TagResource",
+    "params": {
+     "Resource": "${7.FunctionArn}",
+     "Tags": {
+      "k": "vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv"
+     }
+    }
+   },
+   {
+    "op": "TagResource",
+    "params": {
+     "Resource": "${7.FunctionArn}",
+     "Tags": {
+      "ok key+-=._:/@": "ok value",
+      "second": ""
+     }
+    }
+   },
+   {
+    "op": "TagResource",
+    "params": {
+     "Resource": "${7.FunctionArn}",
+     "Tags": {
+      "bad!key": "x"
+     }
+    }
+   },
+   {
+    "op": "TagResource",
+    "params": {
+     "Resource": "${7.FunctionArn}:1",
+     "Tags": {
+      "on-version": "x"
+     }
+    }
+   },
+   {
+    "op": "ListTags",
+    "params": {
+     "Resource": "${7.FunctionArn}"
+    }
+   },
+   {
+    "op": "UntagResource",
+    "params": {
+     "Resource": "${7.FunctionArn}",
+     "TagKeys": [
+      "nosuch",
+      "second"
+     ]
+    }
+   },
+   {
+    "op": "ListTags",
+    "params": {
+     "Resource": "${7.FunctionArn}"
+    }
+   },
+   {
+    "op": "GetFunction",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   }
+  ]
+ },
+ {
+  "name": "revision_and_code_hash_preconditions",
+  "service": "lambda",
+  "resources": {
+   "f1": "function"
+  },
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "handler.handler",
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "handler.py": "def handler(event, context):\n    return {'got': event}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "PublishVersion",
+    "params": {
+     "FunctionName": "${f1}",
+     "RevisionId": "00000000-0000-0000-0000-000000000000"
+    }
+   },
+   {
+    "op": "PublishVersion",
+    "params": {
+     "FunctionName": "${f1}",
+     "CodeSha256": "wrong"
+    }
+   },
+   {
+    "op": "PublishVersion",
+    "params": {
+     "FunctionName": "${f1}",
+     "RevisionId": "00000000-0000-0000-0000-000000000000",
+     "CodeSha256": "wrong"
+    }
+   },
+   {
+    "op": "PublishVersion",
+    "params": {
+     "FunctionName": "${f1}",
+     "RevisionId": "${0.RevisionId}",
+     "CodeSha256": "wrong"
+    }
+   },
+   {
+    "op": "GetFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "PublishVersion",
+    "params": {
+     "FunctionName": "${f1}",
+     "RevisionId": "${5.RevisionId}",
+     "CodeSha256": "${0.CodeSha256}"
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "Description": "x",
+     "RevisionId": "00000000-0000-0000-0000-000000000000"
+    }
+   },
+   {
+    "op": "CreateAlias",
+    "params": {
+     "FunctionName": "${f1}",
+     "Name": "live",
+     "FunctionVersion": "1"
+    }
+   },
+   {
+    "op": "UpdateAlias",
+    "params": {
+     "FunctionName": "${f1}",
+     "Name": "live",
+     "Description": "d",
+     "RevisionId": "00000000-0000-0000-0000-000000000000"
+    }
+   },
+   {
+    "op": "UpdateAlias",
+    "params": {
+     "FunctionName": "${f1}",
+     "Name": "live",
+     "Description": "d",
+     "RevisionId": "${8.RevisionId}"
+    }
+   },
+   {
+    "op": "UpdateAlias",
+    "params": {
+     "FunctionName": "${f1}",
+     "Name": "live",
+     "Description": "e",
+     "RevisionId": "${8.RevisionId}"
+    }
+   },
+   {
+    "op": "UpdateFunctionCode",
+    "params": {
+     "FunctionName": "${f1}",
+     "ZipFile": {
+      "$zip": {
+       "handler.py": "def handler(event, context):\n    raise ValueError('boom')\n"
+      }
+     },
+     "RevisionId": "not-a-uuid"
+    }
+   },
+   {
+    "op": "PublishVersion",
+    "params": {
+     "FunctionName": "${f1}",
+     "RevisionId": "not-a-uuid"
+    }
+   }
+  ]
+ }
+]

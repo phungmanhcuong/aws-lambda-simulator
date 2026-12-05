@@ -1,0 +1,1067 @@
+[
+ {
+  "name": "event_invoke_configuration",
+  "service": "lambda",
+  "resources": {
+   "f1": "function"
+  },
+  "steps": [
+   {
+    "op": "GetFunctionEventInvokeConfig",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "handler.handler",
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "handler.py": "def handler(event, context):\n    raise ValueError('boom')\n"
+       }
+      }
+     },
+     "Publish": true
+    }
+   },
+   {
+    "op": "GetFunctionEventInvokeConfig",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "ListFunctionEventInvokeConfigs",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "PutFunctionEventInvokeConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "MaximumRetryAttempts": 0,
+     "MaximumEventAgeInSeconds": 60
+    }
+   },
+   {
+    "op": "GetFunctionEventInvokeConfig",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "UpdateFunctionEventInvokeConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "MaximumRetryAttempts": 1
+    }
+   },
+   {
+    "op": "PutFunctionEventInvokeConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "MaximumRetryAttempts": 2
+    }
+   },
+   {
+    "op": "GetFunctionEventInvokeConfig",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "PutFunctionEventInvokeConfig",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "PutFunctionEventInvokeConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "MaximumRetryAttempts": 3
+    }
+   },
+   {
+    "op": "PutFunctionEventInvokeConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "MaximumEventAgeInSeconds": 59
+    }
+   },
+   {
+    "op": "PutFunctionEventInvokeConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "MaximumEventAgeInSeconds": 21601
+    }
+   },
+   {
+    "op": "PutFunctionEventInvokeConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "MaximumRetryAttempts": 1,
+     "Qualifier": "1"
+    }
+   },
+   {
+    "op": "PutFunctionEventInvokeConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "MaximumRetryAttempts": 1,
+     "Qualifier": "nope"
+    }
+   },
+   {
+    "op": "PutFunctionEventInvokeConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "MaximumRetryAttempts": 1,
+     "Qualifier": "$LATEST"
+    }
+   },
+   {
+    "op": "PutFunctionEventInvokeConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "DestinationConfig": {
+      "OnFailure": {
+       "Destination": "arn:aws:sqs:ap-southeast-1:000000000000:simtest-nosuch-queue"
+      }
+     }
+    }
+   },
+   {
+    "op": "PutFunctionEventInvokeConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "DestinationConfig": {
+      "OnFailure": {
+       "Destination": "not-an-arn"
+      }
+     }
+    }
+   },
+   {
+    "op": "PutFunctionEventInvokeConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "DestinationConfig": {
+      "OnSuccess": {
+       "Destination": "${1.FunctionArn}"
+      }
+     }
+    }
+   },
+   {
+    "op": "ListFunctionEventInvokeConfigs",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "GetFunctionEventInvokeConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "Qualifier": "1"
+    }
+   },
+   {
+    "op": "UpdateFunctionEventInvokeConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "MaximumEventAgeInSeconds": 120,
+     "Qualifier": "1"
+    }
+   },
+   {
+    "op": "DeleteFunctionEventInvokeConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "Qualifier": "1"
+    }
+   },
+   {
+    "op": "DeleteFunctionEventInvokeConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "Qualifier": "1"
+    }
+   },
+   {
+    "op": "DeleteFunctionEventInvokeConfig",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "UpdateFunctionEventInvokeConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "MaximumRetryAttempts": 1
+    }
+   },
+   {
+    "op": "ListFunctionEventInvokeConfigs",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"a\": 1}"
+     },
+     "InvocationType": "Event"
+    }
+   }
+  ]
+ },
+ {
+  "name": "function_url_configuration",
+  "service": "lambda",
+  "resources": {
+   "f1": "function"
+  },
+  "steps": [
+   {
+    "op": "GetFunctionUrlConfig",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "handler.handler",
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "handler.py": "def handler(event, context):\n    return {'got': event}\n"
+       }
+      }
+     },
+     "Publish": true
+    }
+   },
+   {
+    "op": "GetFunctionUrlConfig",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "ListFunctionUrlConfigs",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "CreateFunctionUrlConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "AuthType": "NONE"
+    }
+   },
+   {
+    "op": "CreateFunctionUrlConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "AuthType": "NONE"
+    }
+   },
+   {
+    "op": "GetFunctionUrlConfig",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "UpdateFunctionUrlConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "AuthType": "AWS_IAM",
+     "Cors": {
+      "AllowOrigins": [
+       "https://example.com"
+      ],
+      "AllowMethods": [
+       "GET"
+      ],
+      "MaxAge": 60
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionUrlConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "InvokeMode": "RESPONSE_STREAM"
+    }
+   },
+   {
+    "op": "GetFunctionUrlConfig",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "CreateFunctionUrlConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "AuthType": "NONE",
+     "Qualifier": "1"
+    }
+   },
+   {
+    "op": "CreateAlias",
+    "params": {
+     "FunctionName": "${f1}",
+     "Name": "live",
+     "FunctionVersion": "1"
+    }
+   },
+   {
+    "op": "CreateFunctionUrlConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "AuthType": "AWS_IAM",
+     "Qualifier": "live"
+    }
+   },
+   {
+    "op": "CreateFunctionUrlConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "AuthType": "AWS_IAM",
+     "Qualifier": "nope"
+    }
+   },
+   {
+    "op": "ListFunctionUrlConfigs",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "UpdateFunctionUrlConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "Cors": {
+      "AllowOrigins": [
+       "*"
+      ],
+      "AllowMethods": [
+       "BOGUS"
+      ]
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionUrlConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "Cors": {
+      "MaxAge": 86401
+     }
+    }
+   },
+   {
+    "op": "DeleteFunctionUrlConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "Qualifier": "live"
+    }
+   },
+   {
+    "op": "DeleteFunctionUrlConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "Qualifier": "live"
+    }
+   },
+   {
+    "op": "DeleteFunctionUrlConfig",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "UpdateFunctionUrlConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "AuthType": "NONE"
+    }
+   },
+   {
+    "op": "ListFunctionUrlConfigs",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   }
+  ]
+ },
+ {
+  "name": "permissions_and_resource_policy",
+  "service": "lambda",
+  "resources": {
+   "f1": "function"
+  },
+  "steps": [
+   {
+    "op": "GetPolicy",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "handler.handler",
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "handler.py": "def handler(event, context):\n    return {'got': event}\n"
+       }
+      }
+     },
+     "Publish": true
+    }
+   },
+   {
+    "op": "GetPolicy",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "AddPermission",
+    "params": {
+     "FunctionName": "${f1}",
+     "StatementId": "s3",
+     "Action": "lambda:InvokeFunction",
+     "Principal": "s3.amazonaws.com",
+     "SourceArn": "arn:aws:s3:::simtest-some-bucket"
+    }
+   },
+   {
+    "op": "AddPermission",
+    "params": {
+     "FunctionName": "${f1}",
+     "StatementId": "s3",
+     "Action": "lambda:InvokeFunction",
+     "Principal": "s3.amazonaws.com"
+    }
+   },
+   {
+    "op": "AddPermission",
+    "params": {
+     "FunctionName": "${f1}",
+     "StatementId": "events",
+     "Action": "lambda:InvokeFunction",
+     "Principal": "events.amazonaws.com",
+     "SourceArn": "arn:aws:events:ap-southeast-1:000000000000:rule/simtest-rule",
+     "SourceAccount": "000000000000"
+    }
+   },
+   {
+    "op": "GetPolicy",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "AddPermission",
+    "params": {
+     "FunctionName": "${f1}",
+     "StatementId": "bad action",
+     "Action": "lambda:InvokeFunction",
+     "Principal": "s3.amazonaws.com"
+    }
+   },
+   {
+    "op": "AddPermission",
+    "params": {
+     "FunctionName": "${f1}",
+     "StatementId": "badaction",
+     "Action": "lambda:NoSuchAction",
+     "Principal": "s3.amazonaws.com"
+    }
+   },
+   {
+    "op": "AddPermission",
+    "params": {
+     "FunctionName": "${f1}",
+     "StatementId": "url",
+     "Action": "lambda:InvokeFunctionUrl",
+     "Principal": "*",
+     "FunctionUrlAuthType": "NONE"
+    }
+   },
+   {
+    "op": "AddPermission",
+    "params": {
+     "FunctionName": "${f1}",
+     "StatementId": "acct",
+     "Action": "lambda:InvokeFunction",
+     "Principal": "000000000000"
+    }
+   },
+   {
+    "op": "AddPermission",
+    "params": {
+     "FunctionName": "${f1}",
+     "StatementId": "v1",
+     "Action": "lambda:InvokeFunction",
+     "Principal": "sns.amazonaws.com",
+     "Qualifier": "1"
+    }
+   },
+   {
+    "op": "AddPermission",
+    "params": {
+     "FunctionName": "${f1}",
+     "StatementId": "v9",
+     "Action": "lambda:InvokeFunction",
+     "Principal": "sns.amazonaws.com",
+     "Qualifier": "9"
+    }
+   },
+   {
+    "op": "AddPermission",
+    "params": {
+     "FunctionName": "${f1}",
+     "StatementId": "rev",
+     "Action": "lambda:InvokeFunction",
+     "Principal": "sns.amazonaws.com",
+     "RevisionId": "00000000-0000-0000-0000-000000000000"
+    }
+   },
+   {
+    "op": "GetPolicy",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "GetPolicy",
+    "params": {
+     "FunctionName": "${f1}",
+     "Qualifier": "1"
+    }
+   },
+   {
+    "op": "RemovePermission",
+    "params": {
+     "FunctionName": "${f1}",
+     "StatementId": "s3"
+    }
+   },
+   {
+    "op": "RemovePermission",
+    "params": {
+     "FunctionName": "${f1}",
+     "StatementId": "s3"
+    }
+   },
+   {
+    "op": "RemovePermission",
+    "params": {
+     "FunctionName": "${f1}",
+     "StatementId": "v1"
+    }
+   },
+   {
+    "op": "RemovePermission",
+    "params": {
+     "FunctionName": "${f1}",
+     "StatementId": "v1",
+     "Qualifier": "1"
+    }
+   },
+   {
+    "op": "GetPolicy",
+    "params": {
+     "FunctionName": "${f1}",
+     "Qualifier": "1"
+    }
+   },
+   {
+    "op": "RemovePermission",
+    "params": {
+     "FunctionName": "${f1}",
+     "StatementId": "events"
+    }
+   },
+   {
+    "op": "RemovePermission",
+    "params": {
+     "FunctionName": "${f1}",
+     "StatementId": "url"
+    }
+   },
+   {
+    "op": "RemovePermission",
+    "params": {
+     "FunctionName": "${f1}",
+     "StatementId": "acct"
+    }
+   },
+   {
+    "op": "GetPolicy",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   }
+  ]
+ },
+ {
+  "name": "layers",
+  "service": "lambda",
+  "resources": {
+   "f1": "function",
+   "l1": "layer"
+  },
+  "steps": [
+   {
+    "op": "PublishLayerVersion",
+    "params": {
+     "LayerName": "${l1}",
+     "Content": {
+      "ZipFile": {
+       "$zip": {
+        "python/helper.py": "VALUE = 1\n"
+       }
+      }
+     },
+     "Description": "first",
+     "CompatibleRuntimes": [
+      "python3.12"
+     ]
+    }
+   },
+   {
+    "op": "PublishLayerVersion",
+    "params": {
+     "LayerName": "${l1}",
+     "Content": {
+      "ZipFile": {
+       "$zip": {
+        "python/helper.py": "VALUE = 2\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "GetLayerVersion",
+    "params": {
+     "LayerName": "${l1}",
+     "VersionNumber": 1
+    }
+   },
+   {
+    "op": "GetLayerVersion",
+    "params": {
+     "LayerName": "${l1}",
+     "VersionNumber": 9
+    }
+   },
+   {
+    "op": "ListLayerVersions",
+    "params": {
+     "LayerName": "${l1}"
+    }
+   },
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "handler.handler",
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "handler.py": "import helper\n\n\ndef handler(event, context):\n    return {'value': helper.VALUE, 'file': helper.__file__}\n"
+       }
+      }
+     },
+     "Layers": [
+      "${0.LayerVersionArn}"
+     ]
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "GetFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "Layers": [
+      "${1.LayerVersionArn}"
+     ]
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "Layers": [
+      "${0.LayerArn}:9"
+     ]
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "Layers": [
+      "${0.LayerArn}"
+     ]
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "Layers": [
+      "${0.LayerVersionArn}",
+      "${1.LayerVersionArn}"
+     ]
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "Layers": [
+      "${0.LayerVersionArn}",
+      "${0.LayerVersionArn}",
+      "${0.LayerVersionArn}",
+      "${0.LayerVersionArn}",
+      "${0.LayerVersionArn}",
+      "${0.LayerVersionArn}"
+     ]
+    }
+   },
+   {
+    "op": "DeleteLayerVersion",
+    "params": {
+     "LayerName": "${l1}",
+     "VersionNumber": 2
+    }
+   },
+   {
+    "op": "DeleteLayerVersion",
+    "params": {
+     "LayerName": "${l1}",
+     "VersionNumber": 2
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "GetFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "GetLayerVersion",
+    "params": {
+     "LayerName": "${l1}",
+     "VersionNumber": 2
+    }
+   },
+   {
+    "op": "ListLayerVersions",
+    "params": {
+     "LayerName": "${l1}"
+    }
+   },
+   {
+    "op": "PublishLayerVersion",
+    "params": {
+     "LayerName": "${l1}",
+     "Content": {
+      "ZipFile": {
+       "$zip": {
+        "python/helper.py": "VALUE = 3\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "Layers": []
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "PublishLayerVersion",
+    "params": {
+     "LayerName": "${l1}",
+     "Content": {
+      "ZipFile": {
+       "$bytes": "not a zip"
+      }
+     }
+    }
+   },
+   {
+    "op": "PublishLayerVersion",
+    "params": {
+     "LayerName": "${l1}",
+     "Content": {}
+    }
+   }
+  ]
+ },
+ {
+  "name": "what_a_handler_sees",
+  "service": "lambda",
+  "resources": {
+   "f1": "function"
+  },
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "handler.handler",
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "handler.py": "import os\n\n\ndef handler(event, context):\n    names = sorted(k for k in os.environ if k.startswith((\"AWS_\", \"LAMBDA_\", \"_\")) or k in (\"TZ\", \"LANG\", \"PATH\", \"PYTHONPATH\", \"LD_LIBRARY_PATH\", \"STAGE\"))\n    show = (\"AWS_REGION\", \"AWS_DEFAULT_REGION\", \"AWS_EXECUTION_ENV\", \"AWS_LAMBDA_FUNCTION_MEMORY_SIZE\", \"AWS_LAMBDA_FUNCTION_VERSION\",\n            \"AWS_LAMBDA_INITIALIZATION_TYPE\", \"AWS_LAMBDA_LOG_GROUP_NAME\", \"AWS_LAMBDA_FUNCTION_NAME\", \"LAMBDA_TASK_ROOT\",\n            \"LAMBDA_RUNTIME_DIR\", \"TZ\", \"LANG\", \"_HANDLER\", \"STAGE\")\n    cc = context.client_context\n    return {\"env_names\": names, \"env\": {k: os.environ.get(k) for k in show},\n            \"ctx\": {\"function_name\": context.function_name, \"function_version\": context.function_version,\n                    \"invoked_function_arn\": context.invoked_function_arn, \"memory_limit_in_mb\": context.memory_limit_in_mb,\n                    \"log_group_name\": context.log_group_name, \"has_stream\": bool(context.log_stream_name),\n                    \"request_id_length\": len(context.aws_request_id),\n                    \"remaining_positive\": context.get_remaining_time_in_millis() > 0,\n                    \"client_context_custom\": getattr(cc, \"custom\", None) if cc else None,\n                    \"attributes\": sorted(a for a in dir(context) if not a.startswith(\"_\"))},\n            \"cwd\": os.getcwd(), \"event_type\": type(event).__name__}\n"
+       }
+      }
+     },
+     "Environment": {
+      "Variables": {
+       "STAGE": "dev"
+      }
+     },
+     "MemorySize": 256,
+     "Timeout": 7,
+     "Publish": true
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"a\": 1}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "[1]"
+     },
+     "Qualifier": "1"
+    }
+   },
+   {
+    "op": "CreateAlias",
+    "params": {
+     "FunctionName": "${f1}",
+     "Name": "live",
+     "FunctionVersion": "1"
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "\"text\""
+     },
+     "Qualifier": "live"
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${0.FunctionArn}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     },
+     "ClientContext": "eyJjdXN0b20iOiB7ImsiOiAidiJ9fQ=="
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     },
+     "ClientContext": "not base64!"
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "Environment": {
+      "Variables": {
+       "BIG": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "Environment": {
+      "Variables": {
+       "OK_1": "x",
+       "bad-name": "y"
+      }
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "Environment": {
+      "Variables": {
+       "_X_AMZN_TRACE_ID": "y"
+      }
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "Environment": {
+      "Variables": {
+       "TZ": "Asia/Singapore",
+       "LANG": "C"
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$repeat": {
+       "text": " ",
+       "times": 6291457
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$repeat": {
+       "text": " ",
+       "times": 1048577
+      }
+     },
+     "InvocationType": "Event"
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$repeat": {
+       "text": " ",
+       "times": 262145
+      }
+     },
+     "InvocationType": "Event"
+    }
+   }
+  ]
+ }
+]

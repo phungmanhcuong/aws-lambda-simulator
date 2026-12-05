@@ -1,0 +1,337 @@
+[
+ {
+  "name": "warm_starts_keep_module_state",
+  "service": "lambda",
+  "resources": {
+   "f1": "function"
+  },
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "handler.handler",
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "handler.py": "import os\nimport time\n\nCOUNT = 0\nSTARTED = time.time()\n\n\ndef handler(event, context):\n    global COUNT\n    COUNT += 1\n    path = \"/tmp/simtest-marker\"\n    seen = os.path.exists(path)\n    with open(path, \"a\") as f:\n        f.write(\"x\")\n    if event.get(\"die\"):\n        os._exit(3)\n    if event.get(\"sleep\"):\n        time.sleep(event[\"sleep\"])\n    return {\"count\": COUNT, \"tmp_seen\": seen, \"tmp_size\": os.path.getsize(path)}\n"
+       }
+      }
+     },
+     "Timeout": 2
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "Description": "new config, new environment"
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"sleep\": 5}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"die\": true}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "PublishVersion",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     },
+     "Qualifier": "1"
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     },
+     "Qualifier": "1"
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionCode",
+    "params": {
+     "FunctionName": "${f1}",
+     "ZipFile": {
+      "$zip": {
+       "handler.py": "import os\nimport time\n\nCOUNT = 0\nSTARTED = time.time()\n\n\ndef handler(event, context):\n    global COUNT\n    COUNT += 1\n    path = \"/tmp/simtest-marker\"\n    seen = os.path.exists(path)\n    with open(path, \"a\") as f:\n        f.write(\"x\")\n    if event.get(\"die\"):\n        os._exit(3)\n    if event.get(\"sleep\"):\n        time.sleep(event[\"sleep\"])\n    return {\"count\": COUNT, \"tmp_seen\": seen, \"tmp_size\": os.path.getsize(path)}\n"
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "response_stream_and_provisioned_concurrency",
+  "service": "lambda",
+  "resources": {
+   "f1": "function"
+  },
+  "steps": [
+   {
+    "op": "InvokeWithResponseStream",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "handler.handler",
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "handler.py": "def handler(event, context):\n    return {'got': event}\n"
+       }
+      }
+     },
+     "Publish": true
+    }
+   },
+   {
+    "op": "InvokeWithResponseStream",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"a\": 1}"
+     }
+    }
+   },
+   {
+    "op": "InvokeWithResponseStream",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{not json"
+     }
+    }
+   },
+   {
+    "op": "InvokeWithResponseStream",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     },
+     "InvocationType": "DryRun"
+    }
+   },
+   {
+    "op": "InvokeWithResponseStream",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     },
+     "Qualifier": "1"
+    }
+   },
+   {
+    "op": "GetProvisionedConcurrencyConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "Qualifier": "1"
+    }
+   },
+   {
+    "op": "ListProvisionedConcurrencyConfigs",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "PutProvisionedConcurrencyConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "Qualifier": "$LATEST",
+     "ProvisionedConcurrentExecutions": 1
+    }
+   },
+   {
+    "op": "PutProvisionedConcurrencyConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "Qualifier": "9",
+     "ProvisionedConcurrentExecutions": 1
+    }
+   },
+   {
+    "op": "PutProvisionedConcurrencyConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "Qualifier": "1",
+     "ProvisionedConcurrentExecutions": 0
+    }
+   },
+   {
+    "op": "DeleteProvisionedConcurrencyConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "Qualifier": "1"
+    }
+   },
+   {
+    "op": "GetEventSourceMapping",
+    "params": {
+     "UUID": "00000000-0000-0000-0000-000000000000"
+    }
+   },
+   {
+    "op": "DeleteEventSourceMapping",
+    "params": {
+     "UUID": "00000000-0000-0000-0000-000000000000"
+    }
+   },
+   {
+    "op": "ListEventSourceMappings",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "CreateEventSourceMapping",
+    "params": {
+     "FunctionName": "${f1}",
+     "EventSourceArn": "arn:aws:sqs:ap-southeast-1:000000000000:simtest-no-such-queue",
+     "BatchSize": 10
+    }
+   },
+   {
+    "op": "CreateEventSourceMapping",
+    "params": {
+     "FunctionName": "${f1}",
+     "EventSourceArn": "arn:aws:sqs:ap-southeast-1:000000000000:simtest-no-such-queue",
+     "BatchSize": 20000
+    }
+   },
+   {
+    "op": "CreateEventSourceMapping",
+    "params": {
+     "FunctionName": "${f1}",
+     "EventSourceArn": "arn:aws:sqs:ap-southeast-1:000000000000:simtest-no-such-queue",
+     "StartingPosition": "LATEST"
+    }
+   },
+   {
+    "op": "CreateEventSourceMapping",
+    "params": {
+     "FunctionName": "${f1}",
+     "EventSourceArn": "arn:aws:dynamodb:ap-southeast-1:000000000000:table/simtest-none/stream/2024-01-01T00:00:00.000"
+    }
+   }
+  ]
+ }
+]
