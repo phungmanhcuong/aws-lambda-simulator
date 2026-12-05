@@ -1,0 +1,96 @@
+"""Answer boto3 Lambda calls from the in-memory engine.
+
+botocore emits `before-call` after it has validated and serialized a request; a handler that returns
+(http response, parsed response) is used instead of sending the request. Everything else in botocore still runs:
+parameter validation, the resource layer that converts Python values, modeled exceptions.
+"""
+from __future__ import annotations
+
+import uuid
+import weakref
+
+import botocore.awsrequest
+import botocore.client
+
+from .engine import Engine, LambdaError
+
+_ID = "aws-lambda-simulator"
+
+
+class Simulator:
+    """Local Lambda for every boto3 / botocore Lambda client in the process.
+
+        with Simulator() as sim:
+            boto3.client("lambda").invoke(FunctionName="resize")
+    """
+
+    def __init__(self, python=None):
+        self.engine = Engine(python=python)
+        self.calls: list = []
+        self._clients: list = []
+        self._original = None
+
+    # -- life cycle
+    def start(self) -> "Simulator":
+        if self._original is not None:
+            return self
+        original = botocore.client.BaseClient._make_api_call
+        sim = self
+
+        def make_api_call(client, operation_name, api_params):
+            if client.meta.service_model.service_name == "lambda":
+                sim._attach(client)
+            return original(client, operation_name, api_params)
+
+        self._original = original
+        botocore.client.BaseClient._make_api_call = make_api_call
+        return self
+
+    def stop(self):
+        if self._original is None:
+            return
+        botocore.client.BaseClient._make_api_call = self._original
+        self._original = None
+        for ref in self._clients:
+            client = ref()
+            if client is not None:
+                client.meta.events.unregister("before-parameter-build.lambda", unique_id=_ID + "-params")
+                client.meta.events.unregister("before-call.lambda", unique_id=_ID + "-call")
+                client.__dict__.pop("_lambda_simulator", None)
+        self._clients = []
+        self.engine.close()
+
+    __enter__ = start
+
+    def __exit__(self, *exc):
+        self.stop()
+
+    def _attach(self, client):
+        if client.__dict__.get("_lambda_simulator") is self:
+            return
+        client.__dict__["_lambda_simulator"] = self
+        client.meta.events.register_last("before-parameter-build.lambda", self._keep_params, unique_id=_ID + "-params")
+        client.meta.events.register_first("before-call.lambda", self._answer, unique_id=_ID + "-call")
+        self._clients.append(weakref.ref(client))
+
+    # -- handlers
+    @staticmethod
+    def _keep_params(params, context, **kwargs):
+        context["lambda_simulator_params"] = params
+
+    def _answer(self, model, params, context, **kwargs):
+        api = dict(context.get("lambda_simulator_params") or {})
+        self.calls.append((model.name, api))
+        request_id = uuid.uuid4().hex.upper()
+        status = 200
+        try:
+            parsed = self.engine.call(model.name, api, {"region": context.get("client_region") or "us-east-1"})
+        except LambdaError as e:
+            status = e.status
+            parsed = {"Error": {"Message": e.message, "Code": e.code}, "Message": e.message, "message": e.message,
+                      **({"Type": e.kind} if e.kind else {})}
+        status = parsed.pop("_status", status)
+        parsed["ResponseMetadata"] = {"RequestId": request_id, "HTTPStatusCode": status, "HTTPHeaders": {},
+                                      "RetryAttempts": 0}
+        http = botocore.awsrequest.AWSResponse(params.get("url", ""), status, {"x-amzn-requestid": request_id}, None)
+        return http, parsed
