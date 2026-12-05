@@ -116,8 +116,26 @@ class Function:
         self.policies: dict = {}          # None or a qualifier -> {"Statement": [...], "RevisionId"}
 
 
+def find_python(runtime: str, fallback: str) -> str:
+    """The local interpreter for a runtime (python3.11 runs on Python 3.11 when it is installed), else the fallback."""
+    import shutil
+    wanted = runtime.replace("python", "")
+    for name in (f"python{wanted}",):
+        found = shutil.which(name)
+        if found:                                     # the interpreter itself, not a shim that adds to the environment
+            import subprocess
+            try:
+                return subprocess.run([found, "-c", "import sys; print(sys.executable)"], capture_output=True,
+                                      text=True, timeout=30, check=True).stdout.strip() or found
+            except (OSError, subprocess.SubprocessError):
+                return found
+    return fallback
+
+
 class Engine(Extras, Streams):
-    def __init__(self, python: Optional[str] = None):
+    def __init__(self, python: Optional[str] = None, version: str = "3.12"):
+        self.version = version             # the runtime a function gets when CreateFunction names none
+        self._pythons: dict = {}           # runtime -> the local interpreter that runs it
         self.functions: dict = {}
         self.layers: dict = {}             # layer name -> {"next": n, "versions": {n: {...}}}
         self.mappings: dict = {}           # UUID -> event source mapping
@@ -306,7 +324,7 @@ class Engine(Extras, Streams):
             raise LambdaError("ResourceConflictException", f"Function already exist: {name}", 409)
         fn = Function(name)
         fn.next_version = self.retired.get(name, 1)
-        c = {"FunctionName": name, "FunctionArn": "", "Runtime": p.get("Runtime", "python3.12"), "Role": p["Role"],
+        c = {"FunctionName": name, "FunctionArn": "", "Runtime": p.get("Runtime", "python" + self.version), "Role": p["Role"],
              "Handler": p.get("Handler", ""), "CodeSize": size, "Description": p.get("Description", ""),
              "Timeout": p.get("Timeout", 3), "MemorySize": p.get("MemorySize", 128), "LastModified": self._now(),
              "CodeSha256": sha, "Version": "$LATEST"}
@@ -669,6 +687,15 @@ class Engine(Extras, Streams):
         return {}
 
     # -- invoke
+    def _interpreter(self, runtime: str) -> str:
+        if self.python != sys.executable:          # an interpreter given by the caller runs every function
+            return self.python
+        if runtime == f"python{sys.version_info[0]}.{sys.version_info[1]}":
+            return self.python                     # the caller's own interpreter, with its packages
+        if runtime not in self._pythons:
+            self._pythons[runtime] = find_python(runtime, self.python)
+        return self._pythons[runtime]
+
     def _code_dir(self, sha: str) -> str:
         if sha not in self._dirs:
             d = tempfile.mkdtemp(prefix="lambda-simulator-")
@@ -771,7 +798,7 @@ class Engine(Extras, Streams):
         request_id = str(uuid.uuid4())
         box = self._sandbox(fn, c, version)
         if box.proc is None or box.proc.poll() is not None:
-            box.start(self.python, BOOTSTRAP, self._code_dir(c["CodeSha256"]), c["Handler"], self._environment(fn, c, version, box))
+            box.start(self._interpreter(c["Runtime"]), BOOTSTRAP, self._code_dir(c["CodeSha256"]), c["Handler"], self._environment(fn, c, version, box))
         log = f"START RequestId: {request_id} Version: {version}\n"
         timed_out = {"errorType": "Sandbox.Timedout", "errorMessage": f"RequestId: {request_id} Error: Task timed out "
                                                                          f"after {c['Timeout']:.2f} seconds"}

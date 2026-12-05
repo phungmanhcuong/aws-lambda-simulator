@@ -24,8 +24,14 @@ class Simulator:
             boto3.client("lambda").invoke(FunctionName="resize")
     """
 
-    def __init__(self, python=None, role_can_invoke: bool = False):
-        self.engine = Engine(python=python)
+    VERSIONS = ("3.11", "3.12", "3.13")      # the Python runtimes simulated; 3.12 is the default
+
+    def __init__(self, python=None, role_can_invoke: bool = False, version: str = "3.12"):
+        version = str(version).replace("python", "")
+        if version not in self.VERSIONS:
+            raise ValueError(f"Python {version} is not simulated: choose one of {', '.join(self.VERSIONS)}")
+        self.version = version
+        self.engine = Engine(python=python, version=version)
         self.engine.role_can_invoke = role_can_invoke      # may the execution role invoke a destination function
         self.calls: list = []
         self._clients: list = []
