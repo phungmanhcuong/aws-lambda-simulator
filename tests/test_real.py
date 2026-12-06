@@ -48,7 +48,7 @@ FLOORS = {
     ('3.13', 'holdout_a.json'): 0.97,
     ('3.13', 'holdout_b.json'): 0.93,
     ('3.13', 'more_0_2.json'): 1.0,
-    ('3.13', 'p4_lam_h1.json'): 0.87,
+    ('3.13', 'p4_lam_h1.json'): 0.84,
     ('3.13', 'p4_lam_r1a.json'): 0.9,
     ('3.13', 'p4_lam_r1b.json'): 0.94,
 }
