@@ -129,6 +129,7 @@ def find_python(runtime: str, fallback: str) -> str:
     candidates += sorted(glob.glob(f"{home}/.pyenv/versions/{wanted}*/bin/python{wanted}"), reverse=True)
     candidates += sorted(glob.glob(f"{home}/.local/share/uv/python/cpython-{wanted}*/bin/python{wanted}"), reverse=True)
     candidates += [f"/opt/homebrew/bin/python{wanted}", f"/usr/local/bin/python{wanted}", f"/usr/bin/python{wanted}"]
+    late = None
     for found in candidates:
         if not found or not os.path.exists(found):
             continue
@@ -139,8 +140,11 @@ def find_python(runtime: str, fallback: str) -> str:
             continue
         lines = got.stdout.split()
         if got.returncode == 0 and len(lines) == 2 and lines[1] == wanted:
+            if lines[0].startswith("/opt/"):      # under /opt, where Lambda mounts layers: only as a last resort
+                late = late or lines[0]
+                continue
             return lines[0]                       # the interpreter itself, not a shim that adds to the environment
-    return fallback
+    return late or fallback
 
 
 class Engine(Extras, Streams):
