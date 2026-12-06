@@ -447,7 +447,8 @@ class Extras:
             shown = "[" + ", ".join(runtimes) + "]"
             if len(runtimes) > 15:
                 raise constraint(shown, "compatibleRuntimes", "Member must have length less than or equal to 15")
-            if any(r not in LAYER_RUNTIMES for r in runtimes):
+            from .engine import RETIRED
+            if any(r not in LAYER_RUNTIMES and r not in RETIRED for r in runtimes):   # deprecated ones are still taken
                 raise constraint(shown, "compatibleRuntimes", "Member must satisfy enum value set: ["
                                  + ", ".join(LAYER_RUNTIMES) + "]")
         if arches is not None:

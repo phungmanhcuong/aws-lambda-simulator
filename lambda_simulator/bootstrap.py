@@ -32,6 +32,10 @@ IMPORT_FRAMES = [
 # The one frame the runtime shows when the handler could not even be called (not callable, wrong arguments).
 CALL_FRAME = (f'  File "/var/lang/lib/python{_RUNTIME}/site-packages/awslambdaric/bootstrap.py", line 178, in '
               'handle_event_request\n    response = request_handler(event, lambda_context)\n')
+# A handler whose module name is empty ('.handler'): importlib stops in _sanity_check (recorded per runtime)
+_EMPTY = {"3.11": (1201, 1114), "3.12": (1384, 1298), "3.13": (1401, 1301)}[_RUNTIME]
+EMPTY_FRAMES = IMPORT_FRAMES[:1] + [f'  File "<frozen importlib._bootstrap>", line {_EMPTY[0]}, in _gcd_import\n',
+                                    f'  File "<frozen importlib._bootstrap>", line {_EMPTY[1]}, in _sanity_check\n']
 # python3.11 writes the result with non-ASCII characters escaped; 3.12 and later write them as they are
 ASCII = _RUNTIME == "3.11"
 MARK = "@@lambda-simulator-decimal:"
@@ -284,7 +288,6 @@ def main():
         runtime = os.environ.get("AWS_EXECUTION_ENV", "").replace("AWS_Lambda_python", "") or "3.12"
         sys.path.insert(1, f"/opt/python/lib/python{runtime}/site-packages")
         sys.path.insert(2, "/opt/python")
-        sys.path.append(f"/opt/python/lib/python{runtime}/site-packages")   # listed again at the end, as recorded
     import platform                                       # the runtime's OS: Amazon Linux 2 (3.11), 2023 (3.12+)
     platform.libc_ver = lambda *a, **k: ("glibc", "2.26" if _RUNTIME == "3.11" else "2.34")
     requests = os.fdopen(os.dup(0), "rb")
@@ -319,7 +322,8 @@ def main():
                             "errorType": "Runtime.ImportModuleError", "requestId": "", "stackTrace": []}, end=True)
         except Exception as e:  # noqa: BLE001  (whatever the module raises while it is imported is the function's error)
             finish("init", {"errorMessage": str(e), "errorType": type(e).__name__, "requestId": "",
-                            "stackTrace": IMPORT_FRAMES + user_frames(e.__traceback__, root)}, end=True)
+                            "stackTrace": EMPTY_FRAMES if isinstance(e, ValueError) and str(e) == "Empty module name"
+                            else IMPORT_FRAMES + user_frames(e.__traceback__, root)}, end=True)
         if not hasattr(module, func_name):
             finish("init", {"errorMessage": f"Handler '{func_name}' missing on module '{module_name}'",
                             "errorType": "Runtime.HandlerNotFound", "requestId": "", "stackTrace": []}, end=True)

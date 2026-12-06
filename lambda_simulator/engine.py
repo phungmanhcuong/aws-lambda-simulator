@@ -256,7 +256,7 @@ class Engine(Extras, Streams):
         return sha, len(raw)
 
     @staticmethod
-    def _check_config(p: dict):
+    def _check_config(p: dict, creating: bool = True):
         if len(p.get("Handler", "")) > 128:
             raise constraint(p["Handler"], "handler", "Member must have length less than or equal to 128")
         if len(p.get("Description", "")) > 256:
@@ -285,11 +285,15 @@ class Engine(Extras, Streams):
             raise LambdaError("ValidationException", "'MemorySize' value failed to satisfy constraint: Member must have "
                                                      "value less than or equal to 10240")
         runtime = p.get("Runtime")
-        if runtime in RETIRED:
+        if creating and runtime is None and p.get("PackageType", "Zip") == "Zip":
+            raise invalid("Value 'runtime' is required, none supplied")
+        if runtime in RETIRED and not creating:
+            pass                                          # an update may still name a deprecated runtime (recorded)
+        elif runtime in RETIRED:
             raise invalid(f"The runtime parameter of {runtime} is no longer supported for creating or updating AWS "
                           "Lambda functions. We recommend you use a supported runtime while creating or updating "
                           "functions.")
-        if runtime is not None and runtime not in RUNTIMES:
+        if runtime is not None and runtime not in RUNTIMES and runtime not in RETIRED:
             if runtime in OTHER_RUNTIMES:
                 raise NotSimulated(f"lambda runtime {runtime!r} is not simulated: only Python runtimes run here")
             raise constraint(runtime, "runtime", "Member must satisfy enum value set: ["
@@ -420,7 +424,7 @@ class Engine(Extras, Streams):
 
     def op_UpdateFunctionConfiguration(self, p):
         try:
-            self._check_config(p)
+            self._check_config(p, creating=False)
         except LambdaError as e:          # a missing function comes before the reserved-variable check (recorded)
             if "reserved keys" in str(e) and self._split(p["FunctionName"])[0] not in self.functions:
                 self._updatable(p)            # raises the not-found error; an existing function keeps this error
