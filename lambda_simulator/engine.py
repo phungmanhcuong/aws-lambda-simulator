@@ -447,6 +447,12 @@ class Engine(Extras, Streams):
         for k in ("Runtime", "Role", "Handler", "Description", "Timeout", "MemorySize"):
             if k in p:
                 c[k] = p[k]
+        if p.get("LoggingConfig") is not None:                # the given parts replace those of the function's config
+            merged = {**{k: v for k, v in (c.get("LoggingConfig") or {}).items() if k != "LogGroup"}, **p["LoggingConfig"]}
+            if merged.get("LogFormat") == "Text":
+                merged.pop("ApplicationLogLevel", None)
+                merged.pop("SystemLogLevel", None)
+            c["LoggingConfig"] = _logging(merged, c["FunctionName"])
         if "Variables" in (p.get("Environment") or {}):      # an Environment without Variables changes nothing
             variables = p["Environment"]["Variables"]
             if variables:
