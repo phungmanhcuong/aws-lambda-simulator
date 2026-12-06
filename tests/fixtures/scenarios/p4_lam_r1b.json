@@ -1,0 +1,3068 @@
+[
+ {
+  "resources": {
+   "f1": "function"
+  },
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "Timeout": 3,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "import os, platform, sys\n\ndef handler(event, context):\n    return {\n        'ver': list(sys.version_info[:2]),\n        'exec_env': os.environ.get('AWS_EXECUTION_ENV'),\n        'task_root': os.environ.get('LAMBDA_TASK_ROOT'),\n        'impl': platform.python_implementation(),\n        'has_var_task': '/var/task' in sys.path\n    }\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "GetFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   }
+  ],
+  "expect": "CreateFunction and GetFunctionConfiguration return Runtime 'python3.11', 'python3.12', or 'python3.13' and distinct RuntimeVersionConfig.RuntimeVersionArn values; Invoke returns ver [3,11]/[3,12]/[3,13] and AWS_EXECUTION_ENV 'AWS_Lambda_python3.11'/'AWS_Lambda_python3.12'/'AWS_Lambda_python3.13'.",
+  "name": "r1b_01_create_function_runtime_identity_and_env",
+  "service": "lambda"
+ },
+ {
+  "resources": {
+   "f1": "function"
+  },
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "Timeout": 3,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "import os, sys\nCOUNT = 0\n\ndef handler(event, context):\n    global COUNT\n    COUNT += 1\n    p = '/tmp/r1b_02.txt'\n    existed = os.path.exists(p)\n    with open(p, 'w') as f:\n        f.write(str(COUNT))\n    return {'count': COUNT, 'tmp_existed': existed, 'ver': list(sys.version_info[:2])}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.13"
+    }
+   },
+   {
+    "op": "GetFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   }
+  ],
+  "expect": "First two invokes report ver [3,11]/[3,12]/[3,13] with count 1 then 2 and tmp_existed false then true; after UpdateFunctionConfiguration to python3.13, python3.11 and python3.12 change Runtime, RuntimeVersionArn, and reset execution state (count 1, tmp_existed false, ver [3,13]), whereas python3.13 is a same-runtime update.",
+  "name": "r1b_02_update_runtime_to_python313_and_env_reset",
+  "service": "lambda"
+ },
+ {
+  "resources": {
+   "f1": "function"
+  },
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "Timeout": 3,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "import itertools, os, sys\n\ndef handler(event, context):\n    return {\n        'ver': list(sys.version_info[:2]),\n        'env': os.environ.get('AWS_EXECUTION_ENV'),\n        'has_batched': hasattr(itertools, 'batched'),\n        'has_gil_check': hasattr(sys, '_is_gil_enabled')\n    }\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.11"
+    }
+   },
+   {
+    "op": "GetFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   }
+  ],
+  "expect": "First Invoke differs three ways: python3.11 has has_batched=false and has_gil_check=false, python3.12 has has_batched=true and has_gil_check=false, python3.13 has both true; after UpdateFunctionConfiguration to python3.11, all three runs converge to ver [3,11] with both flags false.",
+  "name": "r1b_03_update_runtime_downgrade_to_python311",
+  "service": "lambda"
+ },
+ {
+  "resources": {
+   "f1": "function"
+  },
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "Description": "keep-this-desc",
+     "MemorySize": 256,
+     "Timeout": 2,
+     "Environment": {
+      "Variables": {
+       "APP_STAGE": "beta"
+      }
+     },
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "import os, sys\n\ndef handler(event, context):\n    return {\n        'ver': list(sys.version_info[:2]),\n        'stage': os.environ.get('APP_STAGE'),\n        'mem': context.memory_limit_in_mb\n    }\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.13"
+    }
+   },
+   {
+    "op": "GetFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   }
+  ],
+  "expect": "Step 0 reports Runtime python3.11/python3.12/python3.13; step 1 updates only Runtime to python3.13 while preserving Description, MemorySize 256, Timeout 2, and APP_STAGE='beta', transitioning from 3.11/3.12 to 3.13 vs staying on 3.13.",
+  "name": "r1b_04_update_runtime_preserves_other_config_fields",
+  "service": "lambda"
+ },
+ {
+  "resources": {
+   "f1": "function"
+  },
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "Timeout": 3,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "import sys\ndef handler(event, context):\n    return {'code': 'v1', 'ver': list(sys.version_info[:2])}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.11"
+    }
+   },
+   {
+    "op": "UpdateFunctionCode",
+    "params": {
+     "FunctionName": "${f1}",
+     "ZipFile": {
+      "$zip": {
+       "lambda_function.py": "import sys\ndef handler(event, context):\n    return {'code': 'v2', 'ver': list(sys.version_info[:2])}\n"
+      }
+     }
+    }
+   },
+   {
+    "op": "GetFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.13"
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   }
+  ],
+  "expect": "Step 0 and step 1 reflect python3.11/python3.12/python3.13; step 3 UpdateFunctionCode must keep Runtime python3.11 from step 2 and not revert to the initial runtime; step 6 transitions all runs to python3.13 with code v2.",
+  "name": "r1b_05_update_runtime_roundtrip_and_code_update",
+  "service": "lambda"
+ },
+ {
+  "resources": {
+   "f1": "function",
+   "f2": "function"
+  },
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "Architectures": [
+      "arm64"
+     ],
+     "Timeout": 3,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "import os, sys\ndef handler(event, context):\n    return {'ver': list(sys.version_info[:2]), 'env': os.environ.get('AWS_EXECUTION_ENV')}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f2}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "Architectures": [
+      "x86_64"
+     ],
+     "Timeout": 3,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "import os, sys\ndef handler(event, context):\n    return {'ver': list(sys.version_info[:2]), 'env': os.environ.get('AWS_EXECUTION_ENV')}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "GetFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "GetFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f2}"
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f2}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   }
+  ],
+  "expect": "Both arm64 and x86_64 functions report Runtime python3.11/python3.12/python3.13 with architecture- and runtime-specific RuntimeVersionArn values, and Invoke returns matching ver and AWS_EXECUTION_ENV per runtime.",
+  "name": "r1b_06_create_function_arm64_and_x86_runtime_fields",
+  "service": "lambda"
+ },
+ {
+  "resources": {
+   "f1": "function"
+  },
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "Timeout": 3,
+     "Tags": {
+      "suite": "r1b",
+      "part": "getfn"
+     },
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "import locale, os, sys\n\ndef handler(event, context):\n    return {\n        'ver': list(sys.version_info[:2]),\n        'env': os.environ.get('AWS_EXECUTION_ENV'),\n        'default_enc': sys.getdefaultencoding(),\n        'fs_enc': sys.getfilesystemencoding(),\n        'locale_enc': locale.getencoding()\n    }\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "GetFunction",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "GetFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "ListTags",
+    "params": {
+     "Resource": "${0.FunctionArn}"
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   }
+  ],
+  "expect": "GetFunction returns Configuration (with Runtime python3.11/python3.12/python3.13 and RuntimeVersionConfig), Code, and Tags; Invoke returns runtime-specific ver and AWS_EXECUTION_ENV and tests AL2 (python3.11) vs AL2023 (python3.12/python3.13) default/locale encoding.",
+  "name": "r1b_07_get_function_full_structure_and_encodings",
+  "service": "lambda"
+ },
+ {
+  "resources": {
+   "f1": "function"
+  },
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "Timeout": 3,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "import sys\ndef handler(event, context):\n    return {'ver': list(sys.version_info[:2]), 'fver': context.function_version}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "PublishVersion",
+    "params": {
+     "FunctionName": "${f1}",
+     "Description": "first"
+    }
+   },
+   {
+    "op": "CreateAlias",
+    "params": {
+     "FunctionName": "${f1}",
+     "Name": "live",
+     "FunctionVersion": "1"
+    }
+   },
+   {
+    "op": "CreateFunctionUrlConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "AuthType": "NONE"
+    }
+   },
+   {
+    "op": "GetFunctionUrlConfig",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "ListFunctionUrlConfigs",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "GetFunction",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "GetFunction",
+    "params": {
+     "FunctionName": "${f1}:1"
+    }
+   },
+   {
+    "op": "GetFunction",
+    "params": {
+     "FunctionName": "${f1}:live"
+    }
+   },
+   {
+    "op": "GetFunction",
+    "params": {
+     "FunctionName": "${f1}:$LATEST"
+    }
+   }
+  ],
+  "expect": "GetFunction for unqualified, :1, :live, and :$LATEST all report Runtime python3.11/python3.12/python3.13 and corresponding RuntimeVersionArn while varying Configuration.Version and FunctionArn suffix.",
+  "name": "r1b_08_get_function_qualifiers_and_url_config_metadata",
+  "service": "lambda"
+ },
+ {
+  "resources": {
+   "f1": "function",
+   "f2": "function"
+  },
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "Timeout": 3,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "def handler(event, context):\n    return {'ok': True}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f2}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "Timeout": 3,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "def handler(event, context):\n    return {'dest': True}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "PutFunctionConcurrency",
+    "params": {
+     "FunctionName": "${f1}",
+     "ReservedConcurrentExecutions": 0
+    }
+   },
+   {
+    "op": "GetFunctionConcurrency",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "PutFunctionEventInvokeConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "MaximumRetryAttempts": 1,
+     "MaximumEventAgeInSeconds": 120,
+     "DestinationConfig": {
+      "OnSuccess": {
+       "Destination": "${1.FunctionArn}"
+      }
+     }
+    }
+   },
+   {
+    "op": "GetFunctionEventInvokeConfig",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "ListFunctionEventInvokeConfigs",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "GetFunction",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "DeleteFunctionConcurrency",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "GetFunction",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   }
+  ],
+  "expect": "GetFunction includes Concurrency.ReservedConcurrentExecutions=0 before deletion and omits Concurrency after DeleteFunctionConcurrency, while reporting Runtime python3.11/python3.12/python3.13 and distinct RuntimeVersionArn across the three runs.",
+  "name": "r1b_09_get_function_with_concurrency_tags_and_event_invoke_config",
+  "service": "lambda"
+ },
+ {
+  "resources": {
+   "f1": "function"
+  },
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "Timeout": 3,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "import os, sys\nCOUNT = 0\ndef handler(event, context):\n    global COUNT\n    COUNT += 1\n    return {'count': COUNT, 'ver': list(sys.version_info[:2]), 'env': os.environ.get('AWS_EXECUTION_ENV')}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "TagResource",
+    "params": {
+     "Resource": "${0.FunctionArn}",
+     "Tags": {
+      "tier": "one",
+      "temp": "drop"
+     }
+    }
+   },
+   {
+    "op": "UntagResource",
+    "params": {
+     "Resource": "${0.FunctionArn}",
+     "TagKeys": [
+      "temp"
+     ]
+    }
+   },
+   {
+    "op": "ListTags",
+    "params": {
+     "Resource": "${0.FunctionArn}"
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "InvocationType": "DryRun",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "InvocationType": "RequestResponse",
+     "LogType": "None",
+     "Qualifier": "$LATEST",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "GetFunction",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   }
+  ],
+  "expect": "DryRun returns StatusCode 204 with empty payload and does not increment COUNT; the RequestResponse Invoke returns count=1 with runtime-specific ver [3,11]/[3,12]/[3,13] and AWS_EXECUTION_ENV, and GetFunction shows Runtime and remaining tag tier='one'.",
+  "name": "r1b_10_invoke_dryrun_qualifier_and_tag_mutations",
+  "service": "lambda"
+ },
+ {
+  "resources": {
+   "f1": "function"
+  },
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "Timeout": 3,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "import os, sys\ndef handler(event, context):\n    return {'ver': list(sys.version_info[:2]), 'env': os.environ.get('AWS_EXECUTION_ENV'), 'txt': 'caf\\u00e9'}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "InvokeWithResponseStream",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionCode",
+    "params": {
+     "FunctionName": "${f1}",
+     "ZipFile": {
+      "$zip": {
+       "lambda_function.py": "def handler(event, context):\n    raise ValueError('stream-fail')\n"
+      }
+     }
+    }
+   },
+   {
+    "op": "InvokeWithResponseStream",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   }
+  ],
+  "expect": "First InvokeWithResponseStream streams JSON containing runtime-specific ver [3,11]/[3,12]/[3,13] and AWS_EXECUTION_ENV; second InvokeWithResponseStream returns ValueError with InvokeComplete ErrorCode across python3.11, python3.12, and python3.13.",
+  "name": "r1b_11_invoke_with_response_stream_success_and_error",
+  "service": "lambda"
+ },
+ {
+  "resources": {
+   "l1": "layer"
+  },
+  "steps": [
+   {
+    "op": "PublishLayerVersion",
+    "params": {
+     "LayerName": "${l1}",
+     "Description": "only-311",
+     "CompatibleRuntimes": [
+      "python3.11"
+     ],
+     "Content": {
+      "ZipFile": {
+       "$zip": {
+        "python/m1.py": "V = 1\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "PublishLayerVersion",
+    "params": {
+     "LayerName": "${l1}",
+     "Description": "current-runtime",
+     "CompatibleRuntimes": [
+      "python3.12"
+     ],
+     "Content": {
+      "ZipFile": {
+       "$zip": {
+        "python/m2.py": "V = 2\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "PublishLayerVersion",
+    "params": {
+     "LayerName": "${l1}",
+     "Description": "only-313",
+     "CompatibleRuntimes": [
+      "python3.13"
+     ],
+     "Content": {
+      "ZipFile": {
+       "$zip": {
+        "python/m3.py": "V = 3\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "PublishLayerVersion",
+    "params": {
+     "LayerName": "${l1}",
+     "Description": "no-runtimes",
+     "Content": {
+      "ZipFile": {
+       "$zip": {
+        "python/m4.py": "V = 4\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "ListLayerVersions",
+    "params": {
+     "LayerName": "${l1}"
+    }
+   },
+   {
+    "op": "ListLayerVersions",
+    "params": {
+     "LayerName": "${l1}",
+     "CompatibleRuntime": "python3.11"
+    }
+   },
+   {
+    "op": "ListLayerVersions",
+    "params": {
+     "LayerName": "${l1}",
+     "CompatibleRuntime": "python3.12"
+    }
+   },
+   {
+    "op": "ListLayerVersions",
+    "params": {
+     "LayerName": "${l1}",
+     "CompatibleRuntime": "python3.13"
+    }
+   }
+  ],
+  "expect": "Unfiltered ListLayerVersions returns versions 4, 3, 2, 1; version 4 (no CompatibleRuntimes) is excluded by every CompatibleRuntime filter; version 2 moves between python3.11, python3.12, and python3.13 runs so the filtered version lists differ across all three runtimes.",
+  "name": "r1b_12_list_layer_versions_filtered_by_compatible_runtime",
+  "service": "lambda"
+ },
+ {
+  "resources": {
+   "l1": "layer",
+   "f1": "function"
+  },
+  "steps": [
+   {
+    "op": "PublishLayerVersion",
+    "params": {
+     "LayerName": "${l1}",
+     "CompatibleRuntimes": [
+      "python3.11",
+      "python3.13"
+     ],
+     "Content": {
+      "ZipFile": {
+       "$zip": {
+        "python/lib/python3.11/site-packages/rt_pick.py": "TAG = 'from_311'\n",
+        "python/lib/python3.12/site-packages/rt_pick.py": "TAG = 'from_312'\n",
+        "python/lib/python3.13/site-packages/rt_pick.py": "TAG = 'from_313'\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "Timeout": 3,
+     "Layers": [
+      "${0.LayerVersionArn}"
+     ],
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "import sys, rt_pick\n\ndef handler(event, context):\n    opt_paths = [p for p in sys.path if p.startswith('/opt')]\n    return {'tag': rt_pick.TAG, 'ver': list(sys.version_info[:2]), 'opt_paths': opt_paths}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "GetFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   }
+  ],
+  "expect": "Attaching the layer succeeds on all three runtimes even though CompatibleRuntimes omits python3.12; Invoke returns tag 'from_311', 'from_312', or 'from_313' and runtime-specific /opt/python/lib/python3.X/site-packages in opt_paths.",
+  "name": "r1b_13_layer_runtime_specific_site_packages_resolution",
+  "service": "lambda"
+ },
+ {
+  "resources": {
+   "l1": "layer",
+   "f1": "function"
+  },
+  "steps": [
+   {
+    "op": "PublishLayerVersion",
+    "params": {
+     "LayerName": "${l1}",
+     "CompatibleRuntimes": [
+      "python3.12"
+     ],
+     "Content": {
+      "ZipFile": {
+       "$zip": {
+        "python/shared_opt.py": "SHARED = 'yes'\n",
+        "python/lib/python3.12/site-packages/only312.py": "VAL = 312\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "Timeout": 3,
+     "Layers": [
+      "${0.LayerVersionArn}"
+     ],
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "import sys, shared_opt\n\ndef handler(event, context):\n    try:\n        import only312\n        v = only312.VAL\n    except ModuleNotFoundError:\n        v = 'missing'\n    return {'shared': shared_opt.SHARED, 'only312': v, 'ver': list(sys.version_info[:2])}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   }
+  ],
+  "expect": "shared_opt imports on all three runtimes, while only312 returns 312 exclusively on python3.12 and 'missing' on python3.11 and python3.13 because only /opt/python/lib/python3.X/site-packages matching the active runtime is on sys.path.",
+  "name": "r1b_14_layer_only_python312_site_packages_fails_other_runtimes",
+  "service": "lambda"
+ },
+ {
+  "resources": {
+   "l1": "layer",
+   "f1": "function"
+  },
+  "steps": [
+   {
+    "op": "PublishLayerVersion",
+    "params": {
+     "LayerName": "${l1}",
+     "CompatibleRuntimes": [
+      "python3.12",
+      "nodejs20.x"
+     ],
+     "Content": {
+      "ZipFile": {
+       "$zip": {
+        "python/clash.py": "WHERE = 'opt_python'\n",
+        "python/lib/python3.11/site-packages/clash.py": "WHERE = 'opt_311'\n",
+        "python/lib/python3.12/site-packages/clash.py": "WHERE = 'opt_312'\n",
+        "python/lib/python3.13/site-packages/clash.py": "WHERE = 'opt_313'\n",
+        "python/task_clash.py": "WHERE = 'opt_python'\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "Timeout": 3,
+     "Layers": [
+      "${0.LayerVersionArn}"
+     ],
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "task_clash.py": "WHERE = 'var_task'\n",
+        "lambda_function.py": "import sys, clash, task_clash\n\ndef handler(event, context):\n    paths = [p for p in sys.path if p.startswith(('/var/task', '/opt'))]\n    return {'clash': clash.WHERE, 'task_clash': task_clash.WHERE, 'paths': paths}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   }
+  ],
+  "expect": "task_clash resolves to 'var_task' on all runtimes; paths contains /opt/python/lib/python3.11, 3.12, or 3.13 site-packages in runtime-specific order relative to /opt/python, and clash.WHERE exposes precedence between /opt/python and /opt/python/lib/python3.X/site-packages.",
+  "name": "r1b_15_layer_sys_path_precedence_task_vs_opt_site_packages",
+  "service": "lambda"
+ },
+ {
+  "resources": {
+   "l1": "layer",
+   "f1": "function"
+  },
+  "steps": [
+   {
+    "op": "PublishLayerVersion",
+    "params": {
+     "LayerName": "${l1}",
+     "CompatibleRuntimes": [
+      "python3.12"
+     ],
+     "CompatibleArchitectures": [
+      "x86_64"
+     ],
+     "Content": {
+      "ZipFile": {
+       "$zip": {
+        "python/kept.py": "MSG = 'layer-v1'\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "PublishLayerVersion",
+    "params": {
+     "LayerName": "${l1}",
+     "CompatibleRuntimes": [
+      "python3.12"
+     ],
+     "CompatibleArchitectures": [
+      "arm64"
+     ],
+     "Content": {
+      "ZipFile": {
+       "$zip": {
+        "python/kept.py": "MSG = 'layer-v2'\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "GetLayerVersion",
+    "params": {
+     "LayerName": "${l1}",
+     "VersionNumber": 1
+    }
+   },
+   {
+    "op": "ListLayerVersions",
+    "params": {
+     "LayerName": "${l1}",
+     "CompatibleArchitecture": "arm64"
+    }
+   },
+   {
+    "op": "ListLayerVersions",
+    "params": {
+     "LayerName": "${l1}",
+     "CompatibleRuntime": "python3.12",
+     "CompatibleArchitecture": "x86_64"
+    }
+   },
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "Timeout": 3,
+     "Layers": [
+      "${0.LayerVersionArn}"
+     ],
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "import sys, kept\ndef handler(event, context):\n    return {'msg': kept.MSG, 'ver': list(sys.version_info[:2])}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "DeleteLayerVersion",
+    "params": {
+     "LayerName": "${l1}",
+     "VersionNumber": 1
+    }
+   },
+   {
+    "op": "GetLayerVersion",
+    "params": {
+     "LayerName": "${l1}",
+     "VersionNumber": 1
+    }
+   },
+   {
+    "op": "ListLayerVersions",
+    "params": {
+     "LayerName": "${l1}"
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   }
+  ],
+  "expect": "GetLayerVersion and ListLayerVersions report runtime-specific CompatibleRuntimes; step 4 (CompatibleRuntime='python3.12' and x86_64) returns version 1 only on python3.12 (unless CompatibleRuntime is substituted); deleting layer v1 makes GetLayerVersion fail with ResourceNotFoundException while Invoke still succeeds with 'layer-v1' and ver [3,11]/[3,12]/[3,13].",
+  "name": "r1b_16_layer_architectures_filter_and_delete_still_invokable",
+  "service": "lambda"
+ },
+ {
+  "resources": {
+   "l1": "layer",
+   "f1": "function"
+  },
+  "steps": [
+   {
+    "op": "PublishLayerVersion",
+    "params": {
+     "LayerName": "${l1}",
+     "CompatibleRuntimes": [
+      "python3.11",
+      "python3.13"
+     ],
+     "Content": {
+      "ZipFile": {
+       "$zip": {
+        "python/lib/python3.11/site-packages/vermod.py": "V = '311'\n",
+        "python/lib/python3.12/site-packages/vermod.py": "V = '312'\n",
+        "python/lib/python3.13/site-packages/vermod.py": "V = '313'\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "Timeout": 3,
+     "Layers": [
+      "${0.LayerVersionArn}"
+     ],
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "import sys\ndef handler(event, context):\n    try:\n        import vermod\n        v = vermod.V\n    except ModuleNotFoundError:\n        v = None\n    return {'vermod': v, 'ver': list(sys.version_info[:2])}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.13"
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "Layers": []
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   }
+  ],
+  "expect": "Step 2 returns vermod '311'/'312'/'313' matching the initial runtime; step 3 switches Runtime to python3.13 while retaining the layer so step 4 returns '313' on all runs; step 5 detaches the layer so step 6 returns vermod=null.",
+  "name": "r1b_17_layer_runtime_switch_and_detach",
+  "service": "lambda"
+ },
+ {
+  "resources": {
+   "f1": "function"
+  },
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "Timeout": 3,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "import os, sys\ndef handler(event, context):\n    return {'ver': list(sys.version_info[:2]), 'env': os.environ.get('AWS_EXECUTION_ENV'), 'fver': context.function_version}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "PublishVersion",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.13"
+    }
+   },
+   {
+    "op": "PublishVersion",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "ListVersionsByFunction",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "GetFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}:1"
+    }
+   },
+   {
+    "op": "GetFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}:$LATEST"
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}:1",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}:$LATEST",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   }
+  ],
+  "expect": "On python3.11 and python3.12, step 2 changes Runtime to python3.13 so step 3 publishes version 2 and ListVersionsByFunction lists $LATEST (3.13), 1 (3.11 or 3.12), and 2 (3.13); on python3.13, step 2 is a no-op so step 3 idempotently returns version 1; Invoke :1 always stays frozen on the initial runtime.",
+  "name": "r1b_18_version_frozen_runtime_and_idempotent_publish_on_noop",
+  "service": "lambda"
+ },
+ {
+  "resources": {
+   "f1": "function"
+  },
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "Timeout": 3,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "import os, sys\ndef handler(event, context):\n    return {'ver': list(sys.version_info[:2]), 'env': os.environ.get('AWS_EXECUTION_ENV'), 'fver': context.function_version}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "PublishVersion",
+    "params": {
+     "FunctionName": "${f1}",
+     "Description": "v1"
+    }
+   },
+   {
+    "op": "CreateAlias",
+    "params": {
+     "FunctionName": "${f1}",
+     "Name": "prod",
+     "FunctionVersion": "1"
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.11",
+     "Description": "switched-to-311"
+    }
+   },
+   {
+    "op": "PublishVersion",
+    "params": {
+     "FunctionName": "${f1}",
+     "Description": "v2"
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}:prod",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}:2",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "UpdateAlias",
+    "params": {
+     "FunctionName": "${f1}",
+     "Name": "prod",
+     "FunctionVersion": "2"
+    }
+   },
+   {
+    "op": "GetAlias",
+    "params": {
+     "FunctionName": "${f1}",
+     "Name": "prod"
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}:prod",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   }
+  ],
+  "expect": "Step 5 invokes alias prod pointing to v1 and returns ver [3,11]/[3,12]/[3,13] with fver '1'; step 6 invokes v2 on python3.11; after UpdateAlias to v2, step 9 invokes prod on python3.11 with fver '2'.",
+  "name": "r1b_19_alias_pinned_to_v1_survives_runtime_change_then_updates",
+  "service": "lambda"
+ },
+ {
+  "resources": {
+   "f1": "function"
+  },
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "Timeout": 3,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "import sys\nCOUNT = 0\ndef handler(event, context):\n    global COUNT\n    COUNT += 1\n    return {'count': COUNT, 'ver': list(sys.version_info[:2]), 'fver': context.function_version}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "CreateAlias",
+    "params": {
+     "FunctionName": "${f1}",
+     "Name": "dev",
+     "FunctionVersion": "$LATEST"
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}:dev",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.13"
+    }
+   },
+   {
+    "op": "GetAlias",
+    "params": {
+     "FunctionName": "${f1}",
+     "Name": "dev"
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}:dev",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "DeleteAlias",
+    "params": {
+     "FunctionName": "${f1}",
+     "Name": "dev"
+    }
+   }
+  ],
+  "expect": "Step 2 returns ver [3,11]/[3,12]/[3,13] with count 1 and fver '$LATEST'; after updating $LATEST to python3.13, alias dev still points to '$LATEST' and step 5 runs python3.13, resetting COUNT to 1 on python3.11 and python3.12 runs.",
+  "name": "r1b_20_alias_pointing_to_latest_follows_runtime_change",
+  "service": "lambda"
+ },
+ {
+  "resources": {
+   "f1": "function"
+  },
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "Timeout": 3,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "import os, sys\nCOUNT = 0\ndef handler(event, context):\n    global COUNT\n    COUNT += 1\n    return {\n        'count': COUNT,\n        'ver': list(sys.version_info[:2]),\n        'fver': context.function_version,\n        'step': os.environ.get('STEP')\n    }\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "PublishVersion",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "CreateAlias",
+    "params": {
+     "FunctionName": "${f1}",
+     "Name": "v1a",
+     "FunctionVersion": "1"
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}:v1a",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}:v1a",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}:$LATEST",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.13",
+     "Environment": {
+      "Variables": {
+       "STEP": "after"
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}:$LATEST",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}:v1a",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   }
+  ],
+  "expect": "Updating $LATEST to python3.13 and STEP='after' resets $LATEST's execution environment (count=1, ver=[3,13], step='after'), while alias v1a remains isolated on the original runtime (ver [3,11]/[3,12]/[3,13], step=null) with its warm counter continuing to 3.",
+  "name": "r1b_21_version_alias_and_latest_isolated_execution_environments",
+  "service": "lambda"
+ },
+ {
+  "resources": {
+   "f1": "function"
+  },
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "Timeout": 3,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "import sys\ndef handler(event, context):\n    return {'ver': list(sys.version_info[:2])}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.13",
+     "Description": "rev-bump"
+    }
+   },
+   {
+    "op": "PublishVersion",
+    "params": {
+     "FunctionName": "${f1}",
+     "RevisionId": "${0.RevisionId}"
+    }
+   },
+   {
+    "op": "PublishVersion",
+    "params": {
+     "FunctionName": "${f1}",
+     "RevisionId": "${1.RevisionId}"
+    }
+   },
+   {
+    "op": "CreateAlias",
+    "params": {
+     "FunctionName": "${f1}",
+     "Name": "cur",
+     "FunctionVersion": "1"
+    }
+   },
+   {
+    "op": "UpdateAlias",
+    "params": {
+     "FunctionName": "${f1}",
+     "Name": "cur",
+     "Description": "bad-rev",
+     "RevisionId": "${0.RevisionId}"
+    }
+   },
+   {
+    "op": "UpdateAlias",
+    "params": {
+     "FunctionName": "${f1}",
+     "Name": "cur",
+     "Description": "good-rev",
+     "RevisionId": "${4.RevisionId}"
+    }
+   }
+  ],
+  "expect": "Step 0 reports Runtime python3.11/python3.12/python3.13; step 1 bumps RevisionId and sets python3.13; PublishVersion with stale RevisionId from step 0 fails with PreconditionFailedException while step 3 succeeds; UpdateAlias with wrong RevisionId fails with PreconditionFailedException while step 6 succeeds.",
+  "name": "r1b_22_publish_version_and_alias_revision_id_after_runtime_change",
+  "service": "lambda"
+ },
+ {
+  "resources": {
+   "f1": "function"
+  },
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python2.7",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "Timeout": 3,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "def handler(e, c):\n    return 1\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.6",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "Timeout": 3,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "def handler(e, c):\n    return 1\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.7",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "Timeout": 3,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "def handler(e, c):\n    return 1\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.8",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "Timeout": 3,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "def handler(e, c):\n    return 1\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "Timeout": 3,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "import sys\ndef handler(e, c):\n    return list(sys.version_info[:2])\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "GetFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   }
+  ],
+  "expect": "Steps 0-3 fail with InvalidParameterValueException stating each deprecated runtime (python2.7, python3.6, python3.7, python3.8) is no longer supported for creating or updating functions; step 4 succeeds and step 5 reports Runtime python3.11/python3.12/python3.13.",
+  "name": "r1b_24_create_function_deprecated_python_runtimes",
+  "service": "lambda"
+ },
+ {
+  "resources": {
+   "f1": "function"
+  },
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.99",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "Timeout": 3,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "def handler(e, c):\n    return 1\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "Timeout": 3,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "def handler(e, c):\n    return 1\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "PYTHON3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "Timeout": 3,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "def handler(e, c):\n    return 1\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12.0",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "Timeout": 3,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "def handler(e, c):\n    return 1\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "Timeout": 3,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "def handler(e, c):\n    return 1\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "Timeout": 3,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "import sys\ndef handler(e, c):\n    return list(sys.version_info[:2])\n"
+       }
+      }
+     }
+    }
+   }
+  ],
+  "expect": "Steps 0-4 fail with ValidationException for invalid enum values (distinct from deprecated InvalidParameterValueException); step 5 creates the function with Runtime python3.11/python3.12/python3.13.",
+  "name": "r1b_25_create_function_invalid_unknown_runtime_names",
+  "service": "lambda"
+ },
+ {
+  "resources": {
+   "f1": "function"
+  },
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "Timeout": 3,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "import sys\ndef handler(e, c):\n    return list(sys.version_info[:2])\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.7"
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.8"
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.99"
+    }
+   },
+   {
+    "op": "GetFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   }
+  ],
+  "expect": "Updating to python3.7 or python3.8 fails with InvalidParameterValueException and updating to python3.99 fails with ValidationException; GetFunctionConfiguration and Invoke confirm the function stays untouched on python3.11, python3.12, or python3.13.",
+  "name": "r1b_26_update_function_config_deprecated_and_invalid_runtimes",
+  "service": "lambda"
+ },
+ {
+  "resources": {
+   "l1": "layer"
+  },
+  "steps": [
+   {
+    "op": "PublishLayerVersion",
+    "params": {
+     "LayerName": "${l1}",
+     "CompatibleRuntimes": [
+      "python3.7",
+      "python3.8"
+     ],
+     "Content": {
+      "ZipFile": {
+       "$zip": {
+        "python/old.py": "X = 1\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "PublishLayerVersion",
+    "params": {
+     "LayerName": "${l1}",
+     "CompatibleRuntimes": [
+      "python3.99"
+     ],
+     "Content": {
+      "ZipFile": {
+       "$zip": {
+        "python/bad.py": "X = 2\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "PublishLayerVersion",
+    "params": {
+     "LayerName": "${l1}",
+     "CompatibleRuntimes": [
+      "python3.12"
+     ],
+     "Content": {
+      "ZipFile": {
+       "$zip": {
+        "python/cur.py": "X = 3\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "ListLayerVersions",
+    "params": {
+     "LayerName": "${l1}",
+     "CompatibleRuntime": "python3.99"
+    }
+   },
+   {
+    "op": "ListLayerVersions",
+    "params": {
+     "LayerName": "${l1}",
+     "CompatibleRuntime": "python3.7"
+    }
+   },
+   {
+    "op": "ListLayerVersions",
+    "params": {
+     "LayerName": "${l1}",
+     "CompatibleRuntime": "python3.12"
+    }
+   }
+  ],
+  "expect": "PublishLayerVersion accepts deprecated python3.7/python3.8 (v1) but rejects unknown python3.99 with ValidationException; ListLayerVersions rejects python3.99 with ValidationException, returns v1 for python3.7, and step 2/5 reflect the substituted runtime across 3.11/3.12/3.13.",
+  "name": "r1b_27_layer_publish_and_list_deprecated_and_invalid_runtimes",
+  "service": "lambda"
+ },
+ {
+  "resources": {
+   "f1": "function"
+  },
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "PackageType": "Zip",
+     "Timeout": 3,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "def handler(e, c):\n    return 1\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "PackageType": "Zip",
+     "Timeout": 3,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "def handler(e, c):\n    return 1\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "Timeout": 3,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "import sys\ndef handler(e, c):\n    return list(sys.version_info[:2])\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "GetFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   }
+  ],
+  "expect": "Omitting Runtime or Handler for a Zip function fails with InvalidParameterValueException ('Runtime and Handler are mandatory parameters for functions created with deployment packages.'); step 2 succeeds with Runtime python3.11/python3.12/python3.13.",
+  "name": "r1b_28_create_function_missing_runtime_or_handler_validation",
+  "service": "lambda"
+ },
+ {
+  "resources": {
+   "f1": "function"
+  },
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "missing_mod.handler",
+     "Timeout": 3,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "def handler(e, c):\n    return 'ok'\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "Handler": "lambda_function.handler"
+    }
+   },
+   {
+    "op": "UpdateFunctionCode",
+    "params": {
+     "FunctionName": "${f1}",
+     "ZipFile": {
+      "$zip": {
+       "lambda_function.py": "import no_such_package_xyz\ndef handler(e, c):\n    return 'ok'\n"
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionCode",
+    "params": {
+     "FunctionName": "${f1}",
+     "ZipFile": {
+      "$zip": {
+       "lambda_function.py": "import sys\ndef handler(e, c):\n    return {'ver': list(sys.version_info[:2])}\n"
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   }
+  ],
+  "expect": "Steps 1 and 4 return FunctionError 'Unhandled' with errorType 'Runtime.ImportModuleError', exact 'Unable to import module ...: No module named ...' message, and empty stackTrace; step 6 recovers and returns ver [3,11]/[3,12]/[3,13].",
+  "name": "r1b_29_import_error_missing_module_and_missing_dependency",
+  "service": "lambda"
+ },
+ {
+  "resources": {
+   "f1": "function",
+   "f2": "function"
+  },
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "Timeout": 3,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "import asynchat, sys\ndef handler(e, c):\n    return {'mod': 'asynchat', 'ver': list(sys.version_info[:2])}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f2}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "Timeout": 3,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "import imghdr, sys\ndef handler(e, c):\n    return {'mod': 'imghdr', 'ver': list(sys.version_info[:2])}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f2}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   }
+  ],
+  "expect": "Three-way split: on python3.11 both asynchat and imghdr succeed; on python3.12 f1 fails with Runtime.ImportModuleError (asynchat removed in 3.12) while f2 succeeds; on python3.13 both fail with Runtime.ImportModuleError (imghdr removed in 3.13).",
+  "name": "r1b_30_import_error_stdlib_removed_across_311_312_313",
+  "service": "lambda"
+ },
+ {
+  "resources": {
+   "f1": "function",
+   "f2": "function"
+  },
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "Timeout": 3,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "import sys\ntype IntList = list[int]\ndef handler(e, c):\n    val = f\"{\"nested\"}\"\n    return {'val': val, 'ver': list(sys.version_info[:2])}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f2}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "Timeout": 3,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "import sys\ntype Box[T = int] = list[T]\ndef handler(e, c):\n    return {'ok': True, 'ver': list(sys.version_info[:2])}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f2}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   }
+  ],
+  "expect": "Three-way split with Runtime.UserCodeSyntaxError: on python3.11 both f1 (PEP 695/701) and f2 (PEP 696) fail at import with Runtime.UserCodeSyntaxError; on python3.12 f1 succeeds while f2 fails; on python3.13 both succeed.",
+  "name": "r1b_31_import_error_syntax_pep701_pep695_and_pep696",
+  "service": "lambda"
+ },
+ {
+  "resources": {
+   "f1": "function"
+  },
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "Timeout": 3,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "import os\nwith open('/tmp/init_fail.txt', 'w') as f:\n    f.write('ran')\nraise ValueError('top-level-boom')\ndef handler(e, c):\n    return 'never'\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionCode",
+    "params": {
+     "FunctionName": "${f1}",
+     "ZipFile": {
+      "$zip": {
+       "lambda_function.py": "import os, sys\ndef handler(e, c):\n    return {'leftover': os.path.exists('/tmp/init_fail.txt'), 'ver': list(sys.version_info[:2])}\n"
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   }
+  ],
+  "expect": "Steps 1 and 2 both return FunctionError 'Unhandled' with errorType 'ValueError' (not Runtime.ImportModuleError) and stackTrace formatting from python3.11/python3.12/python3.13; step 4 confirms fresh environment (leftover=false) and runtime-specific ver.",
+  "name": "r1b_32_import_time_value_error_not_wrapped_and_retries_init",
+  "service": "lambda"
+ },
+ {
+  "resources": {
+   "f1": "function"
+  },
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "nodot",
+     "Timeout": 3,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "import sys\ndef handler(e, c):\n    return list(sys.version_info[:2])\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "Handler": "lambda_function."
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "Handler": ".handler"
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "Handler": "Assembly::Namespace.Class::Method"
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "Handler": "lambda_function.handler"
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   }
+  ],
+  "expect": "API accepts all four malformed Python handler strings; Invoke returns Runtime.MalformedHandlerName / Runtime.HandlerNotFound / Runtime.ImportModuleError with awslambdaric-specific messages across python3.11, python3.12, and python3.13, then step 9 returns [3,11]/[3,12]/[3,13].",
+  "name": "r1b_33_handler_malformed_names",
+  "service": "lambda"
+ },
+ {
+  "resources": {
+   "f1": "function"
+  },
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.missing_fn",
+     "Timeout": 3,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "import sys\nNOT_CALLABLE = 42\nclass Dummy:\n    def __init__(self, event, context):\n        self.event = event\ndef valid(event, context):\n    return list(sys.version_info[:2])\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "Handler": "lambda_function.NOT_CALLABLE"
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "Handler": "lambda_function.Dummy"
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "Handler": "lambda_function.valid"
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   }
+  ],
+  "expect": "missing_fn raises Runtime.HandlerNotFound; NOT_CALLABLE raises TypeError ('int' object is not callable); Dummy instantiates and fails JSON serialization with Runtime.MarshalError; valid returns [3,11]/[3,12]/[3,13]. Error payload and stackTrace details are compared across all three runtimes.",
+  "name": "r1b_34_handler_missing_non_callable_and_class_attributes",
+  "service": "lambda"
+ },
+ {
+  "resources": {
+   "f1": "function"
+  },
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.zero_args",
+     "Timeout": 3,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "import sys\ndef zero_args():\n    return 0\ndef one_arg(event):\n    return 1\ndef three_args(event, context, extra):\n    return 3\nasync def async_fn(event, context):\n    return {'async': True}\ndef varargs_fn(*args):\n    return {'argc': len(args), 'ver': list(sys.version_info[:2])}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "Handler": "lambda_function.one_arg"
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "Handler": "lambda_function.three_args"
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "Handler": "lambda_function.async_fn"
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "Handler": "lambda_function.varargs_fn"
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   }
+  ],
+  "expect": "zero_args, one_arg, and three_args fail with TypeError; async_fn is not awaited by Python Lambda and fails with Runtime.MarshalError (Object of type coroutine is not JSON serializable); varargs_fn succeeds with argc=2 and runtime-specific ver [3,11]/[3,12]/[3,13].",
+  "name": "r1b_35_handler_wrong_signatures_and_async_coroutine",
+  "service": "lambda"
+ },
+ {
+  "resources": {
+   "f1": "function"
+  },
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "sub/app.run",
+     "Timeout": 3,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "sub/app.py": "import sys\ndef run(e, c):\n    return {'where': 'sub/app', 'ver': list(sys.version_info[:2])}\n",
+        "pkg/__init__.py": "",
+        "pkg/mod.py": "import sys\ndef go(e, c):\n    return {'where': 'pkg.mod', 'ver': list(sys.version_info[:2])}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "Handler": "pkg.mod.go"
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "Handler": "sub\\app.run"
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   }
+  ],
+  "expect": "Both 'sub/app.run' (slash-separated path supported by awslambdaric) and 'pkg.mod.go' succeed returning ver [3,11]/[3,12]/[3,13]; Windows backslash 'sub\\app.run' fails with Runtime.ImportModuleError on all three Linux runtimes.",
+  "name": "r1b_36_handler_slash_subdir_dotted_package_and_backslash",
+  "service": "lambda"
+ },
+ {
+  "resources": {
+   "f1": "function"
+  },
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "Timeout": 1,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "import os, sys, time\nCOUNT = 0\ndef handler(event, context):\n    global COUNT\n    if event.get('sleep'):\n        time.sleep(3)\n    COUNT += 1\n    p = '/tmp/r1b_37.txt'\n    existed = os.path.exists(p)\n    with open(p, 'w') as f:\n        f.write(str(COUNT))\n    return {'count': COUNT, 'tmp_existed': existed, 'ver': list(sys.version_info[:2])}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"sleep\": true}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   }
+  ],
+  "expect": "Steps 1-2 reuse the container (count 1->2, tmp_existed false->true) with ver [3,11]/[3,12]/[3,13]; step 3 times out with FunctionError 'Unhandled' (comparing Sandbox.Timedout / errorMessage format between AL2 python3.11 and AL2023 python3.12/python3.13); step 4 starts fresh (count=1, tmp_existed=false).",
+  "name": "r1b_37_timeout_resets_execution_environment_and_tmp",
+  "service": "lambda"
+ },
+ {
+  "resources": {
+   "f1": "function"
+  },
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "Timeout": 3,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "import os, sys\nCOUNT = 0\ndef handler(event, context):\n    global COUNT\n    mode = event.get('mode', 'ok')\n    if mode == 'raise':\n        raise ValueError('keep-env')\n    if mode == 'exit0':\n        sys.exit(0)\n    if mode == 'exit1':\n        sys.exit(1)\n    if mode == 'exit_str':\n        sys.exit('bye-msg')\n    COUNT += 1\n    p = '/tmp/r1b_38.txt'\n    existed = os.path.exists(p)\n    with open(p, 'w') as f:\n        f.write(str(COUNT))\n    return {'count': COUNT, 'tmp_existed': existed, 'ver': list(sys.version_info[:2])}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"mode\": \"ok\"}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"mode\": \"raise\"}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"mode\": \"ok\"}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"mode\": \"exit0\"}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"mode\": \"ok\"}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"mode\": \"exit1\"}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"mode\": \"exit_str\"}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"mode\": \"ok\"}"
+     }
+    }
+   }
+  ],
+  "expect": "ValueError keeps the execution environment alive (step 3 gets count=2, tmp_existed=true), whereas sys.exit(0), sys.exit(1), and sys.exit('bye-msg') all terminate the runtime with Runtime.ExitError and reset count=1 and tmp_existed=false on subsequent invokes across python3.11, python3.12, and python3.13.",
+  "name": "r1b_38_sys_exit_codes_vs_exception_environment_persistence",
+  "service": "lambda"
+ },
+ {
+  "resources": {
+   "f1": "function"
+  },
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "Timeout": 3,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "import os, sys\nCOUNT = 0\ndef handler(event, context):\n    global COUNT\n    mode = event.get('mode', 'ok')\n    if mode == 'os0':\n        try:\n            os._exit(0)\n        finally:\n            with open('/tmp/fin.txt', 'w') as f:\n                f.write('ran')\n    if mode == 'os42':\n        os._exit(42)\n    COUNT += 1\n    p = '/tmp/r1b_39.txt'\n    existed = os.path.exists(p)\n    with open(p, 'w') as f:\n        f.write(str(COUNT))\n    return {\n        'count': COUNT,\n        'tmp_existed': existed,\n        'fin_existed': os.path.exists('/tmp/fin.txt'),\n        'ver': list(sys.version_info[:2])\n    }\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"mode\": \"ok\"}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"mode\": \"os0\"}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"mode\": \"ok\"}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"mode\": \"os42\"}"
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionCode",
+    "params": {
+     "FunctionName": "${f1}",
+     "ZipFile": {
+      "$zip": {
+       "lambda_function.py": "import os\nos._exit(7)\ndef handler(e, c):\n    return 1\n"
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   }
+  ],
+  "expect": "os._exit(0) returns Runtime.ExitError without running finally and resets the container (count=1, tmp_existed=false, fin_existed=false); os._exit(42) and init-time os._exit(7) report exit status 42 and 7 in Runtime.ExitError across python3.11, python3.12, and python3.13.",
+  "name": "r1b_39_os_exit_codes_bypass_finally_and_init_os_exit",
+  "service": "lambda"
+ },
+ {
+  "resources": {
+   "f1": "function"
+  },
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "Timeout": 1,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "import time\ntime.sleep(3)\ndef handler(e, c):\n    return 'never'\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionCode",
+    "params": {
+     "FunctionName": "${f1}",
+     "ZipFile": {
+      "$zip": {
+       "lambda_function.py": "import sys\nsys.exit(3)\ndef handler(e, c):\n    return 'never'\n"
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionCode",
+    "params": {
+     "FunctionName": "${f1}",
+     "ZipFile": {
+      "$zip": {
+       "lambda_function.py": "import os, sys\ndef handler(e, c):\n    return {'ver': list(sys.version_info[:2]), 'env': os.environ.get('AWS_EXECUTION_ENV')}\n"
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   }
+  ],
+  "expect": "Step 1 times out during INIT with FunctionError 'Unhandled' (comparing AL2 python3.11 vs AL2023 python3.12/python3.13 timeout errorType/message); step 3 fails INIT with Runtime.ExitError exit status 3; step 5 recovers with runtime-specific ver and AWS_EXECUTION_ENV.",
+  "name": "r1b_40_init_timeout_and_sys_exit_during_import",
+  "service": "lambda"
+ }
+]

@@ -1,0 +1,2142 @@
+[
+ {
+  "name": "exc_custom_class_hierarchy",
+  "resources": {
+   "f1": "function"
+  },
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.lambda_handler",
+     "Timeout": 3,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "pkg/__init__.py": "",
+        "pkg/errors.py": "class SubmoduleError(ValueError):\n    pass\n\nclass CustomStrError(Exception):\n    def __str__(self):\n        return 'formatted:' + str(self.args[0])\n",
+        "lambda_function.py": "from pkg.errors import SubmoduleError, CustomStrError\nCOUNT = 0\n\ndef lambda_handler(event, context):\n    global COUNT\n    COUNT += 1\n    case = event.get('case')\n    if case == 'submodule':\n        raise SubmoduleError('from pkg')\n    if case == 'multi_arg':\n        raise SubmoduleError(1, 'two', True)\n    if case == 'custom_str':\n        raise CustomStrError(99)\n    if case == 'empty':\n        raise SubmoduleError()\n    return {'count': COUNT}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"case\": \"submodule\"}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"case\": \"multi_arg\"}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"case\": \"custom_str\"}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"case\": \"empty\"}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"case\": \"ok\"}"
+     }
+    }
+   }
+  ],
+  "expect": "All three runtimes report FunctionError='Unhandled' with unqualified errorType ('SubmoduleError', 'CustomStrError'), str(exc) as errorMessage (empty string for no-arg, tuple repr for multi-arg), and keep the sandbox warm so the final count is 5. Minor stackTrace formatting differences may occur between python3.11 and python3.12/3.13 around PEP 657 caret lines.",
+  "service": "lambda"
+ },
+ {
+  "name": "exc_chained_from_and_context",
+  "resources": {
+   "f1": "function"
+  },
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.lambda_handler",
+     "Timeout": 3,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "def inner():\n    raise ValueError('root cause')\n\ndef lambda_handler(event, context):\n    mode = event['mode']\n    if mode == 'explicit':\n        try:\n            inner()\n        except ValueError as e:\n            raise RuntimeError('outer explicit') from e\n    if mode == 'implicit':\n        try:\n            inner()\n        except ValueError:\n            raise RuntimeError('outer implicit')\n    if mode == 'suppressed':\n        try:\n            inner()\n        except ValueError:\n            raise RuntimeError('outer clean') from None\n    return 'ok'\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"mode\": \"explicit\"}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"mode\": \"implicit\"}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"mode\": \"suppressed\"}"
+     }
+    }
+   }
+  ],
+  "expect": "Across python3.11, python3.12 and python3.13, awslambdaric formats stackTrace from the outermost traceback only (excluding __cause__ and __context__ chains from the JSON response payload), returning errorType='RuntimeError'. Emulators using traceback.format_exception diverge by leaking chained frames; caret indicators in stackTrace may vary slightly between 3.11 and 3.12/3.13.",
+  "service": "lambda"
+ },
+ {
+  "name": "exc_with_notes_add_note",
+  "resources": {
+   "f1": "function"
+  },
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.lambda_handler",
+     "Timeout": 3,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "def lambda_handler(event, context):\n    e = ValueError('bad input: 日本語')\n    e.add_note('ascii note 1')\n    e.add_note('unicode note: café')\n    raise e\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   }
+  ],
+  "expect": "PEP 678 add_note works on python3.11, python3.12 and python3.13, and awslambdaric omits __notes__ from errorMessage and stackTrace in all three. Crucially, python3.11 escapes '日本語' in errorMessage with \\uXXXX (ensure_ascii=True), while python3.12 and python3.13 return raw UTF-8 characters (ensure_ascii=False).",
+  "service": "lambda"
+ },
+ {
+  "name": "exc_exception_group_and_except_star",
+  "resources": {
+   "f1": "function"
+  },
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.lambda_handler",
+     "Timeout": 3,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "def lambda_handler(event, context):\n    mode = event['mode']\n    if mode == 'group':\n        raise ExceptionGroup('batch', [ValueError('a'), KeyError('b')])\n    if mode == 'partial':\n        try:\n            raise ExceptionGroup('batch', [ValueError('a'), KeyError('b')])\n        except* ValueError:\n            pass\n    if mode == 'nested':\n        raise ExceptionGroup('top', [ExceptionGroup('sub', [TypeError('t')])])\n    return 'done'\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"mode\": \"group\"}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"mode\": \"partial\"}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"mode\": \"nested\"}"
+     }
+    }
+   }
+  ],
+  "expect": "All three runtimes support PEP 654 ExceptionGroup and except* and report errorType='ExceptionGroup' with errorMessage like 'batch (2 sub-exceptions)' / 'batch (1 sub-exception)' and a flat stackTrace without sub-exception trees. Emulators using full traceback.format_exception diverge, and frame lines around except* can differ slightly between 3.11 and 3.12/3.13.",
+  "service": "lambda"
+ },
+ {
+  "name": "exc_nested_function_and_comprehension",
+  "resources": {
+   "f1": "function"
+  },
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.lambda_handler",
+     "Timeout": 3,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "def inner(x):\n    fn = lambda v: 10 // v\n    return [fn(n) for n in [2, x]]\n\ndef middle(x):\n    return inner(x)\n\ndef outer(x):\n    return middle(x)\n\ndef lambda_handler(event, context):\n    return outer(0)\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   }
+  ],
+  "expect": "Direct python3.11 vs python3.12/3.13 difference from PEP 709 comprehension inlining: python3.11 includes an extra stackTrace frame 'in <listcomp>' between inner and <lambda>, whereas python3.12 and python3.13 omit the '<listcomp>' frame completely.",
+  "service": "lambda"
+ },
+ {
+  "name": "exc_non_ascii_messages_and_types",
+  "resources": {
+   "f1": "function"
+  },
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.lambda_handler",
+     "Timeout": 3,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "class CaféError(Exception):\n    pass\n\ndef lambda_handler(event, context):\n    mode = event['mode']\n    if mode == 'jp':\n        raise ValueError('エラー: こんにちは')\n    if mode == 'emoji':\n        raise RuntimeError('boom 🚀🔥')\n    if mode == 'type':\n        raise CaféError('résumé — naïve')\n    return 'ok'\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"mode\": \"jp\"}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"mode\": \"emoji\"}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"mode\": \"type\"}"
+     }
+    }
+   }
+  ],
+  "expect": "On python3.11, non-ASCII characters in both errorMessage and errorType ('CaféError') are ASCII-escaped as \\uXXXX (and surrogate pairs for emoji) in the JSON error body; on python3.12 and python3.13 they are emitted as raw UTF-8 characters.",
+  "service": "lambda"
+ },
+ {
+  "name": "exc_long_message_and_deep_recursion",
+  "resources": {
+   "f1": "function"
+  },
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.lambda_handler",
+     "Timeout": 3,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "def recurse(n):\n    return recurse(n + 1)\n\ndef lambda_handler(event, context):\n    mode = event['mode']\n    if mode == 'long':\n        raise ValueError('A' * 20000)\n    if mode == 'recursion':\n        return recurse(0)\n    return 'ok'\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"mode\": \"long\"}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"mode\": \"recursion\"}"
+     }
+    }
+   }
+  ],
+  "expect": "The 20,000-character errorMessage is preserved without truncation on all runtimes. For RecursionError, stackTrace frame count and message wording differ across python3.11, python3.12 and python3.13 due to bootstrap call depth and Python 3.12+ C-frame elimination.",
+  "service": "lambda"
+ },
+ {
+  "name": "exc_base_exception_and_sys_exit",
+  "resources": {
+   "f1": "function"
+  },
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.lambda_handler",
+     "Timeout": 3,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "import os, sys\nCOUNT = 0\n\nclass CustomBase(BaseException):\n    pass\n\ndef lambda_handler(event, context):\n    global COUNT\n    COUNT += 1\n    mode = event['mode']\n    if mode == 'base':\n        raise CustomBase('base err')\n    if mode == 'sysexit0':\n        sys.exit(0)\n    if mode == 'sysexit2':\n        sys.exit(2)\n    if mode == 'osexit':\n        os._exit(1)\n    return {'count': COUNT}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"mode\": \"ok\"}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"mode\": \"base\"}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"mode\": \"ok\"}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"mode\": \"sysexit2\"}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"mode\": \"ok\"}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"mode\": \"osexit\"}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"mode\": \"ok\"}"
+     }
+    }
+   }
+  ],
+  "expect": "sys.exit(2) and os._exit(1) terminate the runtime process with Runtime.ExitError and force a cold start (resetting COUNT to 1) on all three runtimes, whereas CustomBase(BaseException) tests whether awslambdaric catches BaseException vs lets it exit the interpreter (potentially differing by awslambdaric version across 3.11/3.12/3.13).",
+  "service": "lambda"
+ },
+ {
+  "name": "init_missing_handler_module",
+  "resources": {
+   "f1": "function"
+  },
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "nonexistent_mod.lambda_handler",
+     "Timeout": 3,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "def lambda_handler(event, context):\n    return 'never'\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   }
+  ],
+  "expect": "All three runtimes return FunctionError='Unhandled', errorType='Runtime.ImportModuleError', errorMessage=\"Unable to import module 'nonexistent_mod': No module named 'nonexistent_mod'\", stackTrace=[], and an empty or init-phase requestId; emulators often emit ModuleNotFoundError with a non-empty stackTrace instead.",
+  "service": "lambda"
+ },
+ {
+  "name": "init_missing_handler_attribute_and_malformed",
+  "resources": {
+   "f1": "function"
+  },
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.missing_fn",
+     "Timeout": 3,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "def other_fn(event, context):\n    return 'ok'\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "Handler": "no_dot_handler"
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "Handler": "lambda_function.other_fn"
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   }
+  ],
+  "expect": "Tests Runtime.HandlerNotFound (empty stackTrace) and Runtime.MalformedHandlerName (empty stackTrace) before fixing Handler via UpdateFunctionConfiguration. Consistent across 3.11/3.12/3.13, though awslambdaric requestId handling during init errors can differ between 3.11 and 3.12/3.13.",
+  "service": "lambda"
+ },
+ {
+  "name": "init_syntax_error_and_312_fstring_syntax",
+  "resources": {
+   "f1": "function"
+  },
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.lambda_handler",
+     "Timeout": 3,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "d = {'k': 'val'}\ns = f\"{d[\"k\"]}\"\ndef lambda_handler(event, context):\n    return {'s': s}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionCode",
+    "params": {
+     "FunctionName": "${f1}",
+     "ZipFile": {
+      "$zip": {
+       "lambda_function.py": "def broken(:\n    return 1\n"
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   }
+  ],
+  "expect": "First invoke is a sharp runtime split: PEP 701 nested quotes in f-strings fail at import time on python3.11 with Runtime.UserCodeSyntaxError, but succeed returning {'s': 'val'} on python3.12 and python3.13. Second invoke triggers Runtime.UserCodeSyntaxError on all three runtimes to compare stackTrace line/caret formatting.",
+  "service": "lambda"
+ },
+ {
+  "name": "init_runtime_exception_at_module_top_level",
+  "resources": {
+   "f1": "function"
+  },
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.lambda_handler",
+     "Timeout": 3,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "def fail_init(x):\n    return 1 // x\n\nVAL = fail_init(0)\n\ndef lambda_handler(event, context):\n    return VAL\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   }
+  ],
+  "expect": "Module-level ZeroDivisionError during init reports errorType='ZeroDivisionError' (not Runtime.ImportModuleError) with stackTrace frames in /var/task/lambda_function.py on all three runtimes, and the second invoke retries init cleanly rather than caching a broken module; PEP 657 caret formatting in stackTrace differs subtly between 3.11 and 3.12/3.13.",
+  "service": "lambda"
+ },
+ {
+  "name": "init_transitive_import_error_in_package",
+  "resources": {
+   "f1": "function"
+  },
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "pkg.entry.handler",
+     "Timeout": 3,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "pkg/__init__.py": "",
+        "pkg/entry.py": "import pkg.sub\ndef handler(event, context):\n    return 'ok'\n",
+        "pkg/sub.py": "import _definitely_missing_mod_xyz\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionCode",
+    "params": {
+     "FunctionName": "${f1}",
+     "ZipFile": {
+      "$zip": {
+       "pkg/__init__.py": "",
+       "pkg/entry.py": "import pkg.sub\ndef handler(event, context):\n    return 'ok'\n",
+       "pkg/sub.py": "from json import nonexistent_symbol_xyz\n"
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   }
+  ],
+  "expect": "Both missing transitive module and bad 'from json import ...' during init are wrapped by awslambdaric as Runtime.ImportModuleError with stackTrace=[] on python3.11, python3.12 and python3.13. The errorMessage wording for 'cannot import name' is checked across runtimes (3.12+ added path info / suggestions on some ImportErrors).",
+  "service": "lambda"
+ },
+ {
+  "name": "call_handler_signature_and_not_callable",
+  "resources": {
+   "f1": "function"
+  },
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.zero_args",
+     "Timeout": 3,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "def zero_args():\n    return 0\n\ndef one_arg(event):\n    return 1\n\ndef three_args(event, context, extra):\n    return 3\n\nnot_callable = 42\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "Handler": "lambda_function.one_arg"
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "Handler": "lambda_function.three_args"
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "Handler": "lambda_function.not_callable"
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   }
+  ],
+  "expect": "All four invalid handlers fail at invoke time with errorType='TypeError' and Python's exact argument-count or non-callable message. Because the TypeError occurs at the bootstrap call site before entering user code, stackTrace is empty [] (bootstrap frames stripped) on all three runtimes—a detail emulators frequently get wrong.",
+  "service": "lambda"
+ },
+ {
+  "name": "call_error_caret_and_name_suggestions",
+  "resources": {
+   "f1": "function"
+  },
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.lambda_handler",
+     "Timeout": 3,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "class Box:\n    def __init__(self):\n        self.item = 7\n    def broken(self):\n        return item\n\ndef lambda_handler(event, context):\n    mode = event['mode']\n    if mode == 'self_hint':\n        return Box().broken()\n    if mode == 'stdlib_hint':\n        return math.sqrt(4)\n    if mode == 'nested_key':\n        d = {'a': {'b': 1}}\n        return d['a']['c'] + d['a']['b']\n    return 'ok'\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"mode\": \"self_hint\"}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"mode\": \"stdlib_hint\"}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"mode\": \"nested_key\"}"
+     }
+    }
+   }
+  ],
+  "expect": "Python 3.11 vs 3.12/3.13 difference: NameError suggestions for missing 'self.' ('Did you mean: \\'self.item\\'?') and unimported stdlib ('Did you forget to import \\'math\\'?') are absent on python3.11 and added in python3.12/3.13 (note awslambdaric uses str(exc) for errorMessage, testing whether suggestions appear in errorMessage vs stackTrace), while nested_key exercises PEP 657 caret underlines in stackTrace.",
+  "service": "lambda"
+ },
+ {
+  "name": "init_layer_import_error_and_layer_stacktrace",
+  "resources": {
+   "l1": "layer",
+   "f1": "function"
+  },
+  "steps": [
+   {
+    "op": "PublishLayerVersion",
+    "params": {
+     "LayerName": "${l1}",
+     "CompatibleRuntimes": [
+      "python3.12"
+     ],
+     "Content": {
+      "ZipFile": {
+       "$zip": {
+        "python/layer_mod.py": "def explode(msg):\n    raise ValueError('layer:' + msg)\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "GetLayerVersion",
+    "params": {
+     "LayerName": "${l1}",
+     "VersionNumber": 1
+    }
+   },
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.lambda_handler",
+     "Timeout": 3,
+     "Layers": [
+      "${0.LayerVersionArn}"
+     ],
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "import layer_mod\ndef lambda_handler(event, context):\n    return layer_mod.explode(event['msg'])\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "GetFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"msg\": \"boom\"}"
+     }
+    }
+   }
+  ],
+  "expect": "GetLayerVersion CompatibleRuntimes and GetFunctionConfiguration Runtime report the runtime under test (python3.11, python3.12 or python3.13). Invoke produces a stackTrace crossing /var/task/lambda_function.py into /opt/python/layer_mod.py, verifying layer mounting paths and runtime metadata across all three runtimes.",
+  "service": "lambda"
+ },
+ {
+  "name": "ser_non_ascii_unicode_and_surrogates",
+  "resources": {
+   "f1": "function"
+  },
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.lambda_handler",
+     "Timeout": 3,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "def lambda_handler(event, context):\n    mode = event['mode']\n    if mode == 'utf8':\n        return {'jp': 'こんにちは', 'emoji': '🐍🚀', 'combining': 'e\\u0301', 'ключ': 'значение', 'ctrl': '\\n\\t\\r\\x00'}\n    if mode == 'surrogate':\n        return {'bad': '\\ud800'}\n    return 'ok'\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"mode\": \"utf8\"}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"mode\": \"surrogate\"}"
+     }
+    }
+   }
+  ],
+  "expect": "Major python3.11 vs python3.12/3.13 difference: on python3.11 (ensure_ascii=True), 'utf8' escapes all non-ASCII as \\uXXXX and 'surrogate' succeeds as \"\\ud800\"; on python3.12 and python3.13 (ensure_ascii=False), 'utf8' returns raw UTF-8 bytes while a lone surrogate '\\ud800' fails UTF-8 encoding (UnicodeEncodeError / Runtime.MarshalError).",
+  "service": "lambda"
+ },
+ {
+  "name": "ser_decimal_and_namedtuple_marshaller",
+  "resources": {
+   "f1": "function"
+  },
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.lambda_handler",
+     "Timeout": 3,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "from collections import namedtuple\nfrom decimal import Decimal\nPoint = namedtuple('Point', ['x', 'y'])\n\ndef lambda_handler(event, context):\n    mode = event['mode']\n    if mode == 'decimal':\n        return {'d': Decimal('12.34'), 'i': Decimal('5'), 'neg': Decimal('-0.5')}\n    if mode == 'decimal_nan':\n        return {'n': Decimal('NaN')}\n    if mode == 'namedtuple':\n        return Point(3, 4)\n    return 'ok'\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"mode\": \"decimal\"}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"mode\": \"decimal_nan\"}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"mode\": \"namedtuple\"}"
+     }
+    }
+   }
+  ],
+  "expect": "Probes simplejson vs stdlib json marshaling in awslambdaric: simplejson serializes Decimal as JSON numbers (or fails on Decimal('NaN')/uses NaN) and NamedTuple as JSON object {'x':3,'y':4}, whereas stdlib json fails with Runtime.MarshalError on Decimal and serializes NamedTuple as array [3, 4]. Catches both 3.11 vs 3.12/3.13 marshaller differences and emulators using stdlib json.",
+  "service": "lambda"
+ },
+ {
+  "name": "ser_special_floats_nan_inf_negzero",
+  "resources": {
+   "f1": "function"
+  },
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.lambda_handler",
+     "Timeout": 3,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "def lambda_handler(event, context):\n    mode = event['mode']\n    if mode == 'special':\n        return {'nan': float('nan'), 'inf': float('inf'), 'ninf': float('-inf')}\n    if mode == 'edges':\n        return {'neg_zero': -0.0, 'tiny': 1e-308, 'huge': 1.7976931348623157e+308, 'sum': 0.1 + 0.2}\n    return 'ok'\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"mode\": \"special\"}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"mode\": \"edges\"}"
+     }
+    }
+   }
+  ],
+  "expect": "Tests allow_nan serialization (NaN, Infinity, -Infinity) and exact float text representation (-0.0, subnormals, 0.30000000000000004) across python3.11, python3.12 and python3.13; emulators that enforce strict RFC 8259 JSON (allow_nan=False) or normalize -0.0 diverge immediately.",
+  "service": "lambda"
+ },
+ {
+  "name": "ser_large_integers_and_int_str_limit",
+  "resources": {
+   "f1": "function"
+  },
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.lambda_handler",
+     "Timeout": 3,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "def lambda_handler(event, context):\n    mode = event['mode']\n    if mode == 'big':\n        return {'i64_max': (1 << 63) - 1, 'i64_over': 1 << 63, 'huge': 10 ** 100, 'neg': -(10 ** 100)}\n    if mode == 'over_limit':\n        return {'too_many_digits': 10 ** 4500}\n    return 'ok'\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"mode\": \"big\"}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"mode\": \"over_limit\"}"
+     }
+    }
+   }
+  ],
+  "expect": "Arbitrary-precision ints up to 4300 digits serialize as exact JSON numbers on python3.11, python3.12 and python3.13. Returning 10**4500 triggers Python's int_max_str_digits ValueError during marshaling, testing whether awslambdaric wraps it as Runtime.MarshalError or ValueError across all three runtimes.",
+  "service": "lambda"
+ },
+ {
+  "name": "ser_bytes_set_datetime_unserializable",
+  "resources": {
+   "f1": "function"
+  },
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.lambda_handler",
+     "Timeout": 3,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "import datetime\n\ndef lambda_handler(event, context):\n    mode = event['mode']\n    if mode == 'bytes':\n        return b'hello'\n    if mode == 'set':\n        return {1, 2, 3}\n    if mode == 'date':\n        return datetime.date(2025, 1, 15)\n    if mode == 'obj':\n        return object()\n    return 'ok'\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"mode\": \"bytes\"}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"mode\": \"set\"}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"mode\": \"date\"}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"mode\": \"obj\"}"
+     }
+    }
+   }
+  ],
+  "expect": "All four unserializable return values must produce FunctionError='Unhandled', errorType='Runtime.MarshalError', stackTrace=[], and 'Unable to marshal response: ...' across python3.11, python3.12 and python3.13; exact TypeError wording differs if simplejson vs stdlib json is used underneath.",
+  "service": "lambda"
+ },
+ {
+  "name": "ser_non_string_dict_keys_and_tuple_key",
+  "resources": {
+   "f1": "function"
+  },
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.lambda_handler",
+     "Timeout": 3,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "def lambda_handler(event, context):\n    mode = event['mode']\n    if mode == 'coerced':\n        return {2: 'int', True: 'bool_t', False: 'bool_f', None: 'none', 1.5: 'float'}\n    if mode == 'tuple_key':\n        return {(1, 2): 'bad'}\n    return 'ok'\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"mode\": \"coerced\"}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"mode\": \"tuple_key\"}"
+     }
+    }
+   }
+  ],
+  "expect": "Scalar dict keys coerce to strings ('2', 'true', 'false', 'null', '1.5') on python3.11, python3.12 and python3.13, while a tuple key fails with Runtime.MarshalError (and errorMessage wording differs slightly between simplejson and stdlib json).",
+  "service": "lambda"
+ },
+ {
+  "name": "ser_circular_reference_and_deep_nesting",
+  "resources": {
+   "f1": "function"
+  },
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.lambda_handler",
+     "Timeout": 3,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "COUNT = 0\n\ndef lambda_handler(event, context):\n    global COUNT\n    COUNT += 1\n    mode = event['mode']\n    if mode == 'list_cycle':\n        a = []\n        a.append(a)\n        return a\n    if mode == 'dict_cycle':\n        d = {}\n        d['self'] = d\n        return d\n    if mode == 'deep':\n        cur = {'leaf': COUNT}\n        for i in range(40):\n            cur = {'n': i, 'child': cur}\n        return cur\n    return {'count': COUNT}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"mode\": \"list_cycle\"}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"mode\": \"dict_cycle\"}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"mode\": \"deep\"}"
+     }
+    }
+   }
+  ],
+  "expect": "Circular list and dict return values fail with Runtime.MarshalError ('Circular reference detected') and empty stackTrace without killing the sandbox, so the third invoke succeeds with leaf=3 across python3.11, python3.12 and python3.13.",
+  "service": "lambda"
+ },
+ {
+  "name": "ser_primitives_none_and_unmarshal_error",
+  "resources": {
+   "f1": "function"
+  },
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.lambda_handler",
+     "Timeout": 3,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "def lambda_handler(event, context):\n    if event is None:\n        return None\n    if isinstance(event, dict) and 'ret' in event:\n        r = event['ret']\n        if r == 'none':\n            return None\n        if r == 'empty_str':\n            return ''\n        if r == 'false':\n            return False\n        if r == 'zero':\n            return 0\n    return [type(event).__name__, event]\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "null"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "[1, 2, 3]"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "\"hello\""
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"ret\": \"empty_str\"}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"ret\": \"false\"}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"ret\": \"zero\"}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{not valid json"
+     }
+    }
+   }
+  ],
+  "expect": "Top-level JSON primitives (null, array, string, false, 0, empty string) round-trip verbatim on python3.11, python3.12 and python3.13. Malformed JSON payload triggers Lambda's InvalidRequestContentException (at the Invoke API layer) or Runtime.UnmarshalError, exposing emulators that mis-handle non-dict JSON events or invalid payloads.",
+  "service": "lambda"
+ },
+ {
+  "name": "stdlib_removed_modules_pep594_and_312",
+  "resources": {
+   "f1": "function"
+  },
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.lambda_handler",
+     "Timeout": 3,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "import importlib.util\n\nMODS_312 = ['asynchat', 'asyncore', 'distutils', 'imp', 'smtpd']\nMODS_313 = ['aifc', 'audioop', 'cgi', 'cgitb', 'chunk', 'crypt', 'imghdr', 'mailcap', 'nntplib', 'pipes', 'sndhdr', 'spwd', 'sunau', 'telnetlib', 'uu', 'xdrlib', 'lib2to3']\n\ndef lambda_handler(event, context):\n    return {\n        'removed_in_312': {m: importlib.util.find_spec(m) is not None for m in MODS_312},\n        'removed_in_313': {m: importlib.util.find_spec(m) is not None for m in MODS_313},\n    }\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   }
+  ],
+  "expect": "Clean 3-way split: python3.11 has both removed_in_312 and removed_in_313 modules present (True); python3.12 has removed_in_312 all False and removed_in_313 all True; python3.13 has both groups all False (PEP 594 dead batteries removed).",
+  "service": "lambda"
+ },
+ {
+  "name": "stdlib_new_312_and_313_apis",
+  "resources": {
+   "f1": "function"
+  },
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.lambda_handler",
+     "Timeout": 3,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "import base64, builtins, calendar, copy, glob, itertools, math, sys, warnings\n\ndef lambda_handler(event, context):\n    out = {\n        'has_batched': hasattr(itertools, 'batched'),\n        'has_sumprod': hasattr(math, 'sumprod'),\n        'has_cal_month': hasattr(calendar, 'Month'),\n        'has_monitoring': hasattr(sys, 'monitoring'),\n        'has_z85encode': hasattr(base64, 'z85encode'),\n        'has_copy_replace': hasattr(copy, 'replace'),\n        'has_deprecated': hasattr(warnings, 'deprecated'),\n        'has_finalization_err': hasattr(builtins, 'PythonFinalizationError'),\n        'has_glob_translate': hasattr(glob, 'translate'),\n    }\n    if out['has_batched']:\n        out['batched'] = [list(b) for b in itertools.batched([1, 2, 3, 4, 5], 2)]\n        try:\n            list(itertools.batched([1, 2, 3], 2, strict=True))\n            out['batched_strict'] = 'no_error'\n        except TypeError:\n            out['batched_strict'] = 'unsupported'\n        except ValueError:\n            out['batched_strict'] = 'value_error'\n    if out['has_sumprod']:\n        out['sumprod'] = math.sumprod([1, 2, 3], [4, 5, 6])\n    if out['has_z85encode']:\n        out['z85'] = base64.z85encode(b'HelloWorld12').decode('ascii')\n    return out\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   }
+  ],
+  "expect": "Clean 3-way split: python3.11 lacks all 3.12 and 3.13 APIs; python3.12 has batched/sumprod/Month/monitoring (with batched_strict='unsupported') and lacks 3.13 APIs; python3.13 has every API including z85encode, copy.replace, warnings.deprecated, PythonFinalizationError, glob.translate, and batched_strict='value_error'.",
+  "service": "lambda"
+ },
+ {
+  "name": "stdlib_datetime_utc_and_deprecations",
+  "resources": {
+   "f1": "function"
+  },
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.lambda_handler",
+     "Timeout": 3,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "import datetime, warnings\n\ndef check_warn(fn):\n    with warnings.catch_warnings(record=True) as w:\n        warnings.simplefilter('always')\n        res = fn()\n        cats = sorted({x.category.__name__ for x in w})\n    return res, cats\n\ndef lambda_handler(event, context):\n    _, w_utcnow = check_warn(lambda: datetime.datetime.utcnow().tzinfo is None)\n    epoch_iso, w_utcfromts = check_warn(lambda: datetime.datetime.utcfromtimestamp(0).isoformat())\n    parsed_md, w_strptime = check_warn(lambda: list(datetime.datetime.strptime('Feb 28', '%b %d').timetuple()[:3]))\n    iso_z = datetime.datetime.fromisoformat('2024-01-02T03:04:05Z').isoformat()\n    iso_w = datetime.date.fromisoformat('2024W011').isoformat()\n    return {\n        'has_utc': hasattr(datetime, 'UTC'),\n        'w_utcnow': w_utcnow,\n        'epoch_iso': epoch_iso,\n        'w_utcfromts': w_utcfromts,\n        'parsed_md': parsed_md,\n        'w_strptime': w_strptime,\n        'iso_z': iso_z,\n        'iso_w': iso_w,\n    }\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   }
+  ],
+  "expect": "Clean 3-way split: python3.11 emits no warnings for utcnow, utcfromtimestamp, or strptime('%b %d'); python3.12 emits DeprecationWarning for utcnow and utcfromtimestamp but not strptime('%b %d'); python3.13 emits DeprecationWarning for all three.",
+  "service": "lambda"
+ },
+ {
+  "name": "stdlib_pathlib_and_os_path_changes",
+  "resources": {
+   "f1": "function"
+  },
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.lambda_handler",
+     "Timeout": 3,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "import os.path\nfrom pathlib import Path, PurePosixPath\n\ndef lambda_handler(event, context):\n    try:\n        rel = str(PurePosixPath('/a/b').relative_to('/a/c', walk_up=True))\n    except TypeError:\n        rel = 'type_error'\n    full_match_res = PurePosixPath('a/b/c.py').full_match('**/*.py') if hasattr(PurePosixPath, 'full_match') else None\n    splitroot_res = list(os.path.splitroot('/a/b')) if hasattr(os.path, 'splitroot') else None\n    return {\n        'has_walk': hasattr(Path, 'walk'),\n        'has_with_segments': hasattr(PurePosixPath, 'with_segments'),\n        'walk_up_rel': rel,\n        'splitroot': splitroot_res,\n        'has_full_match': hasattr(PurePosixPath, 'full_match'),\n        'full_match_res': full_match_res,\n        'has_from_uri': hasattr(Path, 'from_uri'),\n    }\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   }
+  ],
+  "expect": "Clean 3-way split: python3.11 has walk=False, with_segments=False, walk_up_rel='type_error', splitroot=None, full_match=False, from_uri=False; python3.12 adds walk, with_segments, walk_up_rel='../b', and splitroot=['', '/', 'a/b']; python3.13 additionally adds full_match (True) and from_uri=True.",
+  "service": "lambda"
+ },
+ {
+  "name": "stdlib_unicodedata_re_json_and_encoding",
+  "resources": {
+   "f1": "function"
+  },
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.lambda_handler",
+     "Timeout": 3,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "import json, locale, re, sys, unicodedata, warnings\n\ndef lambda_handler(event, context):\n    with warnings.catch_warnings(record=True) as w:\n        warnings.simplefilter('always')\n        sub_out = re.sub('a', 'b', 'aaa', 1)\n        re_warns = sorted({x.category.__name__ for x in w})\n    try:\n        json.loads('{\"a\": }')\n    except json.JSONDecodeError as e:\n        jerr = [e.msg, e.lineno, e.colno, e.pos]\n    return {\n        'unidata_version': unicodedata.unidata_version,\n        'sub_out': sub_out,\n        're_pos_count_warns': re_warns,\n        'jerr': jerr,\n        'default_enc': sys.getdefaultencoding(),\n        'fs_enc': sys.getfilesystemencoding(),\n        'pref_enc': locale.getpreferredencoding(False),\n        'locale': list(locale.getlocale()),\n    }\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   }
+  ],
+  "expect": "Clean 3-way split: unicodedata.unidata_version is '14.0.0' on python3.11, '15.0.0' on python3.12, and '15.1.0' on python3.13; re.sub positional count emits DeprecationWarning only on python3.13; locale/encoding checks AL2 (3.11) vs AL2023 (3.12/3.13) defaults.",
+  "service": "lambda"
+ },
+ {
+  "name": "stdlib_locals_comprehensions_and_data_model",
+  "resources": {
+   "f1": "function"
+  },
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.lambda_handler",
+     "Timeout": 3,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "class Sample:\n    def set_x(self):\n        self.x = 1\n\ndef test_comp_locals():\n    outer_var = 10\n    return sorted([list(locals().keys()) for i in [1]][0])\n\ndef test_locals_mutation():\n    a = 1\n    d1 = locals()\n    d1['injected'] = 99\n    d2 = locals()\n    return {'same_obj': d1 is d2, 'seen_in_second': 'injected' in d2}\n\ndef lambda_handler(event, context):\n    return {\n        'comp_locals': test_comp_locals(),\n        'locals_mut': test_locals_mutation(),\n        'has_static_attrs': hasattr(Sample, '__static_attributes__'),\n        'static_attrs': sorted(Sample.__static_attributes__) if hasattr(Sample, '__static_attributes__') else None,\n    }\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   }
+  ],
+  "expect": "Clean 3-way split: python3.11 has comp_locals=['.0', 'i'], same_obj=True, seen_in_second=True, has_static_attrs=False; python3.12 (PEP 709) changes comp_locals to include 'outer_var' while keeping same_obj=True and has_static_attrs=False; python3.13 (PEP 667) changes same_obj=False, seen_in_second=False, and sets __static_attributes__=['x'].",
+  "service": "lambda"
+ },
+ {
+  "name": "stdlib_typing_inspect_and_docstrings",
+  "resources": {
+   "f1": "function"
+  },
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.lambda_handler",
+     "Timeout": 3,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "import typing\n\ndef documented():\n    \"\"\"\n    line one\n        line two\n    \"\"\"\n    return 1\n\ndef lambda_handler(event, context):\n    try:\n        tv = typing.TypeVar('T', default=int)\n        tv_default = tv.__default__.__name__\n    except TypeError:\n        tv_default = 'unsupported'\n    return {\n        'has_override': hasattr(typing, 'override'),\n        'has_type_alias_type': hasattr(typing, 'TypeAliasType'),\n        'has_readonly': hasattr(typing, 'ReadOnly'),\n        'has_typeis': hasattr(typing, 'TypeIs'),\n        'tv_default': tv_default,\n        'doc_repr': documented.__doc__,\n    }\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   }
+  ],
+  "expect": "Clean 3-way split: python3.11 has override=False, TypeAliasType=False, ReadOnly=False, TypeIs=False, tv_default='unsupported', and indented __doc__; python3.12 sets override=True and TypeAliasType=True while keeping indented __doc__; python3.13 adds ReadOnly=True, TypeIs=True, tv_default='int' (PEP 696), and strips leading indentation from __doc__ at compile time.",
+  "service": "lambda"
+ },
+ {
+  "name": "stdlib_sqlite3_ssl_glibc_and_gil",
+  "resources": {
+   "f1": "function"
+  },
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.lambda_handler",
+     "Timeout": 3,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "import os, platform, sqlite3, ssl, sys\n\ndef lambda_handler(event, context):\n    libc_name, libc_v = platform.libc_ver()\n    libc_mm = [int(x) for x in libc_v.split('.')[:2]] if libc_v else []\n    return {\n        'py_mm': list(sys.version_info[:2]),\n        'libc_name': libc_name,\n        'libc_mm': libc_mm,\n        'openssl_major': ssl.OPENSSL_VERSION_INFO[0],\n        'sqlite_autocommit': hasattr(sqlite3.Connection, 'autocommit'),\n        'has_timerfd': hasattr(os, 'timerfd_create'),\n        'has_is_gil_enabled': hasattr(sys, '_is_gil_enabled'),\n        'gil_enabled': sys._is_gil_enabled() if hasattr(sys, '_is_gil_enabled') else True,\n    }\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   }
+  ],
+  "expect": "3-way split covering Python and OS base image: python3.11 (AL2) returns py_mm=[3,11], libc_mm=[2,26], openssl_major=1, sqlite_autocommit=False, has_timerfd=False, has_is_gil_enabled=False; python3.12 (AL2023) returns [3,12], libc_mm=[2,34], openssl_major=3, sqlite_autocommit=True; python3.13 (AL2023) returns [3,13], has_timerfd=True, has_is_gil_enabled=True, gil_enabled=True.",
+  "service": "lambda"
+ },
+ {
+  "name": "env_runtime_identity_and_standard_vars",
+  "resources": {
+   "f1": "function"
+  },
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.lambda_handler",
+     "Timeout": 3,
+     "MemorySize": 128,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "import os\n\nPRESENCE_KEYS = [\n    'AWS_REGION', 'AWS_DEFAULT_REGION', 'AWS_LAMBDA_FUNCTION_NAME',\n    'AWS_LAMBDA_LOG_GROUP_NAME', 'AWS_LAMBDA_LOG_STREAM_NAME',\n    'AWS_LAMBDA_RUNTIME_API', 'AWS_ACCESS_KEY_ID', 'AWS_SECRET_ACCESS_KEY',\n    'AWS_SESSION_TOKEN', 'PATH', 'LD_LIBRARY_PATH', 'PYTHONPATH'\n]\n\ndef lambda_handler(event, context):\n    return {\n        'AWS_EXECUTION_ENV': os.environ.get('AWS_EXECUTION_ENV'),\n        'LAMBDA_TASK_ROOT': os.environ.get('LAMBDA_TASK_ROOT'),\n        'LAMBDA_RUNTIME_DIR': os.environ.get('LAMBDA_RUNTIME_DIR'),\n        '_HANDLER': os.environ.get('_HANDLER'),\n        'AWS_LAMBDA_FUNCTION_VERSION': os.environ.get('AWS_LAMBDA_FUNCTION_VERSION'),\n        'AWS_LAMBDA_FUNCTION_MEMORY_SIZE': os.environ.get('AWS_LAMBDA_FUNCTION_MEMORY_SIZE'),\n        'AWS_LAMBDA_INITIALIZATION_TYPE': os.environ.get('AWS_LAMBDA_INITIALIZATION_TYPE'),\n        'TZ': os.environ.get('TZ'),\n        'LANG': os.environ.get('LANG'),\n        'present': {k: (k in os.environ and len(os.environ[k]) > 0) for k in PRESENCE_KEYS},\n    }\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "GetFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   }
+  ],
+  "expect": "AWS_EXECUTION_ENV differs per runtime ('AWS_Lambda_python3.11', 'AWS_Lambda_python3.12', 'AWS_Lambda_python3.13') matching GetFunctionConfiguration Runtime; LANG and TZ may differ between AL2 (python3.11) and AL2023 (python3.12/3.13); presence checks verify standard Lambda env var set.",
+  "service": "lambda"
+ },
+ {
+  "name": "env_custom_vars_mutation_and_update_reset",
+  "resources": {
+   "f1": "function"
+  },
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.lambda_handler",
+     "Timeout": 3,
+     "Environment": {
+      "Variables": {
+       "APP_MODE": "v1",
+       "UNICODE_VAR": "café_日本語",
+       "EMPTY_VAR": "",
+       "NUM_VAR": "123"
+      }
+     },
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "import os\nCOUNT = 0\n\ndef lambda_handler(event, context):\n    global COUNT\n    COUNT += 1\n    prev_mut = os.environ.get('MUTATED')\n    if event.get('mutate'):\n        os.environ['MUTATED'] = 'yes'\n    return {\n        'count': COUNT,\n        'prev_mut': prev_mut,\n        'APP_MODE': os.environ.get('APP_MODE'),\n        'UNICODE_VAR': os.environ.get('UNICODE_VAR'),\n        'EMPTY_VAR': os.environ.get('EMPTY_VAR'),\n        'has_empty': 'EMPTY_VAR' in os.environ,\n        'NUM_VAR': os.environ.get('NUM_VAR'),\n    }\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"mutate\": true}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "Environment": {
+      "Variables": {
+       "APP_MODE": "v2",
+       "UNICODE_VAR": "café_日本語"
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   }
+  ],
+  "expect": "In-handler os.environ mutation persists to invoke 2 (count=2, prev_mut='yes'), then UpdateFunctionConfiguration resets the execution environment (count=1, prev_mut=None, APP_MODE='v2', NUM_VAR=None). UNICODE_VAR in the JSON response is \\uXXXX-escaped on python3.11 and raw UTF-8 on python3.12/3.13.",
+  "service": "lambda"
+ },
+ {
+  "name": "env_sys_path_cwd_tmp_and_layer_opt",
+  "resources": {
+   "l1": "layer",
+   "f1": "function"
+  },
+  "steps": [
+   {
+    "op": "PublishLayerVersion",
+    "params": {
+     "LayerName": "${l1}",
+     "CompatibleRuntimes": [
+      "python3.12"
+     ],
+     "Content": {
+      "ZipFile": {
+       "$zip": {
+        "python/layer_helper.py": "TAG = 'from_layer'\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.lambda_handler",
+     "Timeout": 3,
+     "Layers": [
+      "${0.LayerVersionArn}"
+     ],
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "import os, sys, layer_helper\n\ndef lambda_handler(event, context):\n    tmp_path = '/tmp/persist_test.txt'\n    existed = os.path.exists(tmp_path)\n    with open(tmp_path, 'w') as f:\n        f.write('kept')\n    safe_paths = [p for p in sys.path if p.startswith('/var/task') or p.startswith('/opt')]\n    return {\n        'cwd': os.getcwd(),\n        'file': __file__,\n        'layer_file': layer_helper.__file__,\n        'safe_sys_path': safe_paths,\n        'tmp_existed': existed,\n        'task_before_opt': sys.path.index('/var/task') < sys.path.index('/opt/python') if ('/var/task' in sys.path and '/opt/python' in sys.path) else None,\n    }\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   }
+  ],
+  "expect": "safe_sys_path differs across all three runtimes by including /opt/python/lib/python3.11/site-packages, /opt/python/lib/python3.12/site-packages, or /opt/python/lib/python3.13/site-packages alongside /var/task and /opt/python. Also verifies /var/task precedes /opt/python and /tmp files persist across warm invokes (tmp_existed False then True).",
+  "service": "lambda"
+ },
+ {
+  "name": "ctx_fields_types_and_methods",
+  "resources": {
+   "f1": "function"
+  },
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.lambda_handler",
+     "Timeout": 3,
+     "MemorySize": 128,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "import os, time\nPREV_REQ = None\n\ndef lambda_handler(event, context):\n    global PREV_REQ\n    req_changed = (PREV_REQ is not None and PREV_REQ != context.aws_request_id)\n    PREV_REQ = context.aws_request_id\n    r1 = context.get_remaining_time_in_millis()\n    time.sleep(0.05)\n    r2 = context.get_remaining_time_in_millis()\n    arn_parts = context.invoked_function_arn.split(':')\n    return {\n        'ctx_class': type(context).__name__,\n        'ctx_module': type(context).__module__,\n        'public_attrs': sorted(a for a in dir(context) if not a.startswith('_')),\n        'fn_ver': [type(context.function_version).__name__, context.function_version],\n        'mem_limit': [type(context.memory_limit_in_mb).__name__, context.memory_limit_in_mb],\n        'fn_name_matches_env': context.function_name == os.environ.get('AWS_LAMBDA_FUNCTION_NAME'),\n        'log_group_ok': context.log_group_name == '/aws/lambda/' + context.function_name and context.log_group_name == os.environ.get('AWS_LAMBDA_LOG_GROUP_NAME'),\n        'log_stream_ok': context.log_stream_name == os.environ.get('AWS_LAMBDA_LOG_STREAM_NAME') and '[$LATEST]' in context.log_stream_name,\n        'req_id_valid': isinstance(context.aws_request_id, str) and len(context.aws_request_id) == 36,\n        'req_changed': req_changed,\n        'arn_ok': len(arn_parts) == 7 and arn_parts[0] == 'arn' and arn_parts[2] == 'lambda' and arn_parts[5] == 'function' and arn_parts[6] == context.function_name,\n        'rem_types_and_bounds': isinstance(r1, int) and isinstance(r2, int) and 0 < r2 <= r1 <= 3000,\n    }\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   }
+  ],
+  "expect": "Verifies LambdaContext class/module, public attributes, string type of memory_limit_in_mb ('128', not int), ARN structure, env consistency, and monotonic get_remaining_time_in_millis() across python3.11, python3.12 and python3.13; public_attrs and ctx_module catch differences across awslambdaric versions (e.g., tenant_id added in newer awslambdaric) and emulators.",
+  "service": "lambda"
+ },
+ {
+  "name": "ctx_identity_and_client_context_parsing",
+  "resources": {
+   "f1": "function"
+  },
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.lambda_handler",
+     "Timeout": 3,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "def lambda_handler(event, context):\n    ident = context.identity\n    cc = context.client_context\n    out = {\n        'ident_is_none': ident is None,\n        'ident_class': type(ident).__name__ if ident is not None else None,\n        'ident_id': getattr(ident, 'cognito_identity_id', 'MISSING') if ident is not None else None,\n        'ident_pool': getattr(ident, 'cognito_identity_pool_id', 'MISSING') if ident is not None else None,\n        'cc_is_none': cc is None,\n    }\n    if cc is not None:\n        out['cc_class'] = type(cc).__name__\n        out['cc_client_class'] = type(cc.client).__name__ if cc.client is not None else None\n        out['cc_app_title'] = getattr(cc.client, 'app_title', None) if cc.client is not None else None\n        out['cc_install_id'] = getattr(cc.client, 'installation_id', None) if cc.client is not None else None\n        out['cc_custom'] = cc.custom\n        out['cc_env'] = cc.env\n    return out\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "ClientContext": "eyJjbGllbnQiOnsiYXBwX3RpdGxlIjoiQSJ9LCJjdXN0b20iOnsiayI6InYifSwiZW52Ijp7InAiOiIxIn19",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   }
+  ],
+  "expect": "On all three runtimes, context.identity is a CognitoIdentity object with None fields (not None itself), and passing ClientContext populates a ClientContext object whose .client is a Client object with app_title='A', installation_id=None, .custom={'k': 'v'}, .env={'p': '1'}. Emulators frequently return None for identity or plain dicts for client_context.",
+  "service": "lambda"
+ },
+ {
+  "name": "ctx_version_and_alias_arn_and_env",
+  "resources": {
+   "f1": "function"
+  },
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.lambda_handler",
+     "Timeout": 3,
+     "MemorySize": 128,
+     "Environment": {
+      "Variables": {
+       "VER": "v1"
+      }
+     },
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "import os\n\ndef lambda_handler(event, context):\n    parts = context.invoked_function_arn.split(':')\n    return {\n        'fn_ver': context.function_version,\n        'env_ver': os.environ.get('AWS_LAMBDA_FUNCTION_VERSION'),\n        'mem': context.memory_limit_in_mb,\n        'env_mem': os.environ.get('AWS_LAMBDA_FUNCTION_MEMORY_SIZE'),\n        'ver_var': os.environ.get('VER'),\n        'arn_parts_len': len(parts),\n        'arn_qualifier': parts[7] if len(parts) > 7 else None,\n    }\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "PublishVersion",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "CreateAlias",
+    "params": {
+     "FunctionName": "${f1}",
+     "Name": "live",
+     "FunctionVersion": "1"
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "MemorySize": 256,
+     "Environment": {
+      "Variables": {
+       "VER": "latest"
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}:1",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}:live",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   }
+  ],
+  "expect": "Consistent across python3.11, python3.12 and python3.13 (while PublishVersion and UpdateFunctionConfiguration echo the tested Runtime): unqualified invoke has fn_ver='$LATEST', mem='256', arn_qualifier=None; ':1' has fn_ver='1', mem='128', arn_qualifier='1'; ':live' has fn_ver='1', mem='128', but arn_qualifier='live'.",
+  "service": "lambda"
+ },
+ {
+  "name": "ctx_timeout_sandbox_reset_and_error_shape",
+  "resources": {
+   "f1": "function"
+  },
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.lambda_handler",
+     "Timeout": 1,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "import os, time\nCOUNT = 0\n\ndef lambda_handler(event, context):\n    global COUNT\n    COUNT += 1\n    if event.get('sleep'):\n        time.sleep(2.0)\n        return 'should_timeout'\n    marker = '/tmp/before_timeout.txt'\n    existed = os.path.exists(marker)\n    with open(marker, 'w') as f:\n        f.write('1')\n    return {'count': COUNT, 'existed': existed}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"sleep\": true}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   }
+  ],
+  "expect": "Invoke 2 times out after 1s with FunctionError='Unhandled' and Sandbox.Timedout error payload (checking exact errorType/errorMessage format across python3.11, python3.12 and python3.13, where older AL2 runtimes historically differed from AL2023 on Sandbox.Timedout fields). Invoke 3 proves the sandbox was destroyed and recreated (count resets to 1, /tmp marker gone).",
+  "service": "lambda"
+ },
+ {
+  "name": "ctx_config_update_and_api_runtime_fields",
+  "resources": {
+   "f1": "function"
+  },
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.lambda_handler",
+     "Timeout": 2,
+     "MemorySize": 128,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "import os, sys\nCOUNT = 0\n\ndef lambda_handler(event, context):\n    global COUNT\n    COUNT += 1\n    rem = context.get_remaining_time_in_millis()\n    return {\n        'count': COUNT,\n        'py': list(sys.version_info[:2]),\n        'exec_env': os.environ.get('AWS_EXECUTION_ENV'),\n        'ctx_mem': context.memory_limit_in_mb,\n        'env_mem': os.environ.get('AWS_LAMBDA_FUNCTION_MEMORY_SIZE'),\n        'rem_over_2000': rem > 2000,\n    }\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "GetFunction",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "InvocationType": "DryRun",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "Timeout": 3,
+     "MemorySize": 256
+    }
+   },
+   {
+    "op": "PublishVersion",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "ListVersionsByFunction",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   }
+  ],
+  "expect": "GetFunction, UpdateFunctionConfiguration, PublishVersion, and ListVersionsByFunction all return the Runtime under test ('python3.11', 'python3.12', or 'python3.13') alongside matching py and exec_env inside the handler. DryRun does not increment COUNT (invoke 1 sees count=1, ctx_mem='128', rem_over_2000=False), and UpdateFunctionConfiguration triggers a cold start (count=1, ctx_mem='256', rem_over_2000=True).",
+  "service": "lambda"
+ }
+]

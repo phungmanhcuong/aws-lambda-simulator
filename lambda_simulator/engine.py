@@ -287,6 +287,8 @@ class Engine(Extras, Streams):
         runtime = p.get("Runtime")
         if creating and runtime is None and p.get("PackageType", "Zip") == "Zip":
             raise invalid("Value 'runtime' is required, none supplied")
+        if creating and not p.get("Handler") and p.get("PackageType", "Zip") == "Zip":
+            raise invalid("Runtime and Handler are mandatory parameters for functions created with deployment packages.")
         if runtime in RETIRED and not creating:
             pass                                          # an update may still name a deprecated runtime (recorded)
         elif runtime in RETIRED:

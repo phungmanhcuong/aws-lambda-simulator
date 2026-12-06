@@ -477,6 +477,10 @@ class Extras:
         name = self._layer_name(p["LayerName"])
         versions = (self.layers.get(name) or {"versions": {}})["versions"]
         runtime, arch = p.get("CompatibleRuntime"), p.get("CompatibleArchitecture")
+        from .engine import RETIRED, constraint
+        if runtime is not None and runtime not in LAYER_RUNTIMES and runtime not in RETIRED:
+            raise constraint(runtime, "compatibleRuntime", "Member must satisfy enum value set: ["
+                             + ", ".join(LAYER_RUNTIMES) + "]")
         chosen = [n for n in sorted(versions, reverse=True)       # a filter keeps the versions that name the value
                   if (runtime is None or runtime in (versions[n].get("CompatibleRuntimes") or []))
                   and (arch is None or arch in (versions[n].get("CompatibleArchitectures") or []))]

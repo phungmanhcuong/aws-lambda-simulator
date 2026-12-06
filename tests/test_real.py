@@ -22,6 +22,8 @@ FLOORS = {
     ('3.11', 'holdout_a.json'): 0.97,
     ('3.11', 'holdout_b.json'): 0.89,
     ('3.11', 'more_0_2.json'): 1.0,
+    ('3.11', 'p4_lam_r1a.json'): 0.87,
+    ('3.11', 'p4_lam_r1b.json'): 0.97,
     ('3.12', 'base.json'): 1.0,
     ('3.12', 'features_0_2.json'): 1.0,
     ('3.12', 'fixes_0_2.json'): 1.0,
@@ -32,6 +34,8 @@ FLOORS = {
     ('3.12', 'holdout_a.json'): 0.97,
     ('3.12', 'holdout_b.json'): 0.87,
     ('3.12', 'more_0_2.json'): 1.0,
+    ('3.12', 'p4_lam_r1a.json'): 0.9,
+    ('3.12', 'p4_lam_r1b.json'): 0.97,
     ('3.13', 'base.json'): 1.0,
     ('3.13', 'features_0_2.json'): 0.8,
     ('3.13', 'fixes_0_2.json'): 1.0,
@@ -42,6 +46,8 @@ FLOORS = {
     ('3.13', 'holdout_a.json'): 0.97,
     ('3.13', 'holdout_b.json'): 0.93,
     ('3.13', 'more_0_2.json'): 1.0,
+    ('3.13', 'p4_lam_r1a.json'): 0.9,
+    ('3.13', 'p4_lam_r1b.json'): 0.94,
 }
 
 
