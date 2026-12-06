@@ -21,8 +21,11 @@ FILES = {"base.json": "Base set (hand-written; the simulator was built on it)",
          "features_0_2.json": "0.2.0 features: execution environments, async invocation and destinations, URLs, permissions, layers (hand-written)",
          "more_0_2.json": "0.2.0 features: response streaming, provisioned concurrency, event source mappings (hand-written)",
          "gemini_r2a.json": "0.2.0 round a: invocation and the runtime (written by Gemini)",
-         "gemini_r2b.json": "0.2.0 round b: invoke configuration, URLs, layers, aliases, tags (written by Gemini)"}
-HELD = ("holdout_b.json",)
+         "gemini_r2b.json": "0.2.0 round b: invoke configuration, URLs, layers, aliases, tags (written by Gemini)",
+         "p4_lam_r1a.json": "0.3.0 runtime round a: what the handler and its errors look like on each runtime (Gemini)",
+         "p4_lam_r1b.json": "0.3.0 runtime round b: API answers across runtimes (Gemini)",
+         "p4_lam_h1.json": "Held-out file of 0.3.0 (scored once with the engine frozen at 86b1f2a; python3.12 numbers)"}
+HELD = ("p4_lam_h1.json",)
 
 
 def frozen(d: dict, name: str, now: dict) -> dict:
@@ -58,13 +61,15 @@ def comparison_md(d: dict) -> str:
              "those corrections. What it scored on a file before seeing it is given under each file as its first run.", "",
              "## Held-out scenarios: what to expect on calls it has not seen", "",
              "The engine was frozen before these files were written, they were scored once, and the engine was not",
-             "changed afterwards.", "", "| | " + " | ".join(NAMES[t] for t in targets) + " |", "|---|" + "---|" * len(targets)]
+             "changed afterwards.", ""]
     held = {t: totals(d, t, HELD) for t in targets}
-    lines.append("| Scenarios that agree with real Lambda | " + " | ".join(f"{held[t]['agree']} of {held[t]['scenarios']}" for t in targets) + " |")
+    shown = [t for t in targets if held[t]["scenarios"]]      # a tool not run on the held-out file has no column
+    lines += ["| | " + " | ".join(NAMES[t] for t in shown) + " |", "|---|" + "---|" * len(shown)]
+    lines.append("| Scenarios that agree with real Lambda | " + " | ".join(f"{held[t]['agree']} of {held[t]['scenarios']}" for t in shown) + " |")
     for k, label in (("outcome", "Calls with the same outcome"), ("keys", "Calls with the same fields"),
                      ("values", "Calls with the same values")):
-        lines.append(f"| {label} | " + " | ".join(pct(held[t][k]) for t in targets) + " |")
-    lines.append("| Calls compared | " + " | ".join(str(held[t]["steps"]) for t in targets) + " |")
+        lines.append(f"| {label} | " + " | ".join(pct(held[t][k]) for t in shown) + " |")
+    lines.append("| Calls compared | " + " | ".join(str(held[t]["steps"]) for t in shown) + " |")
     lines += ["", "## All scenarios", "", "| | " + " | ".join(NAMES[t] for t in targets) + " |", "|---|" + "---|" * len(targets)]
     tot = {t: totals(d, t) for t in targets}
     lines.append("| Scenarios that agree with real Lambda | " + " | ".join(f"{tot[t]['agree']} of {tot[t]['scenarios']}" for t in targets) + " |")
@@ -104,6 +109,7 @@ def readme(d: dict) -> str:
     pct = lambda v: f"{100 * v:.1f}%"
     targets = [t for t in NAMES if any(t in e["targets"] for e in d["files"].values())]
     tot = {t: totals(d, t, HELD) for t in targets}
+    targets = [t for t in targets if tot[t]["scenarios"]]      # a tool not run on the held-out file has no column
     rows = ["<!-- scores -->", f"Held-out scenarios ({tot['sim']['scenarios']} scenarios, {tot['sim']['steps']} calls; the engine was "
             "frozen before they were written and not changed after):", "",
             "| | " + " | ".join(NAMES[t] for t in targets) + " |", "|---|" + "---|" * len(targets),

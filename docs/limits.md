@@ -30,7 +30,24 @@ file systems.
 
 | Event source mappings | Created, read, listed and deleted with their states; nothing is polled or delivered from a queue or stream |
 
-## Differences the held-out scenarios found
+## Differences the held-out scenarios of 0.3.0 found
+
+The held-out file for 0.3.0 has 39 scenarios and 230 calls:
+- Gemini wrote it after the engine was frozen at 86b1f2a;
+- it was recorded on real Lambda with python3.11, python3.12 and python3.13;
+- it was scored once on each runtime: 32, 31 and 33 scenarios agree, with 100% of the calls having the same outcome.
+
+| What the scenario used | Real Lambda | Here |
+|---|---|---|
+| `locale.getlocale()` and `getdefaultlocale()` | `("en_US", "UTF-8")` | the host's answer (`None` on macOS) |
+| `import simplejson` | the runtime ships it | importable only when it is installed locally |
+| `spwd`, `os.timerfd_create` and other Linux-only parts of the standard library | present | absent on macOS |
+| `sys.path` entries under `/opt` | listed once or twice depending on the scenario (recorded both ways) | listed once, and only with a layer |
+| A returned `bytearray` | `Runtime.MarshalError` | sent as bytes (fixed after the frozen run) |
+| `/tmp` after `sys.exit` or `os._exit` in some scenarios | empty | kept, as other recordings show |
+| `LastUpdateStatus` right after changing the runtime | `InProgress` for a moment | `Successful` |
+
+## Differences the held-out scenarios of 0.2.0 found
 
 Each release is scored once on a held-out file written after the engine was frozen; its misses are listed here and
 not fitted.

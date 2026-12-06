@@ -1,0 +1,5729 @@
+[
+ {
+  "name": "rt_01_sys_version_and_impl",
+  "service": "lambda",
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "ok": true,
+    "status": 201,
+    "response": {
+     "FunctionName": "${f1}",
+     "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}",
+     "Runtime": "python3.11",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "CodeSize": 376,
+     "Description": "",
+     "Timeout": 3,
+     "MemorySize": 128,
+     "LastModified": "<date>",
+     "CodeSha256": "mgANClhss2XaSBp/9c8as/Elq2s0/QaVGJutrYkIq3M=",
+     "Version": "$LATEST",
+     "TracingConfig": {
+      "Mode": "PassThrough"
+     },
+     "RevisionId": "<RevisionId#1>",
+     "State": "Pending",
+     "StateReason": "The function is being created.",
+     "StateReasonCode": "Creating",
+     "PackageType": "Zip",
+     "Architectures": [
+      "x86_64"
+     ],
+     "EphemeralStorage": {
+      "Size": 512
+     },
+     "SnapStart": {
+      "ApplyOn": "None",
+      "OptimizationStatus": "Off"
+     },
+     "RuntimeVersionConfig": {
+      "RuntimeVersionArn": "<RuntimeVersionArn>"
+     },
+     "LoggingConfig": {
+      "LogFormat": "Text",
+      "LogGroup": "/aws/lambda/${f1}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "StatusCode": 200,
+     "ExecutedVersion": "$LATEST",
+     "Payload": {
+      "$len": 216,
+      "$text": "{\"major_minor\": [3, 11], \"releaselevel\": \"final\", \"hex_major_minor\": 779, \"impl_name\": \"cpython\", \"cache_tag\": \"cpython-311\", \"has_gil_flag\": false, \"gil_flag\": null, \"has_is_gil_enabled\": false, \"gil_enabled\": null}"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "rt_02_sys_path_task_and_opt",
+  "service": "lambda",
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "ok": true,
+    "status": 201,
+    "response": {
+     "FunctionName": "${f1}",
+     "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}",
+     "Runtime": "python3.11",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "CodeSize": 368,
+     "Description": "",
+     "Timeout": 3,
+     "MemorySize": 128,
+     "LastModified": "<date>",
+     "CodeSha256": "6hFERDtt+0DLg10c1rhtycFPWnYzcgETfm97ftQSGIk=",
+     "Version": "$LATEST",
+     "TracingConfig": {
+      "Mode": "PassThrough"
+     },
+     "RevisionId": "<RevisionId#1>",
+     "State": "Pending",
+     "StateReason": "The function is being created.",
+     "StateReasonCode": "Creating",
+     "PackageType": "Zip",
+     "Architectures": [
+      "x86_64"
+     ],
+     "EphemeralStorage": {
+      "Size": 512
+     },
+     "SnapStart": {
+      "ApplyOn": "None",
+      "OptimizationStatus": "Off"
+     },
+     "RuntimeVersionConfig": {
+      "RuntimeVersionArn": "<RuntimeVersionArn>"
+     },
+     "LoggingConfig": {
+      "LogFormat": "Text",
+      "LogGroup": "/aws/lambda/${f1}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "StatusCode": 200,
+     "ExecutedVersion": "$LATEST",
+     "Payload": {
+      "$len": 280,
+      "$text": "{\"cwd_is_task\": true, \"task_first\": true, \"filtered_path\": [\"/var/task\", \"/opt/python/lib/python3.11/site-packages\", \"/opt/python\", \"/opt/python/lib/python3.11/site-packages\", \"/opt/python\"], \"has_opt_311\": true, \"has_opt_312\": false, \"has_opt_313\": false, \"has_opt_python\": true}"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "rt_03_env_vars_and_update",
+  "service": "lambda",
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "ok": true,
+    "status": 201,
+    "response": {
+     "FunctionName": "${f1}",
+     "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}",
+     "Runtime": "python3.11",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "CodeSize": 519,
+     "Description": "",
+     "Timeout": 3,
+     "MemorySize": 128,
+     "LastModified": "<date>",
+     "CodeSha256": "fHAWitMMhqq5Dh+VejBC5KEZAbTFVZ1z92Xgv1k15F8=",
+     "Version": "$LATEST",
+     "Environment": {
+      "Variables": {
+       "MY_VAR": "initial",
+       "EMPTY_VAR": ""
+      }
+     },
+     "TracingConfig": {
+      "Mode": "PassThrough"
+     },
+     "RevisionId": "<RevisionId#1>",
+     "State": "Pending",
+     "StateReason": "The function is being created.",
+     "StateReasonCode": "Creating",
+     "PackageType": "Zip",
+     "Architectures": [
+      "x86_64"
+     ],
+     "EphemeralStorage": {
+      "Size": 512
+     },
+     "SnapStart": {
+      "ApplyOn": "None",
+      "OptimizationStatus": "Off"
+     },
+     "RuntimeVersionConfig": {
+      "RuntimeVersionArn": "<RuntimeVersionArn>"
+     },
+     "LoggingConfig": {
+      "LogFormat": "Text",
+      "LogGroup": "/aws/lambda/${f1}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "StatusCode": 200,
+     "ExecutedVersion": "$LATEST",
+     "Payload": {
+      "$len": 599,
+      "$text": "{\"exec_env\": \"AWS_Lambda_python3.11\", \"task_root\": \"/var/task\", \"handler\": \"lambda_function.handler\", \"fn_ver\": \"$LATEST\", \"mem_env\": \"128\", \"tz\": \":UTC\", \"lang\": \"en_US.UTF-8\", \"lc_all\": null, \"unbuffered\": null, \"my_var\": \"initial\", \"empty_var\": \"\", \"unicode_var\": null, \"present\": {\"AWS_EXECUTION_ENV\": true, \"LAMBDA_TASK_ROOT\": true, \"LAMBDA_RUNTIME_DIR\": true, \"AWS_LAMBDA_FUNCTION_NAME\": true, \"AWS_LAMBDA_FUNCTION_VERSION\": true, \"AWS_LAMBDA_FUNCTION_MEMORY_SIZE\": true, \"AWS_LAMBDA_LOG_GROUP_NAME\": true, \"AWS_LAMBDA_LOG_STREAM_NAME\": true, \"AWS_REGION\": true, \"_HANDLER\": true, \"TZ\": true}}"
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "FunctionName": "${f1}",
+     "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}",
+     "Runtime": "python3.11",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "CodeSize": 519,
+     "Description": "",
+     "Timeout": 3,
+     "MemorySize": 256,
+     "LastModified": "<date>",
+     "CodeSha256": "fHAWitMMhqq5Dh+VejBC5KEZAbTFVZ1z92Xgv1k15F8=",
+     "Version": "$LATEST",
+     "Environment": {
+      "Variables": {
+       "MY_VAR": "updated",
+       "UNICODE_VAR": "café"
+      }
+     },
+     "TracingConfig": {
+      "Mode": "PassThrough"
+     },
+     "RevisionId": "<RevisionId#2>",
+     "State": "Active",
+     "LastUpdateStatus": "InProgress",
+     "LastUpdateStatusReason": "The function is being created.",
+     "LastUpdateStatusReasonCode": "Creating",
+     "PackageType": "Zip",
+     "Architectures": [
+      "x86_64"
+     ],
+     "EphemeralStorage": {
+      "Size": 512
+     },
+     "SnapStart": {
+      "ApplyOn": "None",
+      "OptimizationStatus": "Off"
+     },
+     "RuntimeVersionConfig": {
+      "RuntimeVersionArn": "<RuntimeVersionArn>"
+     },
+     "LoggingConfig": {
+      "LogFormat": "Text",
+      "LogGroup": "/aws/lambda/${f1}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "StatusCode": 200,
+     "ExecutedVersion": "$LATEST",
+     "Payload": {
+      "$len": 608,
+      "$text": "{\"exec_env\": \"AWS_Lambda_python3.11\", \"task_root\": \"/var/task\", \"handler\": \"lambda_function.handler\", \"fn_ver\": \"$LATEST\", \"mem_env\": \"256\", \"tz\": \":UTC\", \"lang\": \"en_US.UTF-8\", \"lc_all\": null, \"unbuffered\": null, \"my_var\": \"updated\", \"empty_var\": null, \"unicode_var\": \"caf\\u00e9\", \"present\": {\"AWS_EXECUTION_ENV\": true, \"LAMBDA_TASK_ROOT\": true, \"LAMBDA_RUNTIME_DIR\": true, \"AWS_LAMBDA_FUNCTION_NAME\": true, \"AWS_LAMBDA_FUNCTION_VERSION\": true, \"AWS_LAMBDA_FUNCTION_MEMORY_SIZE\": true, \"AWS_LAMBDA_LOG_GROUP_NAME\": true, \"AWS_LAMBDA_LOG_STREAM_NAME\": true, \"AWS_REGION\": true, \"_HANDLER\": true, \"TZ\": true}}"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "rt_04_default_encodings",
+  "service": "lambda",
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "ok": true,
+    "status": 201,
+    "response": {
+     "FunctionName": "${f1}",
+     "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}",
+     "Runtime": "python3.11",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "CodeSize": 474,
+     "Description": "",
+     "Timeout": 3,
+     "MemorySize": 128,
+     "LastModified": "<date>",
+     "CodeSha256": "VcxP3EskC84/6Uj2MYwF3RJYUtcprcL24wIdScMBkFI=",
+     "Version": "$LATEST",
+     "TracingConfig": {
+      "Mode": "PassThrough"
+     },
+     "RevisionId": "<RevisionId#1>",
+     "State": "Pending",
+     "StateReason": "The function is being created.",
+     "StateReasonCode": "Creating",
+     "PackageType": "Zip",
+     "Architectures": [
+      "x86_64"
+     ],
+     "EphemeralStorage": {
+      "Size": 512
+     },
+     "SnapStart": {
+      "ApplyOn": "None",
+      "OptimizationStatus": "Off"
+     },
+     "RuntimeVersionConfig": {
+      "RuntimeVersionArn": "<RuntimeVersionArn>"
+     },
+     "LoggingConfig": {
+      "LogFormat": "Text",
+      "LogGroup": "/aws/lambda/${f1}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "StatusCode": 200,
+     "ExecutedVersion": "$LATEST",
+     "Payload": {
+      "$len": 276,
+      "$text": "{\"default_enc\": \"utf-8\", \"fs_enc\": \"utf-8\", \"fs_errors\": \"surrogateescape\", \"locale_enc\": \"UTF-8\", \"preferred_enc\": \"UTF-8\", \"io_text_enc\": \"locale\", \"utf8_mode\": 0, \"stdout_enc\": \"utf-8\", \"stderr_enc\": \"utf-8\", \"write_enc\": \"UTF-8\", \"read_enc\": \"UTF-8\", \"roundtrip_ok\": true}"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "rt_05_locale_apis_and_c_utf8",
+  "service": "lambda",
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "ok": true,
+    "status": 201,
+    "response": {
+     "FunctionName": "${f1}",
+     "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}",
+     "Runtime": "python3.11",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "CodeSize": 515,
+     "Description": "",
+     "Timeout": 3,
+     "MemorySize": 128,
+     "LastModified": "<date>",
+     "CodeSha256": "yy7xRh0b1HwdtmRSkFzbH9+nGI91/tBHRZ01ltpA+Wk=",
+     "Version": "$LATEST",
+     "TracingConfig": {
+      "Mode": "PassThrough"
+     },
+     "RevisionId": "<RevisionId#1>",
+     "State": "Pending",
+     "StateReason": "The function is being created.",
+     "StateReasonCode": "Creating",
+     "PackageType": "Zip",
+     "Architectures": [
+      "x86_64"
+     ],
+     "EphemeralStorage": {
+      "Size": 512
+     },
+     "SnapStart": {
+      "ApplyOn": "None",
+      "OptimizationStatus": "Off"
+     },
+     "RuntimeVersionConfig": {
+      "RuntimeVersionArn": "<RuntimeVersionArn>"
+     },
+     "LoggingConfig": {
+      "LogFormat": "Text",
+      "LogGroup": "/aws/lambda/${f1}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "StatusCode": 200,
+     "ExecutedVersion": "$LATEST",
+     "Payload": {
+      "$len": 332,
+      "$text": "{\"getlocale\": [\"en_US\", \"UTF-8\"], \"has_format\": true, \"has_resetlocale\": true, \"has_getdefaultlocale\": true, \"getdefaultlocale_val\": [\"en_US\", \"UTF-8\"], \"getdefaultlocale_warns\": [\"DeprecationWarning\"], \"set_C\": {\"ok\": true, \"val\": \"C\"}, \"set_C_utf8\": {\"ok\": true, \"val\": \"C.UTF-8\"}, \"set_en_us\": {\"ok\": true, \"val\": \"en_US.UTF-8\"}}"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "rt_06_json_stdlib_edge_cases",
+  "service": "lambda",
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "ok": true,
+    "status": 201,
+    "response": {
+     "FunctionName": "${f1}",
+     "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}",
+     "Runtime": "python3.11",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "CodeSize": 564,
+     "Description": "",
+     "Timeout": 3,
+     "MemorySize": 128,
+     "LastModified": "<date>",
+     "CodeSha256": "vJ+F7dzRDP4cgIP6W5Yus97M15jLOnLPCYycJuICTzc=",
+     "Version": "$LATEST",
+     "TracingConfig": {
+      "Mode": "PassThrough"
+     },
+     "RevisionId": "<RevisionId#1>",
+     "State": "Pending",
+     "StateReason": "The function is being created.",
+     "StateReasonCode": "Creating",
+     "PackageType": "Zip",
+     "Architectures": [
+      "x86_64"
+     ],
+     "EphemeralStorage": {
+      "Size": 512
+     },
+     "SnapStart": {
+      "ApplyOn": "None",
+      "OptimizationStatus": "Off"
+     },
+     "RuntimeVersionConfig": {
+      "RuntimeVersionArn": "<RuntimeVersionArn>"
+     },
+     "LoggingConfig": {
+      "LogFormat": "Text",
+      "LogGroup": "/aws/lambda/${f1}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "StatusCode": 200,
+     "ExecutedVersion": "$LATEST",
+     "Payload": {
+      "$len": 616,
+      "$text": "{\"max_str_digits\": 4300, \"has_simplejson\": true, \"bytes_load\": {\"k\": \"\\u3042\"}, \"bytearray_load\": [1, 2], \"bom_err\": {\"ok\": false, \"type\": \"JSONDecodeError\", \"msg\": \"Unexpected UTF-8 BOM (decode using utf-8-sig): line 1 column 1 (char 0)\"}, \"nan_disallowed\": {\"ok\": false, \"type\": \"ValueError\", \"msg\": \"Out of range float values are not JSON compliant\"}, \"parse_const\": [\"C:NaN\", \"C:Infinity\", \"C:-Infinity\"], \"over_digit_limit\": {\"ok\": false, \"type\": \"ValueError\", \"msg\": \"Exceeds the limit (4300 digits) for integer string conversion; use sys.set_int_max_str_digits() to increase the limit\"}, \"dup_keys\": {\"a\": 2}}"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "rt_07_datetime_version_diffs",
+  "service": "lambda",
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "ok": true,
+    "status": 201,
+    "response": {
+     "FunctionName": "${f1}",
+     "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}",
+     "Runtime": "python3.11",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "CodeSize": 556,
+     "Description": "",
+     "Timeout": 3,
+     "MemorySize": 128,
+     "LastModified": "<date>",
+     "CodeSha256": "4qc44D3E91sYBvCRq4JoADk8gFbNibxKqe4czW/kz84=",
+     "Version": "$LATEST",
+     "TracingConfig": {
+      "Mode": "PassThrough"
+     },
+     "RevisionId": "<RevisionId#1>",
+     "State": "Pending",
+     "StateReason": "The function is being created.",
+     "StateReasonCode": "Creating",
+     "PackageType": "Zip",
+     "Architectures": [
+      "x86_64"
+     ],
+     "EphemeralStorage": {
+      "Size": 512
+     },
+     "SnapStart": {
+      "ApplyOn": "None",
+      "OptimizationStatus": "Off"
+     },
+     "RuntimeVersionConfig": {
+      "RuntimeVersionArn": "<RuntimeVersionArn>"
+     },
+     "LoggingConfig": {
+      "LogFormat": "Text",
+      "LogGroup": "/aws/lambda/${f1}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "StatusCode": 200,
+     "ExecutedVersion": "$LATEST",
+     "Payload": {
+      "$len": 262,
+      "$text": "{\"utc_str\": \"UTC\", \"iso_z\": \"2024-02-29T12:34:56+00:00\", \"iso_week\": \"2024-01-01\", \"utcfromtimestamp\": {\"val\": \"1970-01-01T00:00:00\", \"warns\": []}, \"strptime_no_year\": {\"val\": \"1900-03-15T00:00:00\", \"warns\": []}, \"has_copy_replace\": false, \"copy_replaced\": null}"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "rt_08_stdlib_removed_modules",
+  "service": "lambda",
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "ok": true,
+    "status": 201,
+    "response": {
+     "FunctionName": "${f1}",
+     "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}",
+     "Runtime": "python3.11",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "CodeSize": 421,
+     "Description": "",
+     "Timeout": 3,
+     "MemorySize": 128,
+     "LastModified": "<date>",
+     "CodeSha256": "fyIOS7dPQzftXvzpEKi8WMeI9iGplAxwwr0XH5Zk+Nc=",
+     "Version": "$LATEST",
+     "TracingConfig": {
+      "Mode": "PassThrough"
+     },
+     "RevisionId": "<RevisionId#1>",
+     "State": "Pending",
+     "StateReason": "The function is being created.",
+     "StateReasonCode": "Creating",
+     "PackageType": "Zip",
+     "Architectures": [
+      "x86_64"
+     ],
+     "EphemeralStorage": {
+      "Size": 512
+     },
+     "SnapStart": {
+      "ApplyOn": "None",
+      "OptimizationStatus": "Off"
+     },
+     "RuntimeVersionConfig": {
+      "RuntimeVersionArn": "<RuntimeVersionArn>"
+     },
+     "LoggingConfig": {
+      "LogFormat": "Text",
+      "LogGroup": "/aws/lambda/${f1}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "StatusCode": 200,
+     "ExecutedVersion": "$LATEST",
+     "Payload": {
+      "$len": 404,
+      "$text": "{\"asynchat\": true, \"asyncore\": true, \"distutils\": true, \"imp\": true, \"smtpd\": true, \"aifc\": true, \"audioop\": true, \"cgi\": true, \"cgitb\": true, \"chunk\": true, \"crypt\": true, \"imghdr\": true, \"mailcap\": true, \"nntplib\": true, \"pipes\": true, \"sndhdr\": true, \"spwd\": true, \"sunau\": true, \"telnetlib\": true, \"uu\": true, \"xdrlib\": true, \"tomllib\": true, \"zoneinfo\": true, \"graphlib\": true, \"dbm.sqlite3\": false}"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "rt_09_stdlib_new_and_locals_semantics",
+  "service": "lambda",
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "ok": true,
+    "status": 201,
+    "response": {
+     "FunctionName": "${f1}",
+     "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}",
+     "Runtime": "python3.11",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "CodeSize": 659,
+     "Description": "",
+     "Timeout": 3,
+     "MemorySize": 128,
+     "LastModified": "<date>",
+     "CodeSha256": "uiLUvPXOkfusjI6ovwpjooloepJYanzLOpQ3WsHxtHs=",
+     "Version": "$LATEST",
+     "TracingConfig": {
+      "Mode": "PassThrough"
+     },
+     "RevisionId": "<RevisionId#1>",
+     "State": "Pending",
+     "StateReason": "The function is being created.",
+     "StateReasonCode": "Creating",
+     "PackageType": "Zip",
+     "Architectures": [
+      "x86_64"
+     ],
+     "EphemeralStorage": {
+      "Size": 512
+     },
+     "SnapStart": {
+      "ApplyOn": "None",
+      "OptimizationStatus": "Off"
+     },
+     "RuntimeVersionConfig": {
+      "RuntimeVersionArn": "<RuntimeVersionArn>"
+     },
+     "LoggingConfig": {
+      "LogFormat": "Text",
+      "LogGroup": "/aws/lambda/${f1}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "StatusCode": 200,
+     "ExecutedVersion": "$LATEST",
+     "Payload": {
+      "$len": 237,
+      "$text": "{\"has_batched\": false, \"batched_basic\": null, \"batched_strict\": \"absent\", \"has_z85\": false, \"z85_val\": null, \"has_warnings_deprecated\": false, \"has_finalization_err\": false, \"pep709_comp_sees_outer\": false, \"pep667_locals_mutates\": true}"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "rt_10_syntax_pep701_pep695_pep696",
+  "service": "lambda",
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "ok": true,
+    "status": 201,
+    "response": {
+     "FunctionName": "${f1}",
+     "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}",
+     "Runtime": "python3.11",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "CodeSize": 259,
+     "Description": "",
+     "Timeout": 3,
+     "MemorySize": 128,
+     "LastModified": "<date>",
+     "CodeSha256": "uyg5JnZGYrNTOWjAmdYaQwZMQ2ZAsE4cJ4a1//FNH4Q=",
+     "Version": "$LATEST",
+     "TracingConfig": {
+      "Mode": "PassThrough"
+     },
+     "RevisionId": "<RevisionId#1>",
+     "State": "Pending",
+     "StateReason": "The function is being created.",
+     "StateReasonCode": "Creating",
+     "PackageType": "Zip",
+     "Architectures": [
+      "x86_64"
+     ],
+     "EphemeralStorage": {
+      "Size": 512
+     },
+     "SnapStart": {
+      "ApplyOn": "None",
+      "OptimizationStatus": "Off"
+     },
+     "RuntimeVersionConfig": {
+      "RuntimeVersionArn": "<RuntimeVersionArn>"
+     },
+     "LoggingConfig": {
+      "LogFormat": "Text",
+      "LogGroup": "/aws/lambda/${f1}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "StatusCode": 200,
+     "FunctionError": "Unhandled",
+     "ExecutedVersion": "$LATEST",
+     "Payload": {
+      "$len": 264,
+      "$text": "{\"errorMessage\": \"Syntax error in module 'lambda_function': invalid syntax (lambda_function.py, line 1)\", \"errorType\": \"Runtime.UserCodeSyntaxError\", \"requestId\": \"\", \"stackTrace\": [\"  File \\\"/var/task/lambda_function.py\\\" Line 1\\n    type IntList = list[int]\\n\"]}"
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionCode",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "FunctionName": "${f1}",
+     "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}",
+     "Runtime": "python3.11",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "CodeSize": 247,
+     "Description": "",
+     "Timeout": 3,
+     "MemorySize": 128,
+     "LastModified": "<date>",
+     "CodeSha256": "WBH59/t9Ah4TPN3/lbb5XVcq7oeU9eK/SOpiRU3YkwI=",
+     "Version": "$LATEST",
+     "TracingConfig": {
+      "Mode": "PassThrough"
+     },
+     "RevisionId": "<RevisionId#2>",
+     "State": "Active",
+     "LastUpdateStatus": "InProgress",
+     "LastUpdateStatusReason": "The function is being created.",
+     "LastUpdateStatusReasonCode": "Creating",
+     "PackageType": "Zip",
+     "Architectures": [
+      "x86_64"
+     ],
+     "EphemeralStorage": {
+      "Size": 512
+     },
+     "SnapStart": {
+      "ApplyOn": "None",
+      "OptimizationStatus": "Off"
+     },
+     "RuntimeVersionConfig": {
+      "RuntimeVersionArn": "<RuntimeVersionArn>"
+     },
+     "LoggingConfig": {
+      "LogFormat": "Text",
+      "LogGroup": "/aws/lambda/${f1}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "StatusCode": 200,
+     "FunctionError": "Unhandled",
+     "ExecutedVersion": "$LATEST",
+     "Payload": {
+      "$len": 259,
+      "$text": "{\"errorMessage\": \"Syntax error in module 'lambda_function': invalid syntax (lambda_function.py, line 1)\", \"errorType\": \"Runtime.UserCodeSyntaxError\", \"requestId\": \"\", \"stackTrace\": [\"  File \\\"/var/task/lambda_function.py\\\" Line 1\\n    class Box[T = int]:\\n\"]}"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "rt_11_non_ascii_json_serialization",
+  "service": "lambda",
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "ok": true,
+    "status": 201,
+    "response": {
+     "FunctionName": "${f1}",
+     "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}",
+     "Runtime": "python3.11",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "CodeSize": 364,
+     "Description": "",
+     "Timeout": 3,
+     "MemorySize": 128,
+     "LastModified": "<date>",
+     "CodeSha256": "FZR31Zqw0WO958YPKUSHMyCIy7bIZAIF18Tz50inA8A=",
+     "Version": "$LATEST",
+     "TracingConfig": {
+      "Mode": "PassThrough"
+     },
+     "RevisionId": "<RevisionId#1>",
+     "State": "Pending",
+     "StateReason": "The function is being created.",
+     "StateReasonCode": "Creating",
+     "PackageType": "Zip",
+     "Architectures": [
+      "x86_64"
+     ],
+     "EphemeralStorage": {
+      "Size": 512
+     },
+     "SnapStart": {
+      "ApplyOn": "None",
+      "OptimizationStatus": "Off"
+     },
+     "RuntimeVersionConfig": {
+      "RuntimeVersionArn": "<RuntimeVersionArn>"
+     },
+     "LoggingConfig": {
+      "LogFormat": "Text",
+      "LogGroup": "/aws/lambda/${f1}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "StatusCode": 200,
+     "ExecutedVersion": "$LATEST",
+     "Payload": {
+      "$len": 183,
+      "$text": "{\"jp\": \"\\u3053\\u3093\\u306b\\u3061\\u306f\", \"latin\": \"caf\\u00e9\", \"emoji\": \"\\ud83d\\ude80\", \"cyrillic\": \"\\u043f\\u0440\\u0438\\u0432\\u0435\\u0442\", \"\\u30ad\\u30fc\": \"\\u5024\", \"esc\": \"a\\\"b\\nc\"}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "StatusCode": 200,
+     "ExecutedVersion": "$LATEST",
+     "Payload": {
+      "$len": 14,
+      "$text": "\"\\u6771\\u4eac\""
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "StatusCode": 200,
+     "ExecutedVersion": "$LATEST",
+     "Payload": {
+      "$len": 36,
+      "$text": "[\"\\u03b1\", \"\\u03b2\", \"\\ud83d\\ude80\"]"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "rt_12_floats_nan_infinity",
+  "service": "lambda",
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "ok": true,
+    "status": 201,
+    "response": {
+     "FunctionName": "${f1}",
+     "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}",
+     "Runtime": "python3.11",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "CodeSize": 342,
+     "Description": "",
+     "Timeout": 3,
+     "MemorySize": 128,
+     "LastModified": "<date>",
+     "CodeSha256": "GkL+770+b+0JzHjvHbmDRxicmz41hmR7IqZSsWBz0J4=",
+     "Version": "$LATEST",
+     "TracingConfig": {
+      "Mode": "PassThrough"
+     },
+     "RevisionId": "<RevisionId#1>",
+     "State": "Pending",
+     "StateReason": "The function is being created.",
+     "StateReasonCode": "Creating",
+     "PackageType": "Zip",
+     "Architectures": [
+      "x86_64"
+     ],
+     "EphemeralStorage": {
+      "Size": 512
+     },
+     "SnapStart": {
+      "ApplyOn": "None",
+      "OptimizationStatus": "Off"
+     },
+     "RuntimeVersionConfig": {
+      "RuntimeVersionArn": "<RuntimeVersionArn>"
+     },
+     "LoggingConfig": {
+      "LogFormat": "Text",
+      "LogGroup": "/aws/lambda/${f1}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "StatusCode": 200,
+     "ExecutedVersion": "$LATEST",
+     "Payload": {
+      "$len": 96,
+      "$text": "{\"neg_zero\": -0.0, \"tiny\": 1e-308, \"huge\": 1.7976931348623157e+308, \"third\": 0.3333333333333333}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "StatusCode": 200,
+     "ExecutedVersion": "$LATEST",
+     "Payload": {
+      "$len": 3,
+      "$text": "NaN"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "StatusCode": 200,
+     "ExecutedVersion": "$LATEST",
+     "Payload": {
+      "$len": 21,
+      "$text": "[Infinity, -Infinity]"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "StatusCode": 200,
+     "ExecutedVersion": "$LATEST",
+     "Payload": {
+      "$len": 52,
+      "$text": "{\"a\": NaN, \"b\": Infinity, \"c\": -Infinity, \"d\": -0.0}"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "rt_13_decimal_serialization",
+  "service": "lambda",
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "ok": true,
+    "status": 201,
+    "response": {
+     "FunctionName": "${f1}",
+     "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}",
+     "Runtime": "python3.11",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "CodeSize": 367,
+     "Description": "",
+     "Timeout": 3,
+     "MemorySize": 128,
+     "LastModified": "<date>",
+     "CodeSha256": "bz17b1Px5Z2yprtpNOO/XrrKS4Na3kvkPJNE27sinHs=",
+     "Version": "$LATEST",
+     "TracingConfig": {
+      "Mode": "PassThrough"
+     },
+     "RevisionId": "<RevisionId#1>",
+     "State": "Pending",
+     "StateReason": "The function is being created.",
+     "StateReasonCode": "Creating",
+     "PackageType": "Zip",
+     "Architectures": [
+      "x86_64"
+     ],
+     "EphemeralStorage": {
+      "Size": 512
+     },
+     "SnapStart": {
+      "ApplyOn": "None",
+      "OptimizationStatus": "Off"
+     },
+     "RuntimeVersionConfig": {
+      "RuntimeVersionArn": "<RuntimeVersionArn>"
+     },
+     "LoggingConfig": {
+      "LogFormat": "Text",
+      "LogGroup": "/aws/lambda/${f1}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "StatusCode": 200,
+     "ExecutedVersion": "$LATEST",
+     "Payload": {
+      "$len": 58,
+      "$text": "{\"price\": 19.99, \"zero\": 0.00, \"sci\": 1E+5, \"neg\": -0.001}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "StatusCode": 200,
+     "ExecutedVersion": "$LATEST",
+     "Payload": {
+      "$len": 39,
+      "$text": "{\"big\": 12345678901234567890.123456789}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "StatusCode": 200,
+     "ExecutedVersion": "$LATEST",
+     "Payload": {
+      "$len": 13,
+      "$text": "{\"dnan\": NaN}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "StatusCode": 200,
+     "ExecutedVersion": "$LATEST",
+     "Payload": {
+      "$len": 38,
+      "$text": "{\"dinf\": Infinity, \"dninf\": -Infinity}"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "rt_14_bytes_and_unserializable_marshal_error",
+  "service": "lambda",
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "ok": true,
+    "status": 201,
+    "response": {
+     "FunctionName": "${f1}",
+     "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}",
+     "Runtime": "python3.11",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "CodeSize": 341,
+     "Description": "",
+     "Timeout": 3,
+     "MemorySize": 128,
+     "LastModified": "<date>",
+     "CodeSha256": "lDm6FJ1sdGjEkqd7TJcMzEfj+KzV7oqSbwxhD6CVLbs=",
+     "Version": "$LATEST",
+     "TracingConfig": {
+      "Mode": "PassThrough"
+     },
+     "RevisionId": "<RevisionId#1>",
+     "State": "Pending",
+     "StateReason": "The function is being created.",
+     "StateReasonCode": "Creating",
+     "PackageType": "Zip",
+     "Architectures": [
+      "x86_64"
+     ],
+     "EphemeralStorage": {
+      "Size": 512
+     },
+     "SnapStart": {
+      "ApplyOn": "None",
+      "OptimizationStatus": "Off"
+     },
+     "RuntimeVersionConfig": {
+      "RuntimeVersionArn": "<RuntimeVersionArn>"
+     },
+     "LoggingConfig": {
+      "LogFormat": "Text",
+      "LogGroup": "/aws/lambda/${f1}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "StatusCode": 200,
+     "ExecutedVersion": "$LATEST",
+     "Payload": {
+      "$len": 5,
+      "$text": "hello"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "StatusCode": 200,
+     "FunctionError": "Unhandled",
+     "ExecutedVersion": "$LATEST",
+     "Payload": {
+      "$len": 205,
+      "$text": "{\"errorMessage\": \"Unable to marshal response: Object of type bytearray is not JSON serializable\", \"errorType\": \"Runtime.MarshalError\", \"requestId\": \"<uuid>\", \"stackTrace\": []}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "StatusCode": 200,
+     "FunctionError": "Unhandled",
+     "ExecutedVersion": "$LATEST",
+     "Payload": {
+      "$len": 199,
+      "$text": "{\"errorMessage\": \"Unable to marshal response: Object of type set is not JSON serializable\", \"errorType\": \"Runtime.MarshalError\", \"requestId\": \"<uuid>\", \"stackTrace\": []}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "StatusCode": 200,
+     "FunctionError": "Unhandled",
+     "ExecutedVersion": "$LATEST",
+     "Payload": {
+      "$len": 203,
+      "$text": "{\"errorMessage\": \"Unable to marshal response: Object of type complex is not JSON serializable\", \"errorType\": \"Runtime.MarshalError\", \"requestId\": \"<uuid>\", \"stackTrace\": []}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "StatusCode": 200,
+     "FunctionError": "Unhandled",
+     "ExecutedVersion": "$LATEST",
+     "Payload": {
+      "$len": 205,
+      "$text": "{\"errorMessage\": \"Unable to marshal response: Object of type CustomObj is not JSON serializable\", \"errorType\": \"Runtime.MarshalError\", \"requestId\": \"<uuid>\", \"stackTrace\": []}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "StatusCode": 200,
+     "ExecutedVersion": "$LATEST",
+     "Payload": {
+      "$len": 12,
+      "$text": "{\"count\": 6}"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "rt_15_large_integers_and_digit_limit",
+  "service": "lambda",
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "ok": true,
+    "status": 201,
+    "response": {
+     "FunctionName": "${f1}",
+     "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}",
+     "Runtime": "python3.11",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "CodeSize": 359,
+     "Description": "",
+     "Timeout": 3,
+     "MemorySize": 128,
+     "LastModified": "<date>",
+     "CodeSha256": "ygrapAnR7kHEA7HEA/J732lM3dldFkOjuzpss8pmBTo=",
+     "Version": "$LATEST",
+     "TracingConfig": {
+      "Mode": "PassThrough"
+     },
+     "RevisionId": "<RevisionId#1>",
+     "State": "Pending",
+     "StateReason": "The function is being created.",
+     "StateReasonCode": "Creating",
+     "PackageType": "Zip",
+     "Architectures": [
+      "x86_64"
+     ],
+     "EphemeralStorage": {
+      "Size": 512
+     },
+     "SnapStart": {
+      "ApplyOn": "None",
+      "OptimizationStatus": "Off"
+     },
+     "RuntimeVersionConfig": {
+      "RuntimeVersionArn": "<RuntimeVersionArn>"
+     },
+     "LoggingConfig": {
+      "LogFormat": "Text",
+      "LogGroup": "/aws/lambda/${f1}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "StatusCode": 200,
+     "ExecutedVersion": "$LATEST",
+     "Payload": {
+      "$len": 170,
+      "$text": "{\"safe\": 9007199254740992, \"above_safe\": 9007199254740993, \"u128\": 340282366920938463463374607431768211455, \"neg50\": -100000000000000000000000000000000000000000000000000}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "StatusCode": 200,
+     "ExecutedVersion": "$LATEST",
+     "Payload": {
+      "$len": 4307,
+      "$md5": "0032d5b90fba2713a7fb36d537890b1f"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "StatusCode": 200,
+     "FunctionError": "Unhandled",
+     "ExecutedVersion": "$LATEST",
+     "Payload": {
+      "$len": 273,
+      "$text": "{\"errorMessage\": \"Unable to marshal response: Exceeds the limit (4300 digits) for integer string conversion; use sys.set_int_max_str_digits() to increase the limit\", \"errorType\": \"Runtime.MarshalError\", \"requestId\": \"<uuid>\", \"stackTrace\": []}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "StatusCode": 200,
+     "ExecutedVersion": "$LATEST",
+     "Payload": {
+      "$len": 4308,
+      "$md5": "9e28f4cc2ab3993bcc72b0aad7326448"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "rt_16_primitives_null_and_dict_keys",
+  "service": "lambda",
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "ok": true,
+    "status": 201,
+    "response": {
+     "FunctionName": "${f1}",
+     "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}",
+     "Runtime": "python3.11",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "CodeSize": 371,
+     "Description": "",
+     "Timeout": 3,
+     "MemorySize": 128,
+     "LastModified": "<date>",
+     "CodeSha256": "98J7+wkx0x6G9vxyjtc6Uvq0OfUA2arHfFWiWyPlf6g=",
+     "Version": "$LATEST",
+     "TracingConfig": {
+      "Mode": "PassThrough"
+     },
+     "RevisionId": "<RevisionId#1>",
+     "State": "Pending",
+     "StateReason": "The function is being created.",
+     "StateReasonCode": "Creating",
+     "PackageType": "Zip",
+     "Architectures": [
+      "x86_64"
+     ],
+     "EphemeralStorage": {
+      "Size": 512
+     },
+     "SnapStart": {
+      "ApplyOn": "None",
+      "OptimizationStatus": "Off"
+     },
+     "RuntimeVersionConfig": {
+      "RuntimeVersionArn": "<RuntimeVersionArn>"
+     },
+     "LoggingConfig": {
+      "LogFormat": "Text",
+      "LogGroup": "/aws/lambda/${f1}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "StatusCode": 200,
+     "ExecutedVersion": "$LATEST",
+     "Payload": {
+      "$len": 20,
+      "$text": "{\"empty_dict\": true}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "StatusCode": 200,
+     "ExecutedVersion": "$LATEST",
+     "Payload": {
+      "$len": 41,
+      "$text": "{\"event_type\": \"NoneType\", \"event\": null}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "StatusCode": 200,
+     "ExecutedVersion": "$LATEST",
+     "Payload": {
+      "$len": 42,
+      "$text": "{\"event_type\": \"list\", \"event\": [1, 2, 3]}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "StatusCode": 200,
+     "ExecutedVersion": "$LATEST",
+     "Payload": {
+      "$len": 39,
+      "$text": "{\"event_type\": \"str\", \"event\": \"hello\"}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "StatusCode": 200,
+     "ExecutedVersion": "$LATEST",
+     "Payload": {
+      "$len": 4,
+      "$text": "null"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "StatusCode": 200,
+     "ExecutedVersion": "$LATEST",
+     "Payload": {
+      "$len": 28,
+      "$text": "[true, false, 0, \"\", [], {}]"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "StatusCode": 200,
+     "ExecutedVersion": "$LATEST",
+     "Payload": {
+      "$len": 37,
+      "$text": "{\"1\": \"true_overrides_1\", \"2\": \"two\"}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "StatusCode": 200,
+     "FunctionError": "Unhandled",
+     "ExecutedVersion": "$LATEST",
+     "Payload": {
+      "$len": 209,
+      "$text": "{\"errorMessage\": \"Unable to marshal response: keys must be str, int, float, bool or None, not tuple\", \"errorType\": \"Runtime.MarshalError\", \"requestId\": \"<uuid>\", \"stackTrace\": []}"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "rt_17_invalid_json_invoke_payload",
+  "service": "lambda",
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "ok": true,
+    "status": 201,
+    "response": {
+     "FunctionName": "${f1}",
+     "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}",
+     "Runtime": "python3.11",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "CodeSize": 191,
+     "Description": "",
+     "Timeout": 3,
+     "MemorySize": 128,
+     "LastModified": "<date>",
+     "CodeSha256": "5KRln8tcSA43nake+MgJgmCIn5S9AD1ZzSE3//Ltq0o=",
+     "Version": "$LATEST",
+     "TracingConfig": {
+      "Mode": "PassThrough"
+     },
+     "RevisionId": "<RevisionId#1>",
+     "State": "Pending",
+     "StateReason": "The function is being created.",
+     "StateReasonCode": "Creating",
+     "PackageType": "Zip",
+     "Architectures": [
+      "x86_64"
+     ],
+     "EphemeralStorage": {
+      "Size": 512
+     },
+     "SnapStart": {
+      "ApplyOn": "None",
+      "OptimizationStatus": "Off"
+     },
+     "RuntimeVersionConfig": {
+      "RuntimeVersionArn": "<RuntimeVersionArn>"
+     },
+     "LoggingConfig": {
+      "LogFormat": "Text",
+      "LogGroup": "/aws/lambda/${f1}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "StatusCode": 200,
+     "ExecutedVersion": "$LATEST",
+     "Payload": {
+      "$len": 16,
+      "$text": "{\"received\": {}}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "InvalidRequestContentException",
+     "Message": "Could not parse request body into json: Could not parse payload into json: Unexpected character ('b' (code 98)): was expecting double-quote to start field name\n at [Source: REDACTED (`StreamReadFeature.INCLUDE_SOURCE_IN_LOCATION` disabled); line: 1, column: 2]"
+    }
+   },
+   {
+    "op": "Invoke",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "StatusCode": 200,
+     "FunctionError": "Unhandled",
+     "ExecutedVersion": "$LATEST",
+     "Payload": {
+      "$len": 217,
+      "$text": "{\"errorMessage\": \"Unable to unmarshal input: Extra data: line 1 column 5 - line 1 column 13 (char 4 - 12)\", \"errorType\": \"Runtime.UnmarshalError\", \"requestId\": \"<uuid>\", \"stackTrace\": []}"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "rt_18_nested_custom_and_unicode_exceptions",
+  "service": "lambda",
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "ok": true,
+    "status": 201,
+    "response": {
+     "FunctionName": "${f1}",
+     "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}",
+     "Runtime": "python3.11",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "CodeSize": 364,
+     "Description": "",
+     "Timeout": 3,
+     "MemorySize": 128,
+     "LastModified": "<date>",
+     "CodeSha256": "Y+2upnDnh7gtfsuJoShSTV0n2w5gzZT2TspF9k8DBtM=",
+     "Version": "$LATEST",
+     "TracingConfig": {
+      "Mode": "PassThrough"
+     },
+     "RevisionId": "<RevisionId#1>",
+     "State": "Pending",
+     "StateReason": "The function is being created.",
+     "StateReasonCode": "Creating",
+     "PackageType": "Zip",
+     "Architectures": [
+      "x86_64"
+     ],
+     "EphemeralStorage": {
+      "Size": 512
+     },
+     "SnapStart": {
+      "ApplyOn": "None",
+      "OptimizationStatus": "Off"
+     },
+     "RuntimeVersionConfig": {
+      "RuntimeVersionArn": "<RuntimeVersionArn>"
+     },
+     "LoggingConfig": {
+      "LogFormat": "Text",
+      "LogGroup": "/aws/lambda/${f1}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "StatusCode": 200,
+     "FunctionError": "Unhandled",
+     "ExecutedVersion": "$LATEST",
+     "Payload": {
+      "$len": 206,
+      "$text": "{\"errorMessage\": \"\", \"errorType\": \"ValueError\", \"requestId\": \"<uuid>\", \"stackTrace\": [\"  File \\\"/var/task/lambda_function.py\\\", line 12, in handler\\n    raise ValueError()\\n\"]}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "StatusCode": 200,
+     "FunctionError": "Unhandled",
+     "ExecutedVersion": "$LATEST",
+     "Payload": {
+      "$len": 286,
+      "$text": "{\"errorMessage\": \"nested caf\\u00e9 \\u65e5\\u672c\\u8a9e\", \"errorType\": \"InnerError\", \"requestId\": \"<uuid>\", \"stackTrace\": [\"  File \\\"/var/task/lambda_function.py\\\", line 14, in handler\\n    raise Outer.InnerError(\\\"nested caf\\u00e9 \\u65e5\\u672c\\u8a9e\\\")\\n\"]}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "StatusCode": 200,
+     "FunctionError": "Unhandled",
+     "ExecutedVersion": "$LATEST",
+     "Payload": {
+      "$len": 236,
+      "$text": "{\"errorMessage\": \"line1\\nline2 caf\\u00e9\", \"errorType\": \"MultiLineError\", \"requestId\": \"<uuid>\", \"stackTrace\": [\"  File \\\"/var/task/lambda_function.py\\\", line 16, in handler\\n    raise MultiLineError()\\n\"]}"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "rt_19_exception_notes",
+  "service": "lambda",
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "ok": true,
+    "status": 201,
+    "response": {
+     "FunctionName": "${f1}",
+     "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}",
+     "Runtime": "python3.11",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "CodeSize": 370,
+     "Description": "",
+     "Timeout": 3,
+     "MemorySize": 128,
+     "LastModified": "<date>",
+     "CodeSha256": "Z9qE2z6bBI4v+8aVOEDxguiPReAXCp/m7Gu0AI9ztf8=",
+     "Version": "$LATEST",
+     "TracingConfig": {
+      "Mode": "PassThrough"
+     },
+     "RevisionId": "<RevisionId#1>",
+     "State": "Pending",
+     "StateReason": "The function is being created.",
+     "StateReasonCode": "Creating",
+     "PackageType": "Zip",
+     "Architectures": [
+      "x86_64"
+     ],
+     "EphemeralStorage": {
+      "Size": 512
+     },
+     "SnapStart": {
+      "ApplyOn": "None",
+      "OptimizationStatus": "Off"
+     },
+     "RuntimeVersionConfig": {
+      "RuntimeVersionArn": "<RuntimeVersionArn>"
+     },
+     "LoggingConfig": {
+      "LogFormat": "Text",
+      "LogGroup": "/aws/lambda/${f1}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "StatusCode": 200,
+     "ExecutedVersion": "$LATEST",
+     "Payload": {
+      "$len": 282,
+      "$text": "{\"notes\": [\"first note\", \"second note \\u65e5\\u672c\\u8a9e\"], \"formatted\": [\"Traceback (most recent call last):\\n\", \"  File \\\"/var/task/lambda_function.py\\\", line 12, in handler\\n    raise make_err()\\n\", \"ValueError: base error\\n\", \"first note\\n\", \"second note \\u65e5\\u672c\\u8a9e\\n\"]}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "StatusCode": 200,
+     "FunctionError": "Unhandled",
+     "ExecutedVersion": "$LATEST",
+     "Payload": {
+      "$len": 214,
+      "$text": "{\"errorMessage\": \"base error\", \"errorType\": \"ValueError\", \"requestId\": \"<uuid>\", \"stackTrace\": [\"  File \\\"/var/task/lambda_function.py\\\", line 18, in handler\\n    raise make_err()\\n\"]}"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "rt_20_exception_groups",
+  "service": "lambda",
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "ok": true,
+    "status": 201,
+    "response": {
+     "FunctionName": "${f1}",
+     "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}",
+     "Runtime": "python3.11",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "CodeSize": 349,
+     "Description": "",
+     "Timeout": 3,
+     "MemorySize": 128,
+     "LastModified": "<date>",
+     "CodeSha256": "7HYxSCOXxlrZpLFNKQbDLT0BspYGLsY5AM8XvgNyfIU=",
+     "Version": "$LATEST",
+     "TracingConfig": {
+      "Mode": "PassThrough"
+     },
+     "RevisionId": "<RevisionId#1>",
+     "State": "Pending",
+     "StateReason": "The function is being created.",
+     "StateReasonCode": "Creating",
+     "PackageType": "Zip",
+     "Architectures": [
+      "x86_64"
+     ],
+     "EphemeralStorage": {
+      "Size": 512
+     },
+     "SnapStart": {
+      "ApplyOn": "None",
+      "OptimizationStatus": "Off"
+     },
+     "RuntimeVersionConfig": {
+      "RuntimeVersionArn": "<RuntimeVersionArn>"
+     },
+     "LoggingConfig": {
+      "LogFormat": "Text",
+      "LogGroup": "/aws/lambda/${f1}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "StatusCode": 200,
+     "FunctionError": "Unhandled",
+     "ExecutedVersion": "$LATEST",
+     "Payload": {
+      "$len": 286,
+      "$text": "{\"errorMessage\": \"outer (2 sub-exceptions)\", \"errorType\": \"ExceptionGroup\", \"requestId\": \"<uuid>\", \"stackTrace\": [\"  File \\\"/var/task/lambda_function.py\\\", line 4, in handler\\n    raise ExceptionGroup(\\\"outer\\\", [ValueError(\\\"v1\\\"), KeyError(\\\"k2\\\")])\\n\"]}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "StatusCode": 200,
+     "FunctionError": "Unhandled",
+     "ExecutedVersion": "$LATEST",
+     "Payload": {
+      "$len": 234,
+      "$text": "{\"errorMessage\": \"top (2 sub-exceptions)\", \"errorType\": \"ExceptionGroup\", \"requestId\": \"<uuid>\", \"stackTrace\": [\"  File \\\"/var/task/lambda_function.py\\\", line 6, in handler\\n    raise ExceptionGroup(\\n\"]}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "StatusCode": 200,
+     "FunctionError": "Unhandled",
+     "ExecutedVersion": "$LATEST",
+     "Payload": {
+      "$len": 146,
+      "$text": "{\"errorType\":\"Runtime.ExitError\",\"errorMessage\":\"RequestId: <uuid> Error: Runtime exited with error: exit status 1\"}"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "rt_21_chained_exceptions",
+  "service": "lambda",
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "ok": true,
+    "status": 201,
+    "response": {
+     "FunctionName": "${f1}",
+     "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}",
+     "Runtime": "python3.11",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "CodeSize": 366,
+     "Description": "",
+     "Timeout": 3,
+     "MemorySize": 128,
+     "LastModified": "<date>",
+     "CodeSha256": "cuC55Jc/+mGIMX8fYCD0Zwi8UopZGIpa+6jhGuLE6hY=",
+     "Version": "$LATEST",
+     "TracingConfig": {
+      "Mode": "PassThrough"
+     },
+     "RevisionId": "<RevisionId#1>",
+     "State": "Pending",
+     "StateReason": "The function is being created.",
+     "StateReasonCode": "Creating",
+     "PackageType": "Zip",
+     "Architectures": [
+      "x86_64"
+     ],
+     "EphemeralStorage": {
+      "Size": 512
+     },
+     "SnapStart": {
+      "ApplyOn": "None",
+      "OptimizationStatus": "Off"
+     },
+     "RuntimeVersionConfig": {
+      "RuntimeVersionArn": "<RuntimeVersionArn>"
+     },
+     "LoggingConfig": {
+      "LogFormat": "Text",
+      "LogGroup": "/aws/lambda/${f1}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "StatusCode": 200,
+     "FunctionError": "Unhandled",
+     "ExecutedVersion": "$LATEST",
+     "Payload": {
+      "$len": 243,
+      "$text": "{\"errorMessage\": \"outer cause\", \"errorType\": \"RuntimeError\", \"requestId\": \"<uuid>\", \"stackTrace\": [\"  File \\\"/var/task/lambda_function.py\\\", line 10, in handler\\n    raise RuntimeError(\\\"outer cause\\\") from e\\n\"]}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "StatusCode": 200,
+     "FunctionError": "Unhandled",
+     "ExecutedVersion": "$LATEST",
+     "Payload": {
+      "$len": 236,
+      "$text": "{\"errorMessage\": \"during except\", \"errorType\": \"ValueError\", \"requestId\": \"<uuid>\", \"stackTrace\": [\"  File \\\"/var/task/lambda_function.py\\\", line 15, in handler\\n    raise ValueError(\\\"during except\\\")\\n\"]}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "StatusCode": 200,
+     "FunctionError": "Unhandled",
+     "ExecutedVersion": "$LATEST",
+     "Payload": {
+      "$len": 228,
+      "$text": "{\"errorMessage\": \"clean\", \"errorType\": \"TypeError\", \"requestId\": \"<uuid>\", \"stackTrace\": [\"  File \\\"/var/task/lambda_function.py\\\", line 20, in handler\\n    raise TypeError(\\\"clean\\\") from None\\n\"]}"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "rt_22_error_message_wording_and_recursion",
+  "service": "lambda",
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "ok": true,
+    "status": 201,
+    "response": {
+     "FunctionName": "${f1}",
+     "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}",
+     "Runtime": "python3.11",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "CodeSize": 285,
+     "Description": "",
+     "Timeout": 3,
+     "MemorySize": 128,
+     "LastModified": "<date>",
+     "CodeSha256": "Ts3Xo4MaFgq+JqqAcE825QoekhXoX00RfgHnHgdNuxs=",
+     "Version": "$LATEST",
+     "TracingConfig": {
+      "Mode": "PassThrough"
+     },
+     "RevisionId": "<RevisionId#1>",
+     "State": "Pending",
+     "StateReason": "The function is being created.",
+     "StateReasonCode": "Creating",
+     "PackageType": "Zip",
+     "Architectures": [
+      "x86_64"
+     ],
+     "EphemeralStorage": {
+      "Size": 512
+     },
+     "SnapStart": {
+      "ApplyOn": "None",
+      "OptimizationStatus": "Off"
+     },
+     "RuntimeVersionConfig": {
+      "RuntimeVersionArn": "<RuntimeVersionArn>"
+     },
+     "LoggingConfig": {
+      "LogFormat": "Text",
+      "LogGroup": "/aws/lambda/${f1}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "StatusCode": 200,
+     "FunctionError": "Unhandled",
+     "ExecutedVersion": "$LATEST",
+     "Payload": {
+      "$len": 229,
+      "$text": "{\"errorMessage\": \"name 'sys' is not defined\", \"errorType\": \"NameError\", \"requestId\": \"<uuid>\", \"stackTrace\": [\"  File \\\"/var/task/lambda_function.py\\\", line 7, in handler\\n    return sys.version\\n\"]}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "StatusCode": 200,
+     "FunctionError": "Unhandled",
+     "ExecutedVersion": "$LATEST",
+     "Payload": {
+      "$len": 272,
+      "$text": "{\"errorMessage\": \"'reverso' is an invalid keyword argument for sort()\", \"errorType\": \"TypeError\", \"requestId\": \"<uuid>\", \"stackTrace\": [\"  File \\\"/var/task/lambda_function.py\\\", line 9, in handler\\n    return sorted([3, 1], reverso=True)\\n\"]}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "StatusCode": 200,
+     "FunctionError": "Unhandled",
+     "ExecutedVersion": "$LATEST",
+     "Payload": {
+      "$len": 564,
+      "$text": "{\"errorMessage\": \"maximum recursion depth exceeded\", \"errorType\": \"RecursionError\", \"requestId\": \"<uuid>\", \"stackTrace\": [\"  File \\\"/var/task/lambda_function.py\\\", line 11, in handler\\n    return recurse(0)\\n\", \"  File \\\"/var/task/lambda_function.py\\\", line 2, in recurse\\n    return recurse(n + 1)\\n\", \"  File \\\"/var/task/lambda_function.py\\\", line 2, in recurse\\n    return recurse(n + 1)\\n\", \"  File \\\"/var/task/lambda_function.py\\\", line 2, in recurse\\n    return recurse(n + 1)\\n\", \"  [Previous line repeated 991 more times]\\n\"]}"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "rt_23_base_exception_and_keyboard_interrupt",
+  "service": "lambda",
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "ok": true,
+    "status": 201,
+    "response": {
+     "FunctionName": "${f1}",
+     "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}",
+     "Runtime": "python3.11",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "CodeSize": 321,
+     "Description": "",
+     "Timeout": 3,
+     "MemorySize": 128,
+     "LastModified": "<date>",
+     "CodeSha256": "XnZh7L9pdr0GNp8xESbIvn9xX7gfcOVg27fctj9coR4=",
+     "Version": "$LATEST",
+     "TracingConfig": {
+      "Mode": "PassThrough"
+     },
+     "RevisionId": "<RevisionId#1>",
+     "State": "Pending",
+     "StateReason": "The function is being created.",
+     "StateReasonCode": "Creating",
+     "PackageType": "Zip",
+     "Architectures": [
+      "x86_64"
+     ],
+     "EphemeralStorage": {
+      "Size": 512
+     },
+     "SnapStart": {
+      "ApplyOn": "None",
+      "OptimizationStatus": "Off"
+     },
+     "RuntimeVersionConfig": {
+      "RuntimeVersionArn": "<RuntimeVersionArn>"
+     },
+     "LoggingConfig": {
+      "LogFormat": "Text",
+      "LogGroup": "/aws/lambda/${f1}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "StatusCode": 200,
+     "ExecutedVersion": "$LATEST",
+     "Payload": {
+      "$len": 12,
+      "$text": "{\"count\": 1}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "StatusCode": 200,
+     "FunctionError": "Unhandled",
+     "ExecutedVersion": "$LATEST",
+     "Payload": {
+      "$len": 146,
+      "$text": "{\"errorType\":\"Runtime.ExitError\",\"errorMessage\":\"RequestId: <uuid> Error: Runtime exited with error: exit status 1\"}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "StatusCode": 200,
+     "ExecutedVersion": "$LATEST",
+     "Payload": {
+      "$len": 12,
+      "$text": "{\"count\": 1}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "StatusCode": 200,
+     "FunctionError": "Unhandled",
+     "ExecutedVersion": "$LATEST",
+     "Payload": {
+      "$len": 150,
+      "$text": "{\"errorType\":\"Runtime.ExitError\",\"errorMessage\":\"RequestId: <uuid> Error: Runtime exited with error: signal: interrupt\"}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "StatusCode": 200,
+     "ExecutedVersion": "$LATEST",
+     "Payload": {
+      "$len": 12,
+      "$text": "{\"count\": 1}"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "rt_24_handler_lookup_errors",
+  "service": "lambda",
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "ok": true,
+    "status": 201,
+    "response": {
+     "FunctionName": "${f1}",
+     "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}",
+     "Runtime": "python3.11",
+     "Role": "${role}",
+     "Handler": "nonexistent.handler",
+     "CodeSize": 182,
+     "Description": "",
+     "Timeout": 3,
+     "MemorySize": 128,
+     "LastModified": "<date>",
+     "CodeSha256": "6EqTCYdMJeGDsr5VePfNJC2L3OIhD0RPbhaRsWC5ruw=",
+     "Version": "$LATEST",
+     "TracingConfig": {
+      "Mode": "PassThrough"
+     },
+     "RevisionId": "<RevisionId#1>",
+     "State": "Pending",
+     "StateReason": "The function is being created.",
+     "StateReasonCode": "Creating",
+     "PackageType": "Zip",
+     "Architectures": [
+      "x86_64"
+     ],
+     "EphemeralStorage": {
+      "Size": 512
+     },
+     "SnapStart": {
+      "ApplyOn": "None",
+      "OptimizationStatus": "Off"
+     },
+     "RuntimeVersionConfig": {
+      "RuntimeVersionArn": "<RuntimeVersionArn>"
+     },
+     "LoggingConfig": {
+      "LogFormat": "Text",
+      "LogGroup": "/aws/lambda/${f1}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "StatusCode": 200,
+     "FunctionError": "Unhandled",
+     "ExecutedVersion": "$LATEST",
+     "Payload": {
+      "$len": 165,
+      "$text": "{\"errorMessage\": \"Unable to import module 'nonexistent': No module named 'nonexistent'\", \"errorType\": \"Runtime.ImportModuleError\", \"requestId\": \"\", \"stackTrace\": []}"
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "FunctionName": "${f1}",
+     "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}",
+     "Runtime": "python3.11",
+     "Role": "${role}",
+     "Handler": "lambda_function.missing_fn",
+     "CodeSize": 182,
+     "Description": "",
+     "Timeout": 3,
+     "MemorySize": 128,
+     "LastModified": "<date>",
+     "CodeSha256": "6EqTCYdMJeGDsr5VePfNJC2L3OIhD0RPbhaRsWC5ruw=",
+     "Version": "$LATEST",
+     "TracingConfig": {
+      "Mode": "PassThrough"
+     },
+     "RevisionId": "<RevisionId#2>",
+     "State": "Active",
+     "LastUpdateStatus": "InProgress",
+     "LastUpdateStatusReason": "The function is being created.",
+     "LastUpdateStatusReasonCode": "Creating",
+     "PackageType": "Zip",
+     "Architectures": [
+      "x86_64"
+     ],
+     "EphemeralStorage": {
+      "Size": 512
+     },
+     "SnapStart": {
+      "ApplyOn": "None",
+      "OptimizationStatus": "Off"
+     },
+     "RuntimeVersionConfig": {
+      "RuntimeVersionArn": "<RuntimeVersionArn>"
+     },
+     "LoggingConfig": {
+      "LogFormat": "Text",
+      "LogGroup": "/aws/lambda/${f1}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "StatusCode": 200,
+     "FunctionError": "Unhandled",
+     "ExecutedVersion": "$LATEST",
+     "Payload": {
+      "$len": 151,
+      "$text": "{\"errorMessage\": \"Handler 'missing_fn' missing on module 'lambda_function'\", \"errorType\": \"Runtime.HandlerNotFound\", \"requestId\": \"\", \"stackTrace\": []}"
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "FunctionName": "${f1}",
+     "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}",
+     "Runtime": "python3.11",
+     "Role": "${role}",
+     "Handler": "nodot",
+     "CodeSize": 182,
+     "Description": "",
+     "Timeout": 3,
+     "MemorySize": 128,
+     "LastModified": "<date>",
+     "CodeSha256": "6EqTCYdMJeGDsr5VePfNJC2L3OIhD0RPbhaRsWC5ruw=",
+     "Version": "$LATEST",
+     "TracingConfig": {
+      "Mode": "PassThrough"
+     },
+     "RevisionId": "<RevisionId#3>",
+     "State": "Active",
+     "LastUpdateStatus": "InProgress",
+     "LastUpdateStatusReason": "The function is being created.",
+     "LastUpdateStatusReasonCode": "Creating",
+     "PackageType": "Zip",
+     "Architectures": [
+      "x86_64"
+     ],
+     "EphemeralStorage": {
+      "Size": 512
+     },
+     "SnapStart": {
+      "ApplyOn": "None",
+      "OptimizationStatus": "Off"
+     },
+     "RuntimeVersionConfig": {
+      "RuntimeVersionArn": "<RuntimeVersionArn>"
+     },
+     "LoggingConfig": {
+      "LogFormat": "Text",
+      "LogGroup": "/aws/lambda/${f1}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "StatusCode": 200,
+     "FunctionError": "Unhandled",
+     "ExecutedVersion": "$LATEST",
+     "Payload": {
+      "$len": 168,
+      "$text": "{\"errorMessage\": \"Bad handler 'nodot': not enough values to unpack (expected 2, got 1)\", \"errorType\": \"Runtime.MalformedHandlerName\", \"requestId\": \"\", \"stackTrace\": []}"
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "FunctionName": "${f1}",
+     "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}",
+     "Runtime": "python3.11",
+     "Role": "${role}",
+     "Handler": "lambda_function.ok",
+     "CodeSize": 182,
+     "Description": "",
+     "Timeout": 3,
+     "MemorySize": 128,
+     "LastModified": "<date>",
+     "CodeSha256": "6EqTCYdMJeGDsr5VePfNJC2L3OIhD0RPbhaRsWC5ruw=",
+     "Version": "$LATEST",
+     "TracingConfig": {
+      "Mode": "PassThrough"
+     },
+     "RevisionId": "<RevisionId#4>",
+     "State": "Active",
+     "LastUpdateStatus": "InProgress",
+     "LastUpdateStatusReason": "The function is being created.",
+     "LastUpdateStatusReasonCode": "Creating",
+     "PackageType": "Zip",
+     "Architectures": [
+      "x86_64"
+     ],
+     "EphemeralStorage": {
+      "Size": 512
+     },
+     "SnapStart": {
+      "ApplyOn": "None",
+      "OptimizationStatus": "Off"
+     },
+     "RuntimeVersionConfig": {
+      "RuntimeVersionArn": "<RuntimeVersionArn>"
+     },
+     "LoggingConfig": {
+      "LogFormat": "Text",
+      "LogGroup": "/aws/lambda/${f1}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "StatusCode": 200,
+     "ExecutedVersion": "$LATEST",
+     "Payload": {
+      "$len": 12,
+      "$text": "{\"ok\": true}"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "rt_25_init_errors_and_version_import",
+  "service": "lambda",
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "ok": true,
+    "status": 201,
+    "response": {
+     "FunctionName": "${f1}",
+     "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}",
+     "Runtime": "python3.11",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "CodeSize": 208,
+     "Description": "",
+     "Timeout": 3,
+     "MemorySize": 128,
+     "LastModified": "<date>",
+     "CodeSha256": "8mLJN1gfyYnHi5QBu7XKPu9ICXVXNCbhoYNZmMGJH9s=",
+     "Version": "$LATEST",
+     "TracingConfig": {
+      "Mode": "PassThrough"
+     },
+     "RevisionId": "<RevisionId#1>",
+     "State": "Pending",
+     "StateReason": "The function is being created.",
+     "StateReasonCode": "Creating",
+     "PackageType": "Zip",
+     "Architectures": [
+      "x86_64"
+     ],
+     "EphemeralStorage": {
+      "Size": 512
+     },
+     "SnapStart": {
+      "ApplyOn": "None",
+      "OptimizationStatus": "Off"
+     },
+     "RuntimeVersionConfig": {
+      "RuntimeVersionArn": "<RuntimeVersionArn>"
+     },
+     "LoggingConfig": {
+      "LogFormat": "Text",
+      "LogGroup": "/aws/lambda/${f1}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "StatusCode": 200,
+     "ExecutedVersion": "$LATEST",
+     "Payload": {
+      "$len": 25,
+      "$text": "{\"imported\": \"distutils\"}"
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionCode",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "FunctionName": "${f1}",
+     "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}",
+     "Runtime": "python3.11",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "CodeSize": 202,
+     "Description": "",
+     "Timeout": 3,
+     "MemorySize": 128,
+     "LastModified": "<date>",
+     "CodeSha256": "z8cLrRoK1lPhe98CcX/pLEhYyX+X0ktFJ2TRopeN3rQ=",
+     "Version": "$LATEST",
+     "TracingConfig": {
+      "Mode": "PassThrough"
+     },
+     "RevisionId": "<RevisionId#2>",
+     "State": "Active",
+     "LastUpdateStatus": "InProgress",
+     "LastUpdateStatusReason": "The function is being created.",
+     "LastUpdateStatusReasonCode": "Creating",
+     "PackageType": "Zip",
+     "Architectures": [
+      "x86_64"
+     ],
+     "EphemeralStorage": {
+      "Size": 512
+     },
+     "SnapStart": {
+      "ApplyOn": "None",
+      "OptimizationStatus": "Off"
+     },
+     "RuntimeVersionConfig": {
+      "RuntimeVersionArn": "<RuntimeVersionArn>"
+     },
+     "LoggingConfig": {
+      "LogFormat": "Text",
+      "LogGroup": "/aws/lambda/${f1}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "StatusCode": 200,
+     "ExecutedVersion": "$LATEST",
+     "Payload": {
+      "$len": 19,
+      "$text": "{\"imported\": \"cgi\"}"
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionCode",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "FunctionName": "${f1}",
+     "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}",
+     "Runtime": "python3.11",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "CodeSize": 194,
+     "Description": "",
+     "Timeout": 3,
+     "MemorySize": 128,
+     "LastModified": "<date>",
+     "CodeSha256": "5/GTvN99HZ6lAJsDZe3MJC0Wj0kCWT8Vvs9fGjAK6cg=",
+     "Version": "$LATEST",
+     "TracingConfig": {
+      "Mode": "PassThrough"
+     },
+     "RevisionId": "<RevisionId#3>",
+     "State": "Active",
+     "LastUpdateStatus": "InProgress",
+     "LastUpdateStatusReason": "The function is being created.",
+     "LastUpdateStatusReasonCode": "Creating",
+     "PackageType": "Zip",
+     "Architectures": [
+      "x86_64"
+     ],
+     "EphemeralStorage": {
+      "Size": 512
+     },
+     "SnapStart": {
+      "ApplyOn": "None",
+      "OptimizationStatus": "Off"
+     },
+     "RuntimeVersionConfig": {
+      "RuntimeVersionArn": "<RuntimeVersionArn>"
+     },
+     "LoggingConfig": {
+      "LogFormat": "Text",
+      "LogGroup": "/aws/lambda/${f1}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "StatusCode": 200,
+     "FunctionError": "Unhandled",
+     "ExecutedVersion": "$LATEST",
+     "Payload": {
+      "$len": 816,
+      "$text": "{\"errorMessage\": \"division by zero\", \"errorType\": \"ZeroDivisionError\", \"requestId\": \"\", \"stackTrace\": [\"  File \\\"/var/lang/lib/python3.11/importlib/__init__.py\\\", line 126, in import_module\\n    return _bootstrap._gcd_import(name[level:], package, level)\\n\", \"  File \\\"<frozen importlib._bootstrap>\\\", line 1204, in _gcd_import\\n\", \"  File \\\"<frozen importlib._bootstrap>\\\", line 1176, in _find_and_load\\n\", \"  File \\\"<frozen importlib._bootstrap>\\\", line 1147, in _find_and_load_unlocked\\n\", \"  File \\\"<frozen importlib._bootstrap>\\\", line 690, in _load_unlocked\\n\", \"  File \\\"<frozen importlib._bootstrap_external>\\\", line 940, in exec_module\\n\", \"  File \\\"<frozen importlib._bootstrap>\\\", line 241, in _call_with_frames_removed\\n\", \"  File \\\"/var/task/lambda_function.py\\\", line 1, in <module>\\n    X = 1 / 0\\n\"]}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "StatusCode": 200,
+     "FunctionError": "Unhandled",
+     "ExecutedVersion": "$LATEST",
+     "Payload": {
+      "$len": 816,
+      "$text": "{\"errorMessage\": \"division by zero\", \"errorType\": \"ZeroDivisionError\", \"requestId\": \"\", \"stackTrace\": [\"  File \\\"/var/lang/lib/python3.11/importlib/__init__.py\\\", line 126, in import_module\\n    return _bootstrap._gcd_import(name[level:], package, level)\\n\", \"  File \\\"<frozen importlib._bootstrap>\\\", line 1204, in _gcd_import\\n\", \"  File \\\"<frozen importlib._bootstrap>\\\", line 1176, in _find_and_load\\n\", \"  File \\\"<frozen importlib._bootstrap>\\\", line 1147, in _find_and_load_unlocked\\n\", \"  File \\\"<frozen importlib._bootstrap>\\\", line 690, in _load_unlocked\\n\", \"  File \\\"<frozen importlib._bootstrap_external>\\\", line 940, in exec_module\\n\", \"  File \\\"<frozen importlib._bootstrap>\\\", line 241, in _call_with_frames_removed\\n\", \"  File \\\"/var/task/lambda_function.py\\\", line 1, in <module>\\n    X = 1 / 0\\n\"]}"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "rt_26_handler_signature_errors",
+  "service": "lambda",
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "ok": true,
+    "status": 201,
+    "response": {
+     "FunctionName": "${f1}",
+     "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}",
+     "Runtime": "python3.11",
+     "Role": "${role}",
+     "Handler": "lambda_function.zero_args",
+     "CodeSize": 273,
+     "Description": "",
+     "Timeout": 3,
+     "MemorySize": 128,
+     "LastModified": "<date>",
+     "CodeSha256": "FIf9C6uKtQnvg+IAOFye11HaxBYvnZYLr0ik9LSz48E=",
+     "Version": "$LATEST",
+     "TracingConfig": {
+      "Mode": "PassThrough"
+     },
+     "RevisionId": "<RevisionId#1>",
+     "State": "Pending",
+     "StateReason": "The function is being created.",
+     "StateReasonCode": "Creating",
+     "PackageType": "Zip",
+     "Architectures": [
+      "x86_64"
+     ],
+     "EphemeralStorage": {
+      "Size": 512
+     },
+     "SnapStart": {
+      "ApplyOn": "None",
+      "OptimizationStatus": "Off"
+     },
+     "RuntimeVersionConfig": {
+      "RuntimeVersionArn": "<RuntimeVersionArn>"
+     },
+     "LoggingConfig": {
+      "LogFormat": "Text",
+      "LogGroup": "/aws/lambda/${f1}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "StatusCode": 200,
+     "FunctionError": "Unhandled",
+     "ExecutedVersion": "$LATEST",
+     "Payload": {
+      "$len": 343,
+      "$text": "{\"errorMessage\": \"zero_args() takes 0 positional arguments but 2 were given\", \"errorType\": \"TypeError\", \"requestId\": \"<uuid>\", \"stackTrace\": [\"  File \\\"/var/lang/lib/python3.11/site-packages/awslambdaric/bootstrap.py\\\", line 178, in handle_event_request\\n    response = request_handler(event, lambda_context)\\n\"]}"
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "FunctionName": "${f1}",
+     "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}",
+     "Runtime": "python3.11",
+     "Role": "${role}",
+     "Handler": "lambda_function.one_arg",
+     "CodeSize": 273,
+     "Description": "",
+     "Timeout": 3,
+     "MemorySize": 128,
+     "LastModified": "<date>",
+     "CodeSha256": "FIf9C6uKtQnvg+IAOFye11HaxBYvnZYLr0ik9LSz48E=",
+     "Version": "$LATEST",
+     "TracingConfig": {
+      "Mode": "PassThrough"
+     },
+     "RevisionId": "<RevisionId#2>",
+     "State": "Active",
+     "LastUpdateStatus": "InProgress",
+     "LastUpdateStatusReason": "The function is being created.",
+     "LastUpdateStatusReasonCode": "Creating",
+     "PackageType": "Zip",
+     "Architectures": [
+      "x86_64"
+     ],
+     "EphemeralStorage": {
+      "Size": 512
+     },
+     "SnapStart": {
+      "ApplyOn": "None",
+      "OptimizationStatus": "Off"
+     },
+     "RuntimeVersionConfig": {
+      "RuntimeVersionArn": "<RuntimeVersionArn>"
+     },
+     "LoggingConfig": {
+      "LogFormat": "Text",
+      "LogGroup": "/aws/lambda/${f1}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "StatusCode": 200,
+     "FunctionError": "Unhandled",
+     "ExecutedVersion": "$LATEST",
+     "Payload": {
+      "$len": 340,
+      "$text": "{\"errorMessage\": \"one_arg() takes 1 positional argument but 2 were given\", \"errorType\": \"TypeError\", \"requestId\": \"<uuid>\", \"stackTrace\": [\"  File \\\"/var/lang/lib/python3.11/site-packages/awslambdaric/bootstrap.py\\\", line 178, in handle_event_request\\n    response = request_handler(event, lambda_context)\\n\"]}"
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "FunctionName": "${f1}",
+     "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}",
+     "Runtime": "python3.11",
+     "Role": "${role}",
+     "Handler": "lambda_function.three_args",
+     "CodeSize": 273,
+     "Description": "",
+     "Timeout": 3,
+     "MemorySize": 128,
+     "LastModified": "<date>",
+     "CodeSha256": "FIf9C6uKtQnvg+IAOFye11HaxBYvnZYLr0ik9LSz48E=",
+     "Version": "$LATEST",
+     "TracingConfig": {
+      "Mode": "PassThrough"
+     },
+     "RevisionId": "<RevisionId#3>",
+     "State": "Active",
+     "LastUpdateStatus": "InProgress",
+     "LastUpdateStatusReason": "The function is being created.",
+     "LastUpdateStatusReasonCode": "Creating",
+     "PackageType": "Zip",
+     "Architectures": [
+      "x86_64"
+     ],
+     "EphemeralStorage": {
+      "Size": 512
+     },
+     "SnapStart": {
+      "ApplyOn": "None",
+      "OptimizationStatus": "Off"
+     },
+     "RuntimeVersionConfig": {
+      "RuntimeVersionArn": "<RuntimeVersionArn>"
+     },
+     "LoggingConfig": {
+      "LogFormat": "Text",
+      "LogGroup": "/aws/lambda/${f1}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "StatusCode": 200,
+     "FunctionError": "Unhandled",
+     "ExecutedVersion": "$LATEST",
+     "Payload": {
+      "$len": 346,
+      "$text": "{\"errorMessage\": \"three_args() missing 1 required positional argument: 'extra'\", \"errorType\": \"TypeError\", \"requestId\": \"<uuid>\", \"stackTrace\": [\"  File \\\"/var/lang/lib/python3.11/site-packages/awslambdaric/bootstrap.py\\\", line 178, in handle_event_request\\n    response = request_handler(event, lambda_context)\\n\"]}"
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "FunctionName": "${f1}",
+     "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}",
+     "Runtime": "python3.11",
+     "Role": "${role}",
+     "Handler": "lambda_function.kwargs_only",
+     "CodeSize": 273,
+     "Description": "",
+     "Timeout": 3,
+     "MemorySize": 128,
+     "LastModified": "<date>",
+     "CodeSha256": "FIf9C6uKtQnvg+IAOFye11HaxBYvnZYLr0ik9LSz48E=",
+     "Version": "$LATEST",
+     "TracingConfig": {
+      "Mode": "PassThrough"
+     },
+     "RevisionId": "<RevisionId#4>",
+     "State": "Active",
+     "LastUpdateStatus": "InProgress",
+     "LastUpdateStatusReason": "The function is being created.",
+     "LastUpdateStatusReasonCode": "Creating",
+     "PackageType": "Zip",
+     "Architectures": [
+      "x86_64"
+     ],
+     "EphemeralStorage": {
+      "Size": 512
+     },
+     "SnapStart": {
+      "ApplyOn": "None",
+      "OptimizationStatus": "Off"
+     },
+     "RuntimeVersionConfig": {
+      "RuntimeVersionArn": "<RuntimeVersionArn>"
+     },
+     "LoggingConfig": {
+      "LogFormat": "Text",
+      "LogGroup": "/aws/lambda/${f1}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "StatusCode": 200,
+     "FunctionError": "Unhandled",
+     "ExecutedVersion": "$LATEST",
+     "Payload": {
+      "$len": 345,
+      "$text": "{\"errorMessage\": \"kwargs_only() takes 0 positional arguments but 2 were given\", \"errorType\": \"TypeError\", \"requestId\": \"<uuid>\", \"stackTrace\": [\"  File \\\"/var/lang/lib/python3.11/site-packages/awslambdaric/bootstrap.py\\\", line 178, in handle_event_request\\n    response = request_handler(event, lambda_context)\\n\"]}"
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "FunctionName": "${f1}",
+     "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}",
+     "Runtime": "python3.11",
+     "Role": "${role}",
+     "Handler": "lambda_function.not_callable",
+     "CodeSize": 273,
+     "Description": "",
+     "Timeout": 3,
+     "MemorySize": 128,
+     "LastModified": "<date>",
+     "CodeSha256": "FIf9C6uKtQnvg+IAOFye11HaxBYvnZYLr0ik9LSz48E=",
+     "Version": "$LATEST",
+     "TracingConfig": {
+      "Mode": "PassThrough"
+     },
+     "RevisionId": "<RevisionId#5>",
+     "State": "Active",
+     "LastUpdateStatus": "InProgress",
+     "LastUpdateStatusReason": "The function is being created.",
+     "LastUpdateStatusReasonCode": "Creating",
+     "PackageType": "Zip",
+     "Architectures": [
+      "x86_64"
+     ],
+     "EphemeralStorage": {
+      "Size": 512
+     },
+     "SnapStart": {
+      "ApplyOn": "None",
+      "OptimizationStatus": "Off"
+     },
+     "RuntimeVersionConfig": {
+      "RuntimeVersionArn": "<RuntimeVersionArn>"
+     },
+     "LoggingConfig": {
+      "LogFormat": "Text",
+      "LogGroup": "/aws/lambda/${f1}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "StatusCode": 200,
+     "FunctionError": "Unhandled",
+     "ExecutedVersion": "$LATEST",
+     "Payload": {
+      "$len": 314,
+      "$text": "{\"errorMessage\": \"'int' object is not callable\", \"errorType\": \"TypeError\", \"requestId\": \"<uuid>\", \"stackTrace\": [\"  File \\\"/var/lang/lib/python3.11/site-packages/awslambdaric/bootstrap.py\\\", line 178, in handle_event_request\\n    response = request_handler(event, lambda_context)\\n\"]}"
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "FunctionName": "${f1}",
+     "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}",
+     "Runtime": "python3.11",
+     "Role": "${role}",
+     "Handler": "lambda_function.async_fn",
+     "CodeSize": 273,
+     "Description": "",
+     "Timeout": 3,
+     "MemorySize": 128,
+     "LastModified": "<date>",
+     "CodeSha256": "FIf9C6uKtQnvg+IAOFye11HaxBYvnZYLr0ik9LSz48E=",
+     "Version": "$LATEST",
+     "TracingConfig": {
+      "Mode": "PassThrough"
+     },
+     "RevisionId": "<RevisionId#6>",
+     "State": "Active",
+     "LastUpdateStatus": "InProgress",
+     "LastUpdateStatusReason": "The function is being created.",
+     "LastUpdateStatusReasonCode": "Creating",
+     "PackageType": "Zip",
+     "Architectures": [
+      "x86_64"
+     ],
+     "EphemeralStorage": {
+      "Size": 512
+     },
+     "SnapStart": {
+      "ApplyOn": "None",
+      "OptimizationStatus": "Off"
+     },
+     "RuntimeVersionConfig": {
+      "RuntimeVersionArn": "<RuntimeVersionArn>"
+     },
+     "LoggingConfig": {
+      "LogFormat": "Text",
+      "LogGroup": "/aws/lambda/${f1}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "StatusCode": 200,
+     "FunctionError": "Unhandled",
+     "ExecutedVersion": "$LATEST",
+     "Payload": {
+      "$len": 205,
+      "$text": "{\"errorMessage\": \"Unable to marshal response: Object of type coroutine is not JSON serializable\", \"errorType\": \"Runtime.MarshalError\", \"requestId\": \"<uuid>\", \"stackTrace\": []}"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "rt_27_handler_callable_variants_and_subpackage",
+  "service": "lambda",
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "ok": true,
+    "status": 201,
+    "response": {
+     "FunctionName": "${f1}",
+     "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}",
+     "Runtime": "python3.11",
+     "Role": "${role}",
+     "Handler": "lambda_function.varargs",
+     "CodeSize": 637,
+     "Description": "",
+     "Timeout": 3,
+     "MemorySize": 128,
+     "LastModified": "<date>",
+     "CodeSha256": "mqdhR1Fu6YCzu59p4Sk+ec7/5iuvvGYRwIJJIIDCrBk=",
+     "Version": "$LATEST",
+     "TracingConfig": {
+      "Mode": "PassThrough"
+     },
+     "RevisionId": "<RevisionId#1>",
+     "State": "Pending",
+     "StateReason": "The function is being created.",
+     "StateReasonCode": "Creating",
+     "PackageType": "Zip",
+     "Architectures": [
+      "x86_64"
+     ],
+     "EphemeralStorage": {
+      "Size": 512
+     },
+     "SnapStart": {
+      "ApplyOn": "None",
+      "OptimizationStatus": "Off"
+     },
+     "RuntimeVersionConfig": {
+      "RuntimeVersionArn": "<RuntimeVersionArn>"
+     },
+     "LoggingConfig": {
+      "LogFormat": "Text",
+      "LogGroup": "/aws/lambda/${f1}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "StatusCode": 200,
+     "ExecutedVersion": "$LATEST",
+     "Payload": {
+      "$len": 27,
+      "$text": "{\"argc\": 2, \"ev\": {\"a\": 1}}"
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "FunctionName": "${f1}",
+     "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}",
+     "Runtime": "python3.11",
+     "Role": "${role}",
+     "Handler": "lambda_function.with_default",
+     "CodeSize": 637,
+     "Description": "",
+     "Timeout": 3,
+     "MemorySize": 128,
+     "LastModified": "<date>",
+     "CodeSha256": "mqdhR1Fu6YCzu59p4Sk+ec7/5iuvvGYRwIJJIIDCrBk=",
+     "Version": "$LATEST",
+     "TracingConfig": {
+      "Mode": "PassThrough"
+     },
+     "RevisionId": "<RevisionId#2>",
+     "State": "Active",
+     "LastUpdateStatus": "InProgress",
+     "LastUpdateStatusReason": "The function is being created.",
+     "LastUpdateStatusReasonCode": "Creating",
+     "PackageType": "Zip",
+     "Architectures": [
+      "x86_64"
+     ],
+     "EphemeralStorage": {
+      "Size": 512
+     },
+     "SnapStart": {
+      "ApplyOn": "None",
+      "OptimizationStatus": "Off"
+     },
+     "RuntimeVersionConfig": {
+      "RuntimeVersionArn": "<RuntimeVersionArn>"
+     },
+     "LoggingConfig": {
+      "LogFormat": "Text",
+      "LogGroup": "/aws/lambda/${f1}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "StatusCode": 200,
+     "ExecutedVersion": "$LATEST",
+     "Payload": {
+      "$len": 14,
+      "$text": "{\"opt\": \"def\"}"
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "FunctionName": "${f1}",
+     "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}",
+     "Runtime": "python3.11",
+     "Role": "${role}",
+     "Handler": "lambda_function.callable_obj",
+     "CodeSize": 637,
+     "Description": "",
+     "Timeout": 3,
+     "MemorySize": 128,
+     "LastModified": "<date>",
+     "CodeSha256": "mqdhR1Fu6YCzu59p4Sk+ec7/5iuvvGYRwIJJIIDCrBk=",
+     "Version": "$LATEST",
+     "TracingConfig": {
+      "Mode": "PassThrough"
+     },
+     "RevisionId": "<RevisionId#3>",
+     "State": "Active",
+     "LastUpdateStatus": "InProgress",
+     "LastUpdateStatusReason": "The function is being created.",
+     "LastUpdateStatusReasonCode": "Creating",
+     "PackageType": "Zip",
+     "Architectures": [
+      "x86_64"
+     ],
+     "EphemeralStorage": {
+      "Size": 512
+     },
+     "SnapStart": {
+      "ApplyOn": "None",
+      "OptimizationStatus": "Off"
+     },
+     "RuntimeVersionConfig": {
+      "RuntimeVersionArn": "<RuntimeVersionArn>"
+     },
+     "LoggingConfig": {
+      "LogFormat": "Text",
+      "LogGroup": "/aws/lambda/${f1}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "StatusCode": 200,
+     "ExecutedVersion": "$LATEST",
+     "Payload": {
+      "$len": 29,
+      "$text": "{\"kind\": \"callable_instance\"}"
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "FunctionName": "${f1}",
+     "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}",
+     "Runtime": "python3.11",
+     "Role": "${role}",
+     "Handler": "lambda_function.partial_fn",
+     "CodeSize": 637,
+     "Description": "",
+     "Timeout": 3,
+     "MemorySize": 128,
+     "LastModified": "<date>",
+     "CodeSha256": "mqdhR1Fu6YCzu59p4Sk+ec7/5iuvvGYRwIJJIIDCrBk=",
+     "Version": "$LATEST",
+     "TracingConfig": {
+      "Mode": "PassThrough"
+     },
+     "RevisionId": "<RevisionId#4>",
+     "State": "Active",
+     "LastUpdateStatus": "InProgress",
+     "LastUpdateStatusReason": "The function is being created.",
+     "LastUpdateStatusReasonCode": "Creating",
+     "PackageType": "Zip",
+     "Architectures": [
+      "x86_64"
+     ],
+     "EphemeralStorage": {
+      "Size": 512
+     },
+     "SnapStart": {
+      "ApplyOn": "None",
+      "OptimizationStatus": "Off"
+     },
+     "RuntimeVersionConfig": {
+      "RuntimeVersionArn": "<RuntimeVersionArn>"
+     },
+     "LoggingConfig": {
+      "LogFormat": "Text",
+      "LogGroup": "/aws/lambda/${f1}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "StatusCode": 200,
+     "ExecutedVersion": "$LATEST",
+     "Payload": {
+      "$len": 27,
+      "$text": "{\"prefix\": \"bound\", \"x\": 7}"
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "FunctionName": "${f1}",
+     "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}",
+     "Runtime": "python3.11",
+     "Role": "${role}",
+     "Handler": "pkg.sub.nested_handler",
+     "CodeSize": 637,
+     "Description": "",
+     "Timeout": 3,
+     "MemorySize": 128,
+     "LastModified": "<date>",
+     "CodeSha256": "mqdhR1Fu6YCzu59p4Sk+ec7/5iuvvGYRwIJJIIDCrBk=",
+     "Version": "$LATEST",
+     "TracingConfig": {
+      "Mode": "PassThrough"
+     },
+     "RevisionId": "<RevisionId#5>",
+     "State": "Active",
+     "LastUpdateStatus": "InProgress",
+     "LastUpdateStatusReason": "The function is being created.",
+     "LastUpdateStatusReasonCode": "Creating",
+     "PackageType": "Zip",
+     "Architectures": [
+      "x86_64"
+     ],
+     "EphemeralStorage": {
+      "Size": 512
+     },
+     "SnapStart": {
+      "ApplyOn": "None",
+      "OptimizationStatus": "Off"
+     },
+     "RuntimeVersionConfig": {
+      "RuntimeVersionArn": "<RuntimeVersionArn>"
+     },
+     "LoggingConfig": {
+      "LogFormat": "Text",
+      "LogGroup": "/aws/lambda/${f1}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "StatusCode": 200,
+     "ExecutedVersion": "$LATEST",
+     "Payload": {
+      "$len": 18,
+      "$text": "{\"pkg\": \"pkg.sub\"}"
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "FunctionName": "${f1}",
+     "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}",
+     "Runtime": "python3.11",
+     "Role": "${role}",
+     "Handler": "pkg/sub.nested_handler",
+     "CodeSize": 637,
+     "Description": "",
+     "Timeout": 3,
+     "MemorySize": 128,
+     "LastModified": "<date>",
+     "CodeSha256": "mqdhR1Fu6YCzu59p4Sk+ec7/5iuvvGYRwIJJIIDCrBk=",
+     "Version": "$LATEST",
+     "TracingConfig": {
+      "Mode": "PassThrough"
+     },
+     "RevisionId": "<RevisionId#6>",
+     "State": "Active",
+     "LastUpdateStatus": "InProgress",
+     "LastUpdateStatusReason": "The function is being created.",
+     "LastUpdateStatusReasonCode": "Creating",
+     "PackageType": "Zip",
+     "Architectures": [
+      "x86_64"
+     ],
+     "EphemeralStorage": {
+      "Size": 512
+     },
+     "SnapStart": {
+      "ApplyOn": "None",
+      "OptimizationStatus": "Off"
+     },
+     "RuntimeVersionConfig": {
+      "RuntimeVersionArn": "<RuntimeVersionArn>"
+     },
+     "LoggingConfig": {
+      "LogFormat": "Text",
+      "LogGroup": "/aws/lambda/${f1}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "StatusCode": 200,
+     "ExecutedVersion": "$LATEST",
+     "Payload": {
+      "$len": 18,
+      "$text": "{\"pkg\": \"pkg.sub\"}"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "rt_28_context_object_and_client_context",
+  "service": "lambda",
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "ok": true,
+    "status": 201,
+    "response": {
+     "FunctionName": "${f1}",
+     "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}",
+     "Runtime": "python3.11",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "CodeSize": 470,
+     "Description": "",
+     "Timeout": 3,
+     "MemorySize": 192,
+     "LastModified": "<date>",
+     "CodeSha256": "s4pZU2Zpzu2/VnUzhUOE/xf5TrFUTMzFC5Rl8VF5MHQ=",
+     "Version": "$LATEST",
+     "TracingConfig": {
+      "Mode": "PassThrough"
+     },
+     "RevisionId": "<RevisionId#1>",
+     "State": "Pending",
+     "StateReason": "The function is being created.",
+     "StateReasonCode": "Creating",
+     "PackageType": "Zip",
+     "Architectures": [
+      "x86_64"
+     ],
+     "EphemeralStorage": {
+      "Size": 512
+     },
+     "SnapStart": {
+      "ApplyOn": "None",
+      "OptimizationStatus": "Off"
+     },
+     "RuntimeVersionConfig": {
+      "RuntimeVersionArn": "<RuntimeVersionArn>"
+     },
+     "LoggingConfig": {
+      "LogFormat": "Text",
+      "LogGroup": "/aws/lambda/${f1}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "StatusCode": 200,
+     "ExecutedVersion": "$LATEST",
+     "Payload": {
+      "$len": 276,
+      "$text": "{\"cls\": \"LambdaContext\", \"fn_ver\": \"$LATEST\", \"mem_val\": \"192\", \"mem_type\": \"str\", \"rem_is_int\": true, \"has_req_id\": true, \"has_arn\": true, \"has_log_group\": true, \"has_log_stream\": true, \"has_identity\": true, \"has_tenant_id\": true, \"cc_present\": true, \"cc_custom\": {\"k\": \"v\"}}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "StatusCode": 200,
+     "ExecutedVersion": "$LATEST",
+     "Payload": {
+      "$len": 271,
+      "$text": "{\"cls\": \"LambdaContext\", \"fn_ver\": \"$LATEST\", \"mem_val\": \"192\", \"mem_type\": \"str\", \"rem_is_int\": true, \"has_req_id\": true, \"has_arn\": true, \"has_log_group\": true, \"has_log_stream\": true, \"has_identity\": true, \"has_tenant_id\": true, \"cc_present\": false, \"cc_custom\": null}"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "rt_29_warm_state_and_exception_survival",
+  "service": "lambda",
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "ok": true,
+    "status": 201,
+    "response": {
+     "FunctionName": "${f1}",
+     "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}",
+     "Runtime": "python3.11",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "CodeSize": 377,
+     "Description": "",
+     "Timeout": 3,
+     "MemorySize": 128,
+     "LastModified": "<date>",
+     "CodeSha256": "jLQ1PfRQNlPs97Si1zvtNQotbKL3CUDIq4mJIag2sYM=",
+     "Version": "$LATEST",
+     "TracingConfig": {
+      "Mode": "PassThrough"
+     },
+     "RevisionId": "<RevisionId#1>",
+     "State": "Pending",
+     "StateReason": "The function is being created.",
+     "StateReasonCode": "Creating",
+     "PackageType": "Zip",
+     "Architectures": [
+      "x86_64"
+     ],
+     "EphemeralStorage": {
+      "Size": 512
+     },
+     "SnapStart": {
+      "ApplyOn": "None",
+      "OptimizationStatus": "Off"
+     },
+     "RuntimeVersionConfig": {
+      "RuntimeVersionArn": "<RuntimeVersionArn>"
+     },
+     "LoggingConfig": {
+      "LogFormat": "Text",
+      "LogGroup": "/aws/lambda/${f1}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "StatusCode": 200,
+     "ExecutedVersion": "$LATEST",
+     "Payload": {
+      "$len": 28,
+      "$text": "{\"count\": 1, \"lines\": [\"1\"]}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "StatusCode": 200,
+     "ExecutedVersion": "$LATEST",
+     "Payload": {
+      "$len": 33,
+      "$text": "{\"count\": 2, \"lines\": [\"1\", \"2\"]}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "StatusCode": 200,
+     "FunctionError": "Unhandled",
+     "ExecutedVersion": "$LATEST",
+     "Payload": {
+      "$len": 238,
+      "$text": "{\"errorMessage\": \"expected_error\", \"errorType\": \"ValueError\", \"requestId\": \"<uuid>\", \"stackTrace\": [\"  File \\\"/var/task/lambda_function.py\\\", line 12, in handler\\n    raise ValueError(\\\"expected_error\\\")\\n\"]}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "StatusCode": 200,
+     "ExecutedVersion": "$LATEST",
+     "Payload": {
+      "$len": 43,
+      "$text": "{\"count\": 4, \"lines\": [\"1\", \"2\", \"3\", \"4\"]}"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "rt_30_reset_on_config_and_code_update",
+  "service": "lambda",
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "ok": true,
+    "status": 201,
+    "response": {
+     "FunctionName": "${f1}",
+     "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}",
+     "Runtime": "python3.11",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "CodeSize": 349,
+     "Description": "",
+     "Timeout": 3,
+     "MemorySize": 128,
+     "LastModified": "<date>",
+     "CodeSha256": "cH/lPV/fL697IuscacZzZT0qWDQakq7oQ/N/GeFfOpA=",
+     "Version": "$LATEST",
+     "Environment": {
+      "Variables": {
+       "GEN": "1"
+      }
+     },
+     "TracingConfig": {
+      "Mode": "PassThrough"
+     },
+     "RevisionId": "<RevisionId#1>",
+     "State": "Pending",
+     "StateReason": "The function is being created.",
+     "StateReasonCode": "Creating",
+     "PackageType": "Zip",
+     "Architectures": [
+      "x86_64"
+     ],
+     "EphemeralStorage": {
+      "Size": 512
+     },
+     "SnapStart": {
+      "ApplyOn": "None",
+      "OptimizationStatus": "Off"
+     },
+     "RuntimeVersionConfig": {
+      "RuntimeVersionArn": "<RuntimeVersionArn>"
+     },
+     "LoggingConfig": {
+      "LogFormat": "Text",
+      "LogGroup": "/aws/lambda/${f1}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "StatusCode": 200,
+     "ExecutedVersion": "$LATEST",
+     "Payload": {
+      "$len": 60,
+      "$text": "{\"code\": \"v1\", \"gen\": \"1\", \"count\": 1, \"tmp_existed\": false}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "StatusCode": 200,
+     "ExecutedVersion": "$LATEST",
+     "Payload": {
+      "$len": 59,
+      "$text": "{\"code\": \"v1\", \"gen\": \"1\", \"count\": 2, \"tmp_existed\": true}"
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "FunctionName": "${f1}",
+     "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}",
+     "Runtime": "python3.11",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "CodeSize": 349,
+     "Description": "",
+     "Timeout": 3,
+     "MemorySize": 128,
+     "LastModified": "<date>",
+     "CodeSha256": "cH/lPV/fL697IuscacZzZT0qWDQakq7oQ/N/GeFfOpA=",
+     "Version": "$LATEST",
+     "Environment": {
+      "Variables": {
+       "GEN": "2"
+      }
+     },
+     "TracingConfig": {
+      "Mode": "PassThrough"
+     },
+     "RevisionId": "<RevisionId#2>",
+     "State": "Active",
+     "LastUpdateStatus": "InProgress",
+     "LastUpdateStatusReason": "The function is being created.",
+     "LastUpdateStatusReasonCode": "Creating",
+     "PackageType": "Zip",
+     "Architectures": [
+      "x86_64"
+     ],
+     "EphemeralStorage": {
+      "Size": 512
+     },
+     "SnapStart": {
+      "ApplyOn": "None",
+      "OptimizationStatus": "Off"
+     },
+     "RuntimeVersionConfig": {
+      "RuntimeVersionArn": "<RuntimeVersionArn>"
+     },
+     "LoggingConfig": {
+      "LogFormat": "Text",
+      "LogGroup": "/aws/lambda/${f1}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "StatusCode": 200,
+     "ExecutedVersion": "$LATEST",
+     "Payload": {
+      "$len": 60,
+      "$text": "{\"code\": \"v1\", \"gen\": \"2\", \"count\": 1, \"tmp_existed\": false}"
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionCode",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "FunctionName": "${f1}",
+     "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}",
+     "Runtime": "python3.11",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "CodeSize": 349,
+     "Description": "",
+     "Timeout": 3,
+     "MemorySize": 128,
+     "LastModified": "<date>",
+     "CodeSha256": "v1kuicMKOM6vWEb+a/Juc1Yet9JUcOqHRdQaQ/TVCaw=",
+     "Version": "$LATEST",
+     "Environment": {
+      "Variables": {
+       "GEN": "2"
+      }
+     },
+     "TracingConfig": {
+      "Mode": "PassThrough"
+     },
+     "RevisionId": "<RevisionId#3>",
+     "State": "Active",
+     "LastUpdateStatus": "InProgress",
+     "LastUpdateStatusReason": "The function is being created.",
+     "LastUpdateStatusReasonCode": "Creating",
+     "PackageType": "Zip",
+     "Architectures": [
+      "x86_64"
+     ],
+     "EphemeralStorage": {
+      "Size": 512
+     },
+     "SnapStart": {
+      "ApplyOn": "None",
+      "OptimizationStatus": "Off"
+     },
+     "RuntimeVersionConfig": {
+      "RuntimeVersionArn": "<RuntimeVersionArn>"
+     },
+     "LoggingConfig": {
+      "LogFormat": "Text",
+      "LogGroup": "/aws/lambda/${f1}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "StatusCode": 200,
+     "ExecutedVersion": "$LATEST",
+     "Payload": {
+      "$len": 60,
+      "$text": "{\"code\": \"v2\", \"gen\": \"2\", \"count\": 1, \"tmp_existed\": false}"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "rt_31_timeout_resets_environment",
+  "service": "lambda",
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "ok": true,
+    "status": 201,
+    "response": {
+     "FunctionName": "${f1}",
+     "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}",
+     "Runtime": "python3.11",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "CodeSize": 354,
+     "Description": "",
+     "Timeout": 1,
+     "MemorySize": 128,
+     "LastModified": "<date>",
+     "CodeSha256": "vMp7gw5IGfbOT9tWGxb2eyvc4Yn1EOl2fGokl+cJV4c=",
+     "Version": "$LATEST",
+     "TracingConfig": {
+      "Mode": "PassThrough"
+     },
+     "RevisionId": "<RevisionId#1>",
+     "State": "Pending",
+     "StateReason": "The function is being created.",
+     "StateReasonCode": "Creating",
+     "PackageType": "Zip",
+     "Architectures": [
+      "x86_64"
+     ],
+     "EphemeralStorage": {
+      "Size": 512
+     },
+     "SnapStart": {
+      "ApplyOn": "None",
+      "OptimizationStatus": "Off"
+     },
+     "RuntimeVersionConfig": {
+      "RuntimeVersionArn": "<RuntimeVersionArn>"
+     },
+     "LoggingConfig": {
+      "LogFormat": "Text",
+      "LogGroup": "/aws/lambda/${f1}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "StatusCode": 200,
+     "ExecutedVersion": "$LATEST",
+     "Payload": {
+      "$len": 34,
+      "$text": "{\"count\": 1, \"tmp_existed\": false}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "StatusCode": 200,
+     "ExecutedVersion": "$LATEST",
+     "Payload": {
+      "$len": 33,
+      "$text": "{\"count\": 2, \"tmp_existed\": true}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "StatusCode": 200,
+     "FunctionError": "Unhandled",
+     "ExecutedVersion": "$LATEST",
+     "Payload": {
+      "$len": 138,
+      "$text": "{\"errorType\":\"Sandbox.Timedout\",\"errorMessage\":\"RequestId: <uuid> Error: Task timed out after 1.00 seconds\"}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "StatusCode": 200,
+     "ExecutedVersion": "$LATEST",
+     "Payload": {
+      "$len": 33,
+      "$text": "{\"count\": 1, \"tmp_existed\": true}"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "rt_32_os_exit_codes_and_reset",
+  "service": "lambda",
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "ok": true,
+    "status": 201,
+    "response": {
+     "FunctionName": "${f1}",
+     "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}",
+     "Runtime": "python3.11",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "CodeSize": 368,
+     "Description": "",
+     "Timeout": 3,
+     "MemorySize": 128,
+     "LastModified": "<date>",
+     "CodeSha256": "Cwv1Ms3ce20AsgeX3MvmxYsGFExlFkvTk30t2iWCXmM=",
+     "Version": "$LATEST",
+     "TracingConfig": {
+      "Mode": "PassThrough"
+     },
+     "RevisionId": "<RevisionId#1>",
+     "State": "Pending",
+     "StateReason": "The function is being created.",
+     "StateReasonCode": "Creating",
+     "PackageType": "Zip",
+     "Architectures": [
+      "x86_64"
+     ],
+     "EphemeralStorage": {
+      "Size": 512
+     },
+     "SnapStart": {
+      "ApplyOn": "None",
+      "OptimizationStatus": "Off"
+     },
+     "RuntimeVersionConfig": {
+      "RuntimeVersionArn": "<RuntimeVersionArn>"
+     },
+     "LoggingConfig": {
+      "LogFormat": "Text",
+      "LogGroup": "/aws/lambda/${f1}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "StatusCode": 200,
+     "ExecutedVersion": "$LATEST",
+     "Payload": {
+      "$len": 34,
+      "$text": "{\"count\": 1, \"tmp_existed\": false}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "StatusCode": 200,
+     "FunctionError": "Unhandled",
+     "ExecutedVersion": "$LATEST",
+     "Payload": {
+      "$len": 146,
+      "$text": "{\"errorType\":\"Runtime.ExitError\",\"errorMessage\":\"RequestId: <uuid> Error: Runtime exited with error: exit status 1\"}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "StatusCode": 200,
+     "ExecutedVersion": "$LATEST",
+     "Payload": {
+      "$len": 33,
+      "$text": "{\"count\": 1, \"tmp_existed\": true}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "StatusCode": 200,
+     "FunctionError": "Unhandled",
+     "ExecutedVersion": "$LATEST",
+     "Payload": {
+      "$len": 147,
+      "$text": "{\"errorType\":\"Runtime.ExitError\",\"errorMessage\":\"RequestId: <uuid> Error: Runtime exited without providing a reason\"}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "StatusCode": 200,
+     "ExecutedVersion": "$LATEST",
+     "Payload": {
+      "$len": 33,
+      "$text": "{\"count\": 1, \"tmp_existed\": true}"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "rt_33_sys_exit_in_handler_and_init",
+  "service": "lambda",
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "ok": true,
+    "status": 201,
+    "response": {
+     "FunctionName": "${f1}",
+     "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}",
+     "Runtime": "python3.11",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "CodeSize": 370,
+     "Description": "",
+     "Timeout": 3,
+     "MemorySize": 128,
+     "LastModified": "<date>",
+     "CodeSha256": "g4JHp/tUbSdq5VxXmolbNqxwKAFY3vTH/eNaGm/gyHk=",
+     "Version": "$LATEST",
+     "TracingConfig": {
+      "Mode": "PassThrough"
+     },
+     "RevisionId": "<RevisionId#1>",
+     "State": "Pending",
+     "StateReason": "The function is being created.",
+     "StateReasonCode": "Creating",
+     "PackageType": "Zip",
+     "Architectures": [
+      "x86_64"
+     ],
+     "EphemeralStorage": {
+      "Size": 512
+     },
+     "SnapStart": {
+      "ApplyOn": "None",
+      "OptimizationStatus": "Off"
+     },
+     "RuntimeVersionConfig": {
+      "RuntimeVersionArn": "<RuntimeVersionArn>"
+     },
+     "LoggingConfig": {
+      "LogFormat": "Text",
+      "LogGroup": "/aws/lambda/${f1}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "StatusCode": 200,
+     "ExecutedVersion": "$LATEST",
+     "Payload": {
+      "$len": 34,
+      "$text": "{\"count\": 1, \"tmp_existed\": false}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "StatusCode": 200,
+     "FunctionError": "Unhandled",
+     "ExecutedVersion": "$LATEST",
+     "Payload": {
+      "$len": 146,
+      "$text": "{\"errorType\":\"Runtime.ExitError\",\"errorMessage\":\"RequestId: <uuid> Error: Runtime exited with error: exit status 1\"}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "StatusCode": 200,
+     "ExecutedVersion": "$LATEST",
+     "Payload": {
+      "$len": 33,
+      "$text": "{\"count\": 1, \"tmp_existed\": true}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "StatusCode": 200,
+     "FunctionError": "Unhandled",
+     "ExecutedVersion": "$LATEST",
+     "Payload": {
+      "$len": 147,
+      "$text": "{\"errorType\":\"Runtime.ExitError\",\"errorMessage\":\"RequestId: <uuid> Error: Runtime exited without providing a reason\"}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "StatusCode": 200,
+     "ExecutedVersion": "$LATEST",
+     "Payload": {
+      "$len": 33,
+      "$text": "{\"count\": 1, \"tmp_existed\": true}"
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionCode",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "FunctionName": "${f1}",
+     "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}",
+     "Runtime": "python3.11",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "CodeSize": 208,
+     "Description": "",
+     "Timeout": 3,
+     "MemorySize": 128,
+     "LastModified": "<date>",
+     "CodeSha256": "zhGByYsCh5D8ClnPMbgP0gsTPMnXwG/bE/UguB9ngHw=",
+     "Version": "$LATEST",
+     "TracingConfig": {
+      "Mode": "PassThrough"
+     },
+     "RevisionId": "<RevisionId#2>",
+     "State": "Active",
+     "LastUpdateStatus": "InProgress",
+     "LastUpdateStatusReason": "The function is being created.",
+     "LastUpdateStatusReasonCode": "Creating",
+     "PackageType": "Zip",
+     "Architectures": [
+      "x86_64"
+     ],
+     "EphemeralStorage": {
+      "Size": 512
+     },
+     "SnapStart": {
+      "ApplyOn": "None",
+      "OptimizationStatus": "Off"
+     },
+     "RuntimeVersionConfig": {
+      "RuntimeVersionArn": "<RuntimeVersionArn>"
+     },
+     "LoggingConfig": {
+      "LogFormat": "Text",
+      "LogGroup": "/aws/lambda/${f1}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "StatusCode": 200,
+     "FunctionError": "Unhandled",
+     "ExecutedVersion": "$LATEST",
+     "Payload": {
+      "$len": 146,
+      "$text": "{\"errorType\":\"Runtime.ExitError\",\"errorMessage\":\"RequestId: <uuid> Error: Runtime exited with error: exit status 1\"}"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "rt_34_version_and_alias_env_isolation",
+  "service": "lambda",
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "ok": true,
+    "status": 201,
+    "response": {
+     "FunctionName": "${f1}",
+     "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}",
+     "Runtime": "python3.11",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "CodeSize": 253,
+     "Description": "",
+     "Timeout": 3,
+     "MemorySize": 128,
+     "LastModified": "<date>",
+     "CodeSha256": "uK4HGLysvy+DQg+yr5WWDgo01ml9CI+Rq/pwbWYpNQM=",
+     "Version": "$LATEST",
+     "TracingConfig": {
+      "Mode": "PassThrough"
+     },
+     "RevisionId": "<RevisionId#1>",
+     "State": "Pending",
+     "StateReason": "The function is being created.",
+     "StateReasonCode": "Creating",
+     "PackageType": "Zip",
+     "Architectures": [
+      "x86_64"
+     ],
+     "EphemeralStorage": {
+      "Size": 512
+     },
+     "SnapStart": {
+      "ApplyOn": "None",
+      "OptimizationStatus": "Off"
+     },
+     "RuntimeVersionConfig": {
+      "RuntimeVersionArn": "<RuntimeVersionArn>"
+     },
+     "LoggingConfig": {
+      "LogFormat": "Text",
+      "LogGroup": "/aws/lambda/${f1}"
+     }
+    }
+   },
+   {
+    "op": "PublishVersion",
+    "ok": true,
+    "status": 201,
+    "response": {
+     "FunctionName": "${f1}",
+     "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}:1",
+     "Runtime": "python3.11",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "CodeSize": 253,
+     "Description": "v1",
+     "Timeout": 3,
+     "MemorySize": 128,
+     "LastModified": "<date>",
+     "CodeSha256": "uK4HGLysvy+DQg+yr5WWDgo01ml9CI+Rq/pwbWYpNQM=",
+     "Version": "1",
+     "TracingConfig": {
+      "Mode": "PassThrough"
+     },
+     "RevisionId": "<RevisionId#2>",
+     "State": "Active",
+     "LastUpdateStatus": "Successful",
+     "PackageType": "Zip",
+     "Architectures": [
+      "x86_64"
+     ],
+     "EphemeralStorage": {
+      "Size": 512
+     },
+     "SnapStart": {
+      "ApplyOn": "None",
+      "OptimizationStatus": "Off"
+     },
+     "RuntimeVersionConfig": {
+      "RuntimeVersionArn": "<RuntimeVersionArn>"
+     },
+     "LoggingConfig": {
+      "LogFormat": "Text",
+      "LogGroup": "/aws/lambda/${f1}"
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionCode",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "FunctionName": "${f1}",
+     "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}",
+     "Runtime": "python3.11",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "CodeSize": 254,
+     "Description": "",
+     "Timeout": 3,
+     "MemorySize": 128,
+     "LastModified": "<date>",
+     "CodeSha256": "uUnJjsbxTLWHF7/7pddMCGERRftNd8M4OIzckpZoqbw=",
+     "Version": "$LATEST",
+     "TracingConfig": {
+      "Mode": "PassThrough"
+     },
+     "RevisionId": "<RevisionId#3>",
+     "State": "Active",
+     "LastUpdateStatus": "InProgress",
+     "LastUpdateStatusReason": "The function is being created.",
+     "LastUpdateStatusReasonCode": "Creating",
+     "PackageType": "Zip",
+     "Architectures": [
+      "x86_64"
+     ],
+     "EphemeralStorage": {
+      "Size": 512
+     },
+     "SnapStart": {
+      "ApplyOn": "None",
+      "OptimizationStatus": "Off"
+     },
+     "RuntimeVersionConfig": {
+      "RuntimeVersionArn": "<RuntimeVersionArn>"
+     },
+     "LoggingConfig": {
+      "LogFormat": "Text",
+      "LogGroup": "/aws/lambda/${f1}"
+     }
+    }
+   },
+   {
+    "op": "PublishVersion",
+    "ok": true,
+    "status": 201,
+    "response": {
+     "FunctionName": "${f1}",
+     "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}:2",
+     "Runtime": "python3.11",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "CodeSize": 254,
+     "Description": "v2",
+     "Timeout": 3,
+     "MemorySize": 128,
+     "LastModified": "<date>",
+     "CodeSha256": "uUnJjsbxTLWHF7/7pddMCGERRftNd8M4OIzckpZoqbw=",
+     "Version": "2",
+     "TracingConfig": {
+      "Mode": "PassThrough"
+     },
+     "RevisionId": "<RevisionId#4>",
+     "State": "Active",
+     "LastUpdateStatus": "Successful",
+     "PackageType": "Zip",
+     "Architectures": [
+      "x86_64"
+     ],
+     "EphemeralStorage": {
+      "Size": 512
+     },
+     "SnapStart": {
+      "ApplyOn": "None",
+      "OptimizationStatus": "Off"
+     },
+     "RuntimeVersionConfig": {
+      "RuntimeVersionArn": "<RuntimeVersionArn>"
+     },
+     "LoggingConfig": {
+      "LogFormat": "Text",
+      "LogGroup": "/aws/lambda/${f1}"
+     }
+    }
+   },
+   {
+    "op": "CreateAlias",
+    "ok": true,
+    "status": 201,
+    "response": {
+     "AliasArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}:live",
+     "Name": "live",
+     "FunctionVersion": "1",
+     "Description": "",
+     "RevisionId": "<RevisionId#5>"
+    }
+   },
+   {
+    "op": "CreateAlias",
+    "ok": true,
+    "status": 201,
+    "response": {
+     "AliasArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}:beta",
+     "Name": "beta",
+     "FunctionVersion": "2",
+     "Description": "",
+     "RevisionId": "<RevisionId#6>"
+    }
+   },
+   {
+    "op": "Invoke",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "StatusCode": 200,
+     "ExecutedVersion": "$LATEST",
+     "Payload": {
+      "$len": 44,
+      "$text": "{\"code\": \"v2\", \"ver\": \"$LATEST\", \"count\": 1}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "StatusCode": 200,
+     "ExecutedVersion": "1",
+     "Payload": {
+      "$len": 38,
+      "$text": "{\"code\": \"v1\", \"ver\": \"1\", \"count\": 1}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "StatusCode": 200,
+     "ExecutedVersion": "1",
+     "Payload": {
+      "$len": 38,
+      "$text": "{\"code\": \"v1\", \"ver\": \"1\", \"count\": 2}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "StatusCode": 200,
+     "ExecutedVersion": "2",
+     "Payload": {
+      "$len": 38,
+      "$text": "{\"code\": \"v2\", \"ver\": \"2\", \"count\": 1}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "StatusCode": 200,
+     "ExecutedVersion": "2",
+     "Payload": {
+      "$len": 38,
+      "$text": "{\"code\": \"v2\", \"ver\": \"2\", \"count\": 2}"
+     }
+    }
+   },
+   {
+    "op": "UpdateAlias",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "AliasArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}:live",
+     "Name": "live",
+     "FunctionVersion": "2",
+     "Description": "",
+     "RevisionId": "<RevisionId#7>"
+    }
+   },
+   {
+    "op": "Invoke",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "StatusCode": 200,
+     "ExecutedVersion": "1",
+     "Payload": {
+      "$len": 38,
+      "$text": "{\"code\": \"v1\", \"ver\": \"1\", \"count\": 3}"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "rt_35_layer_versioned_site_packages_and_precedence",
+  "service": "lambda",
+  "steps": [
+   {
+    "op": "PublishLayerVersion",
+    "ok": true,
+    "status": 201,
+    "response": {
+     "Content": {
+      "Location": "<Location>",
+      "CodeSha256": "xldsjH8tE1p1yGACjt5VIZ7S6pEr5Ul4m9aZWG6DBgY=",
+      "CodeSize": 836
+     },
+     "LayerArn": "arn:aws:lambda:ap-southeast-1:<account>:layer:${l1}",
+     "LayerVersionArn": "arn:aws:lambda:ap-southeast-1:<account>:layer:${l1}:1",
+     "Description": "multi-runtime python layer",
+     "CreatedDate": "<date>",
+     "Version": 1,
+     "CompatibleRuntimes": [
+      "python3.11"
+     ]
+    }
+   },
+   {
+    "op": "CreateFunction",
+    "ok": true,
+    "status": 201,
+    "response": {
+     "FunctionName": "${f1}",
+     "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}",
+     "Runtime": "python3.11",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "CodeSize": 372,
+     "Description": "",
+     "Timeout": 3,
+     "MemorySize": 128,
+     "LastModified": "<date>",
+     "CodeSha256": "1/a3cwJHFepWFAdZDF5mtFemtD8bhh0BRsnSuQZ2x3U=",
+     "Version": "$LATEST",
+     "TracingConfig": {
+      "Mode": "PassThrough"
+     },
+     "RevisionId": "<RevisionId#1>",
+     "Layers": [
+      {
+       "Arn": "arn:aws:lambda:ap-southeast-1:<account>:layer:${l1}:1",
+       "CodeSize": 836
+      }
+     ],
+     "State": "Pending",
+     "StateReason": "The function is being created.",
+     "StateReasonCode": "Creating",
+     "PackageType": "Zip",
+     "Architectures": [
+      "x86_64"
+     ],
+     "EphemeralStorage": {
+      "Size": 512
+     },
+     "SnapStart": {
+      "ApplyOn": "None",
+      "OptimizationStatus": "Off"
+     },
+     "RuntimeVersionConfig": {
+      "RuntimeVersionArn": "<RuntimeVersionArn>"
+     },
+     "LoggingConfig": {
+      "LogFormat": "Text",
+      "LogGroup": "/aws/lambda/${f1}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "StatusCode": 200,
+     "ExecutedVersion": "$LATEST",
+     "Payload": {
+      "$len": 68,
+      "$text": "{\"rt_tag\": \"py311\", \"shared\": \"from_opt_python\", \"shadowed\": \"task\"}"
+     }
+    }
+   },
+   {
+    "op": "GetFunction",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Configuration": {
+      "FunctionName": "${f1}",
+      "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}",
+      "Runtime": "python3.11",
+      "Role": "${role}",
+      "Handler": "lambda_function.handler",
+      "CodeSize": 372,
+      "Description": "",
+      "Timeout": 3,
+      "MemorySize": 128,
+      "LastModified": "<date>",
+      "CodeSha256": "1/a3cwJHFepWFAdZDF5mtFemtD8bhh0BRsnSuQZ2x3U=",
+      "Version": "$LATEST",
+      "TracingConfig": {
+       "Mode": "PassThrough"
+      },
+      "RevisionId": "<RevisionId#2>",
+      "Layers": [
+       {
+        "Arn": "arn:aws:lambda:ap-southeast-1:<account>:layer:${l1}:1",
+        "CodeSize": 836
+       }
+      ],
+      "State": "Active",
+      "LastUpdateStatus": "Successful",
+      "PackageType": "Zip",
+      "Architectures": [
+       "x86_64"
+      ],
+      "EphemeralStorage": {
+       "Size": 512
+      },
+      "SnapStart": {
+       "ApplyOn": "None",
+       "OptimizationStatus": "Off"
+      },
+      "RuntimeVersionConfig": {
+       "RuntimeVersionArn": "<RuntimeVersionArn>"
+      },
+      "LoggingConfig": {
+       "LogFormat": "Text",
+       "LogGroup": "/aws/lambda/${f1}"
+      }
+     },
+     "Code": {
+      "RepositoryType": "S3",
+      "Location": "<Location>"
+     }
+    }
+   },
+   {
+    "op": "GetFunctionConfiguration",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "FunctionName": "${f1}",
+     "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}",
+     "Runtime": "python3.11",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "CodeSize": 372,
+     "Description": "",
+     "Timeout": 3,
+     "MemorySize": 128,
+     "LastModified": "<date>",
+     "CodeSha256": "1/a3cwJHFepWFAdZDF5mtFemtD8bhh0BRsnSuQZ2x3U=",
+     "Version": "$LATEST",
+     "TracingConfig": {
+      "Mode": "PassThrough"
+     },
+     "RevisionId": "<RevisionId#2>",
+     "Layers": [
+      {
+       "Arn": "arn:aws:lambda:ap-southeast-1:<account>:layer:${l1}:1",
+       "CodeSize": 836
+      }
+     ],
+     "State": "Active",
+     "LastUpdateStatus": "Successful",
+     "PackageType": "Zip",
+     "Architectures": [
+      "x86_64"
+     ],
+     "EphemeralStorage": {
+      "Size": 512
+     },
+     "SnapStart": {
+      "ApplyOn": "None",
+      "OptimizationStatus": "Off"
+     },
+     "RuntimeVersionConfig": {
+      "RuntimeVersionArn": "<RuntimeVersionArn>"
+     },
+     "LoggingConfig": {
+      "LogFormat": "Text",
+      "LogGroup": "/aws/lambda/${f1}"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "rt_36_layer_compatible_runtimes_filtering_and_delete",
+  "service": "lambda",
+  "steps": [
+   {
+    "op": "PublishLayerVersion",
+    "ok": true,
+    "status": 201,
+    "response": {
+     "Content": {
+      "Location": "<Location>",
+      "CodeSha256": "Pm29MrBirdYe3q6hRqG7UE22CB5AEX5JPv1t+0pwPI0=",
+      "CodeSize": 134
+     },
+     "LayerArn": "arn:aws:lambda:ap-southeast-1:<account>:layer:${l1}",
+     "LayerVersionArn": "arn:aws:lambda:ap-southeast-1:<account>:layer:${l1}:1",
+     "Description": "py layer v1",
+     "CreatedDate": "<date>",
+     "Version": 1,
+     "CompatibleRuntimes": [
+      "python3.11"
+     ],
+     "LicenseInfo": "MIT"
+    }
+   },
+   {
+    "op": "PublishLayerVersion",
+    "ok": true,
+    "status": 201,
+    "response": {
+     "Content": {
+      "Location": "<Location>",
+      "CodeSha256": "dyJPacSIdhGBcPT+uIC5d58SS6dMk+KFYbhNSN58vX8=",
+      "CodeSize": 134
+     },
+     "LayerArn": "arn:aws:lambda:ap-southeast-1:<account>:layer:${l1}",
+     "LayerVersionArn": "arn:aws:lambda:ap-southeast-1:<account>:layer:${l1}:2",
+     "Description": "node metadata v2",
+     "CreatedDate": "<date>",
+     "Version": 2,
+     "CompatibleRuntimes": [
+      "nodejs22.x"
+     ]
+    }
+   },
+   {
+    "op": "GetLayerVersion",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Content": {
+      "Location": "<Location>",
+      "CodeSha256": "Pm29MrBirdYe3q6hRqG7UE22CB5AEX5JPv1t+0pwPI0=",
+      "CodeSize": 134
+     },
+     "LayerArn": "arn:aws:lambda:ap-southeast-1:<account>:layer:${l1}",
+     "LayerVersionArn": "arn:aws:lambda:ap-southeast-1:<account>:layer:${l1}:1",
+     "Description": "py layer v1",
+     "CreatedDate": "<date>",
+     "Version": 1,
+     "CompatibleRuntimes": [
+      "python3.11"
+     ],
+     "LicenseInfo": "MIT"
+    }
+   },
+   {
+    "op": "GetLayerVersion",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Content": {
+      "Location": "<Location>",
+      "CodeSha256": "dyJPacSIdhGBcPT+uIC5d58SS6dMk+KFYbhNSN58vX8=",
+      "CodeSize": 134
+     },
+     "LayerArn": "arn:aws:lambda:ap-southeast-1:<account>:layer:${l1}",
+     "LayerVersionArn": "arn:aws:lambda:ap-southeast-1:<account>:layer:${l1}:2",
+     "Description": "node metadata v2",
+     "CreatedDate": "<date>",
+     "Version": 2,
+     "CompatibleRuntimes": [
+      "nodejs22.x"
+     ]
+    }
+   },
+   {
+    "op": "ListLayerVersions",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "LayerVersions": [
+      {
+       "LayerVersionArn": "arn:aws:lambda:ap-southeast-1:<account>:layer:${l1}:2",
+       "Version": 2,
+       "Description": "node metadata v2",
+       "CreatedDate": "<date>",
+       "CompatibleRuntimes": [
+        "nodejs22.x"
+       ]
+      },
+      {
+       "LayerVersionArn": "arn:aws:lambda:ap-southeast-1:<account>:layer:${l1}:1",
+       "Version": 1,
+       "Description": "py layer v1",
+       "CreatedDate": "<date>",
+       "CompatibleRuntimes": [
+        "python3.11"
+       ],
+       "LicenseInfo": "MIT"
+      }
+     ]
+    }
+   },
+   {
+    "op": "ListLayerVersions",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "LayerVersions": [
+      {
+       "LayerVersionArn": "arn:aws:lambda:ap-southeast-1:<account>:layer:${l1}:1",
+       "Version": 1,
+       "Description": "py layer v1",
+       "CreatedDate": "<date>",
+       "CompatibleRuntimes": [
+        "python3.11"
+       ],
+       "LicenseInfo": "MIT"
+      }
+     ]
+    }
+   },
+   {
+    "op": "ListLayerVersions",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "LayerVersions": []
+    }
+   },
+   {
+    "op": "ListLayerVersions",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "LayerVersions": [
+      {
+       "LayerVersionArn": "arn:aws:lambda:ap-southeast-1:<account>:layer:${l1}:2",
+       "Version": 2,
+       "Description": "node metadata v2",
+       "CreatedDate": "<date>",
+       "CompatibleRuntimes": [
+        "nodejs22.x"
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "op": "CreateFunction",
+    "ok": true,
+    "status": 201,
+    "response": {
+     "FunctionName": "${f1}",
+     "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}",
+     "Runtime": "python3.11",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "CodeSize": 198,
+     "Description": "",
+     "Timeout": 3,
+     "MemorySize": 128,
+     "LastModified": "<date>",
+     "CodeSha256": "IhW9emLeZBCTNwrwpHrvnTdG3/zoTx/8M5pHsvfMDKc=",
+     "Version": "$LATEST",
+     "TracingConfig": {
+      "Mode": "PassThrough"
+     },
+     "RevisionId": "<RevisionId#1>",
+     "Layers": [
+      {
+       "Arn": "arn:aws:lambda:ap-southeast-1:<account>:layer:${l1}:2",
+       "CodeSize": 134
+      }
+     ],
+     "State": "Pending",
+     "StateReason": "The function is being created.",
+     "StateReasonCode": "Creating",
+     "PackageType": "Zip",
+     "Architectures": [
+      "x86_64"
+     ],
+     "EphemeralStorage": {
+      "Size": 512
+     },
+     "SnapStart": {
+      "ApplyOn": "None",
+      "OptimizationStatus": "Off"
+     },
+     "RuntimeVersionConfig": {
+      "RuntimeVersionArn": "<RuntimeVersionArn>"
+     },
+     "LoggingConfig": {
+      "LogFormat": "Text",
+      "LogGroup": "/aws/lambda/${f1}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "StatusCode": 200,
+     "ExecutedVersion": "$LATEST",
+     "Payload": {
+      "$len": 8,
+      "$text": "{\"v\": 2}"
+     }
+    }
+   },
+   {
+    "op": "DeleteLayerVersion",
+    "ok": true,
+    "status": 204,
+    "response": {}
+   },
+   {
+    "op": "ListLayerVersions",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "LayerVersions": [
+      {
+       "LayerVersionArn": "arn:aws:lambda:ap-southeast-1:<account>:layer:${l1}:2",
+       "Version": 2,
+       "Description": "node metadata v2",
+       "CreatedDate": "<date>",
+       "CompatibleRuntimes": [
+        "nodejs22.x"
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "op": "GetLayerVersion",
+    "ok": false,
+    "status": 404,
+    "error": {
+     "Code": "ResourceNotFoundException",
+     "Message": "The resource you requested does not exist."
+    }
+   }
+  ]
+ },
+ {
+  "name": "rt_37_api_runtime_field_across_versions_aliases",
+  "service": "lambda",
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "ok": true,
+    "status": 201,
+    "response": {
+     "FunctionName": "${f1}",
+     "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}",
+     "Runtime": "python3.11",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "CodeSize": 187,
+     "Description": "initial",
+     "Timeout": 3,
+     "MemorySize": 128,
+     "LastModified": "<date>",
+     "CodeSha256": "YKIGtDA5co1AU7lzqLaJzBCBTEwu0X28KMiqhtbc0Hc=",
+     "Version": "$LATEST",
+     "TracingConfig": {
+      "Mode": "PassThrough"
+     },
+     "RevisionId": "<RevisionId#1>",
+     "State": "Pending",
+     "StateReason": "The function is being created.",
+     "StateReasonCode": "Creating",
+     "PackageType": "Zip",
+     "Architectures": [
+      "x86_64"
+     ],
+     "EphemeralStorage": {
+      "Size": 512
+     },
+     "SnapStart": {
+      "ApplyOn": "None",
+      "OptimizationStatus": "Off"
+     },
+     "RuntimeVersionConfig": {
+      "RuntimeVersionArn": "<RuntimeVersionArn>"
+     },
+     "LoggingConfig": {
+      "LogFormat": "Text",
+      "LogGroup": "/aws/lambda/${f1}"
+     }
+    }
+   },
+   {
+    "op": "GetFunction",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Configuration": {
+      "FunctionName": "${f1}",
+      "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}",
+      "Runtime": "python3.11",
+      "Role": "${role}",
+      "Handler": "lambda_function.handler",
+      "CodeSize": 187,
+      "Description": "initial",
+      "Timeout": 3,
+      "MemorySize": 128,
+      "LastModified": "<date>",
+      "CodeSha256": "YKIGtDA5co1AU7lzqLaJzBCBTEwu0X28KMiqhtbc0Hc=",
+      "Version": "$LATEST",
+      "TracingConfig": {
+       "Mode": "PassThrough"
+      },
+      "RevisionId": "<RevisionId#2>",
+      "State": "Active",
+      "LastUpdateStatus": "Successful",
+      "PackageType": "Zip",
+      "Architectures": [
+       "x86_64"
+      ],
+      "EphemeralStorage": {
+       "Size": 512
+      },
+      "SnapStart": {
+       "ApplyOn": "None",
+       "OptimizationStatus": "Off"
+      },
+      "RuntimeVersionConfig": {
+       "RuntimeVersionArn": "<RuntimeVersionArn>"
+      },
+      "LoggingConfig": {
+       "LogFormat": "Text",
+       "LogGroup": "/aws/lambda/${f1}"
+      }
+     },
+     "Code": {
+      "RepositoryType": "S3",
+      "Location": "<Location>"
+     }
+    }
+   },
+   {
+    "op": "GetFunctionConfiguration",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "FunctionName": "${f1}",
+     "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}",
+     "Runtime": "python3.11",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "CodeSize": 187,
+     "Description": "initial",
+     "Timeout": 3,
+     "MemorySize": 128,
+     "LastModified": "<date>",
+     "CodeSha256": "YKIGtDA5co1AU7lzqLaJzBCBTEwu0X28KMiqhtbc0Hc=",
+     "Version": "$LATEST",
+     "TracingConfig": {
+      "Mode": "PassThrough"
+     },
+     "RevisionId": "<RevisionId#2>",
+     "State": "Active",
+     "LastUpdateStatus": "Successful",
+     "PackageType": "Zip",
+     "Architectures": [
+      "x86_64"
+     ],
+     "EphemeralStorage": {
+      "Size": 512
+     },
+     "SnapStart": {
+      "ApplyOn": "None",
+      "OptimizationStatus": "Off"
+     },
+     "RuntimeVersionConfig": {
+      "RuntimeVersionArn": "<RuntimeVersionArn>"
+     },
+     "LoggingConfig": {
+      "LogFormat": "Text",
+      "LogGroup": "/aws/lambda/${f1}"
+     }
+    }
+   },
+   {
+    "op": "PublishVersion",
+    "ok": true,
+    "status": 201,
+    "response": {
+     "FunctionName": "${f1}",
+     "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}:1",
+     "Runtime": "python3.11",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "CodeSize": 187,
+     "Description": "pub-1",
+     "Timeout": 3,
+     "MemorySize": 128,
+     "LastModified": "<date>",
+     "CodeSha256": "YKIGtDA5co1AU7lzqLaJzBCBTEwu0X28KMiqhtbc0Hc=",
+     "Version": "1",
+     "TracingConfig": {
+      "Mode": "PassThrough"
+     },
+     "RevisionId": "<RevisionId#3>",
+     "State": "Active",
+     "LastUpdateStatus": "Successful",
+     "PackageType": "Zip",
+     "Architectures": [
+      "x86_64"
+     ],
+     "EphemeralStorage": {
+      "Size": 512
+     },
+     "SnapStart": {
+      "ApplyOn": "None",
+      "OptimizationStatus": "Off"
+     },
+     "RuntimeVersionConfig": {
+      "RuntimeVersionArn": "<RuntimeVersionArn>"
+     },
+     "LoggingConfig": {
+      "LogFormat": "Text",
+      "LogGroup": "/aws/lambda/${f1}"
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "FunctionName": "${f1}",
+     "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}",
+     "Runtime": "python3.11",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "CodeSize": 187,
+     "Description": "updated",
+     "Timeout": 3,
+     "MemorySize": 256,
+     "LastModified": "<date>",
+     "CodeSha256": "YKIGtDA5co1AU7lzqLaJzBCBTEwu0X28KMiqhtbc0Hc=",
+     "Version": "$LATEST",
+     "TracingConfig": {
+      "Mode": "PassThrough"
+     },
+     "RevisionId": "<RevisionId#4>",
+     "State": "Active",
+     "LastUpdateStatus": "InProgress",
+     "LastUpdateStatusReason": "The function is being created.",
+     "LastUpdateStatusReasonCode": "Creating",
+     "PackageType": "Zip",
+     "Architectures": [
+      "x86_64"
+     ],
+     "EphemeralStorage": {
+      "Size": 512
+     },
+     "SnapStart": {
+      "ApplyOn": "None",
+      "OptimizationStatus": "Off"
+     },
+     "RuntimeVersionConfig": {
+      "RuntimeVersionArn": "<RuntimeVersionArn>"
+     },
+     "LoggingConfig": {
+      "LogFormat": "JSON",
+      "ApplicationLogLevel": "INFO",
+      "SystemLogLevel": "WARN",
+      "LogGroup": "/aws/lambda/${f1}"
+     }
+    }
+   },
+   {
+    "op": "PublishVersion",
+    "ok": true,
+    "status": 201,
+    "response": {
+     "FunctionName": "${f1}",
+     "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}:2",
+     "Runtime": "python3.11",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "CodeSize": 187,
+     "Description": "pub-2",
+     "Timeout": 3,
+     "MemorySize": 256,
+     "LastModified": "<date>",
+     "CodeSha256": "YKIGtDA5co1AU7lzqLaJzBCBTEwu0X28KMiqhtbc0Hc=",
+     "Version": "2",
+     "TracingConfig": {
+      "Mode": "PassThrough"
+     },
+     "RevisionId": "<RevisionId#5>",
+     "State": "Active",
+     "LastUpdateStatus": "Successful",
+     "PackageType": "Zip",
+     "Architectures": [
+      "x86_64"
+     ],
+     "EphemeralStorage": {
+      "Size": 512
+     },
+     "SnapStart": {
+      "ApplyOn": "None",
+      "OptimizationStatus": "Off"
+     },
+     "RuntimeVersionConfig": {
+      "RuntimeVersionArn": "<RuntimeVersionArn>"
+     },
+     "LoggingConfig": {
+      "LogFormat": "JSON",
+      "ApplicationLogLevel": "INFO",
+      "SystemLogLevel": "WARN",
+      "LogGroup": "/aws/lambda/${f1}"
+     }
+    }
+   },
+   {
+    "op": "ListVersionsByFunction",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Versions": [
+      {
+       "FunctionName": "${f1}",
+       "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}:$LATEST",
+       "Runtime": "python3.11",
+       "Role": "${role}",
+       "Handler": "lambda_function.handler",
+       "CodeSize": 187,
+       "Description": "updated",
+       "Timeout": 3,
+       "MemorySize": 256,
+       "LastModified": "<date>",
+       "CodeSha256": "YKIGtDA5co1AU7lzqLaJzBCBTEwu0X28KMiqhtbc0Hc=",
+       "Version": "$LATEST",
+       "TracingConfig": {
+        "Mode": "PassThrough"
+       },
+       "RevisionId": "<RevisionId#6>",
+       "PackageType": "Zip",
+       "Architectures": [
+        "x86_64"
+       ],
+       "EphemeralStorage": {
+        "Size": 512
+       },
+       "SnapStart": {
+        "ApplyOn": "None",
+        "OptimizationStatus": "Off"
+       },
+       "LoggingConfig": {
+        "LogFormat": "JSON",
+        "ApplicationLogLevel": "INFO",
+        "SystemLogLevel": "WARN",
+        "LogGroup": "/aws/lambda/${f1}"
+       }
+      },
+      {
+       "FunctionName": "${f1}",
+       "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}:1",
+       "Runtime": "python3.11",
+       "Role": "${role}",
+       "Handler": "lambda_function.handler",
+       "CodeSize": 187,
+       "Description": "pub-1",
+       "Timeout": 3,
+       "MemorySize": 128,
+       "LastModified": "<date>",
+       "CodeSha256": "YKIGtDA5co1AU7lzqLaJzBCBTEwu0X28KMiqhtbc0Hc=",
+       "Version": "1",
+       "TracingConfig": {
+        "Mode": "PassThrough"
+       },
+       "RevisionId": "<RevisionId#3>",
+       "PackageType": "Zip",
+       "Architectures": [
+        "x86_64"
+       ],
+       "EphemeralStorage": {
+        "Size": 512
+       },
+       "SnapStart": {
+        "ApplyOn": "None",
+        "OptimizationStatus": "Off"
+       },
+       "LoggingConfig": {
+        "LogFormat": "Text",
+        "LogGroup": "/aws/lambda/${f1}"
+       }
+      },
+      {
+       "FunctionName": "${f1}",
+       "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}:2",
+       "Runtime": "python3.11",
+       "Role": "${role}",
+       "Handler": "lambda_function.handler",
+       "CodeSize": 187,
+       "Description": "pub-2",
+       "Timeout": 3,
+       "MemorySize": 256,
+       "LastModified": "<date>",
+       "CodeSha256": "YKIGtDA5co1AU7lzqLaJzBCBTEwu0X28KMiqhtbc0Hc=",
+       "Version": "2",
+       "TracingConfig": {
+        "Mode": "PassThrough"
+       },
+       "RevisionId": "<RevisionId#5>",
+       "PackageType": "Zip",
+       "Architectures": [
+        "x86_64"
+       ],
+       "EphemeralStorage": {
+        "Size": 512
+       },
+       "SnapStart": {
+        "ApplyOn": "None",
+        "OptimizationStatus": "Off"
+       },
+       "LoggingConfig": {
+        "LogFormat": "JSON",
+        "ApplicationLogLevel": "INFO",
+        "SystemLogLevel": "WARN",
+        "LogGroup": "/aws/lambda/${f1}"
+       }
+      }
+     ]
+    }
+   },
+   {
+    "op": "CreateAlias",
+    "ok": true,
+    "status": 201,
+    "response": {
+     "AliasArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}:prod",
+     "Name": "prod",
+     "FunctionVersion": "1",
+     "Description": "alias-1",
+     "RevisionId": "<RevisionId#7>"
+    }
+   },
+   {
+    "op": "GetAlias",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "AliasArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}:prod",
+     "Name": "prod",
+     "FunctionVersion": "1",
+     "Description": "alias-1",
+     "RevisionId": "<RevisionId#7>"
+    }
+   },
+   {
+    "op": "UpdateAlias",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "AliasArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}:prod",
+     "Name": "prod",
+     "FunctionVersion": "2",
+     "Description": "alias-2",
+     "RevisionId": "<RevisionId#8>"
+    }
+   },
+   {
+    "op": "ListAliases",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Aliases": [
+      {
+       "AliasArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}:prod",
+       "Name": "prod",
+       "FunctionVersion": "2",
+       "Description": "alias-2",
+       "RevisionId": "<RevisionId#8>"
+      }
+     ]
+    }
+   },
+   {
+    "op": "GetFunctionConfiguration",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "FunctionName": "${f1}",
+     "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}:prod",
+     "Runtime": "python3.11",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "CodeSize": 187,
+     "Description": "pub-2",
+     "Timeout": 3,
+     "MemorySize": 256,
+     "LastModified": "<date>",
+     "CodeSha256": "YKIGtDA5co1AU7lzqLaJzBCBTEwu0X28KMiqhtbc0Hc=",
+     "Version": "2",
+     "TracingConfig": {
+      "Mode": "PassThrough"
+     },
+     "RevisionId": "<RevisionId#5>",
+     "State": "Active",
+     "LastUpdateStatus": "Successful",
+     "PackageType": "Zip",
+     "Architectures": [
+      "x86_64"
+     ],
+     "EphemeralStorage": {
+      "Size": 512
+     },
+     "SnapStart": {
+      "ApplyOn": "None",
+      "OptimizationStatus": "Off"
+     },
+     "RuntimeVersionConfig": {
+      "RuntimeVersionArn": "<RuntimeVersionArn>"
+     },
+     "LoggingConfig": {
+      "LogFormat": "JSON",
+      "ApplicationLogLevel": "INFO",
+      "SystemLogLevel": "WARN",
+      "LogGroup": "/aws/lambda/${f1}"
+     }
+    }
+   },
+   {
+    "op": "DeleteAlias",
+    "ok": true,
+    "status": 204,
+    "response": {}
+   },
+   {
+    "op": "DeleteFunction",
+    "ok": true,
+    "status": 204,
+    "response": {
+     "StatusCode": 204
+    }
+   },
+   {
+    "op": "ListVersionsByFunction",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Versions": [
+      {
+       "FunctionName": "${f1}",
+       "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}:$LATEST",
+       "Runtime": "python3.11",
+       "Role": "${role}",
+       "Handler": "lambda_function.handler",
+       "CodeSize": 187,
+       "Description": "updated",
+       "Timeout": 3,
+       "MemorySize": 256,
+       "LastModified": "<date>",
+       "CodeSha256": "YKIGtDA5co1AU7lzqLaJzBCBTEwu0X28KMiqhtbc0Hc=",
+       "Version": "$LATEST",
+       "TracingConfig": {
+        "Mode": "PassThrough"
+       },
+       "RevisionId": "<RevisionId#6>",
+       "PackageType": "Zip",
+       "Architectures": [
+        "x86_64"
+       ],
+       "EphemeralStorage": {
+        "Size": 512
+       },
+       "SnapStart": {
+        "ApplyOn": "None",
+        "OptimizationStatus": "Off"
+       },
+       "LoggingConfig": {
+        "LogFormat": "JSON",
+        "ApplicationLogLevel": "INFO",
+        "SystemLogLevel": "WARN",
+        "LogGroup": "/aws/lambda/${f1}"
+       }
+      },
+      {
+       "FunctionName": "${f1}",
+       "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}:2",
+       "Runtime": "python3.11",
+       "Role": "${role}",
+       "Handler": "lambda_function.handler",
+       "CodeSize": 187,
+       "Description": "pub-2",
+       "Timeout": 3,
+       "MemorySize": 256,
+       "LastModified": "<date>",
+       "CodeSha256": "YKIGtDA5co1AU7lzqLaJzBCBTEwu0X28KMiqhtbc0Hc=",
+       "Version": "2",
+       "TracingConfig": {
+        "Mode": "PassThrough"
+       },
+       "RevisionId": "<RevisionId#5>",
+       "PackageType": "Zip",
+       "Architectures": [
+        "x86_64"
+       ],
+       "EphemeralStorage": {
+        "Size": 512
+       },
+       "SnapStart": {
+        "ApplyOn": "None",
+        "OptimizationStatus": "Off"
+       },
+       "LoggingConfig": {
+        "LogFormat": "JSON",
+        "ApplicationLogLevel": "INFO",
+        "SystemLogLevel": "WARN",
+        "LogGroup": "/aws/lambda/${f1}"
+       }
+      }
+     ]
+    }
+   },
+   {
+    "op": "DeleteFunction",
+    "ok": true,
+    "status": 204,
+    "response": {
+     "StatusCode": 204
+    }
+   }
+  ]
+ },
+ {
+  "name": "rt_38_invoke_types_and_response_stream",
+  "service": "lambda",
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "ok": true,
+    "status": 201,
+    "response": {
+     "FunctionName": "${f1}",
+     "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}",
+     "Runtime": "python3.11",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "CodeSize": 291,
+     "Description": "",
+     "Timeout": 3,
+     "MemorySize": 128,
+     "LastModified": "<date>",
+     "CodeSha256": "TkGJLhQ0/CgF5REym8S3/sj06YyGP/kaQ1MgUYExsV0=",
+     "Version": "$LATEST",
+     "TracingConfig": {
+      "Mode": "PassThrough"
+     },
+     "RevisionId": "<RevisionId#1>",
+     "State": "Pending",
+     "StateReason": "The function is being created.",
+     "StateReasonCode": "Creating",
+     "PackageType": "Zip",
+     "Architectures": [
+      "x86_64"
+     ],
+     "EphemeralStorage": {
+      "Size": 512
+     },
+     "SnapStart": {
+      "ApplyOn": "None",
+      "OptimizationStatus": "Off"
+     },
+     "RuntimeVersionConfig": {
+      "RuntimeVersionArn": "<RuntimeVersionArn>"
+     },
+     "LoggingConfig": {
+      "LogFormat": "Text",
+      "LogGroup": "/aws/lambda/${f1}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "ok": true,
+    "status": 204,
+    "response": {
+     "StatusCode": 204,
+     "Payload": {
+      "$len": 0,
+      "$text": ""
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "StatusCode": 200,
+     "ExecutedVersion": "$LATEST",
+     "Payload": {
+      "$len": 69,
+      "$text": "{\"count\": 1, \"msg\": \"\\u3053\\u3093\\u306b\\u3061\\u306f\", \"ver\": [3, 11]}"
+     }
+    }
+   },
+   {
+    "op": "InvokeWithResponseStream",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "StatusCode": 200,
+     "ExecutedVersion": "$LATEST",
+     "ResponseStreamContentType": "application/vnd.amazon.eventstream",
+     "EventStream": [
+      {
+       "PayloadChunk": {
+        "Payload": {
+         "$len": 69,
+         "$text": "{\"count\": 2, \"msg\": \"\\u3053\\u3093\\u306b\\u3061\\u306f\", \"ver\": [3, 11]}"
+        }
+       }
+      },
+      {
+       "InvokeComplete": {}
+      }
+     ]
+    }
+   },
+   {
+    "op": "InvokeWithResponseStream",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "StatusCode": 200,
+     "ExecutedVersion": "$LATEST",
+     "ResponseStreamContentType": "application/vnd.amazon.eventstream",
+     "EventStream": [
+      {
+       "PayloadChunk": {
+        "Payload": {
+         "$len": 69,
+         "$text": "{\"count\": 3, \"msg\": \"\\u3053\\u3093\\u306b\\u3061\\u306f\", \"ver\": [3, 11]}"
+        }
+       }
+      },
+      {
+       "InvokeComplete": {}
+      }
+     ]
+    }
+   },
+   {
+    "op": "CreateFunction",
+    "ok": true,
+    "status": 201,
+    "response": {
+     "FunctionName": "${f2}",
+     "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f2}",
+     "Runtime": "python3.11",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "CodeSize": 190,
+     "Description": "",
+     "Timeout": 3,
+     "MemorySize": 128,
+     "LastModified": "<date>",
+     "CodeSha256": "bzpYA9S1ATfMo9WsdAa76g1dXnKG0P2J+3neb2i1cHU=",
+     "Version": "$LATEST",
+     "TracingConfig": {
+      "Mode": "PassThrough"
+     },
+     "RevisionId": "<RevisionId#2>",
+     "State": "Pending",
+     "StateReason": "The function is being created.",
+     "StateReasonCode": "Creating",
+     "PackageType": "Zip",
+     "Architectures": [
+      "x86_64"
+     ],
+     "EphemeralStorage": {
+      "Size": 512
+     },
+     "SnapStart": {
+      "ApplyOn": "None",
+      "OptimizationStatus": "Off"
+     },
+     "RuntimeVersionConfig": {
+      "RuntimeVersionArn": "<RuntimeVersionArn>"
+     },
+     "LoggingConfig": {
+      "LogFormat": "Text",
+      "LogGroup": "/aws/lambda/${f2}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "ok": true,
+    "status": 202,
+    "response": {
+     "StatusCode": 202,
+     "Payload": {
+      "$len": 0,
+      "$text": ""
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "rt_39_event_invoke_config_concurrency_tags",
+  "service": "lambda",
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "ok": true,
+    "status": 201,
+    "response": {
+     "FunctionName": "${f1}",
+     "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}",
+     "Runtime": "python3.11",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "CodeSize": 185,
+     "Description": "",
+     "Timeout": 3,
+     "MemorySize": 128,
+     "LastModified": "<date>",
+     "CodeSha256": "RMbufqRksca+++FgKqMJTm2NrGkUjnXnIhjFf/Ept1g=",
+     "Version": "$LATEST",
+     "TracingConfig": {
+      "Mode": "PassThrough"
+     },
+     "RevisionId": "<RevisionId#1>",
+     "State": "Pending",
+     "StateReason": "The function is being created.",
+     "StateReasonCode": "Creating",
+     "PackageType": "Zip",
+     "Architectures": [
+      "x86_64"
+     ],
+     "EphemeralStorage": {
+      "Size": 512
+     },
+     "SnapStart": {
+      "ApplyOn": "None",
+      "OptimizationStatus": "Off"
+     },
+     "RuntimeVersionConfig": {
+      "RuntimeVersionArn": "<RuntimeVersionArn>"
+     },
+     "LoggingConfig": {
+      "LogFormat": "Text",
+      "LogGroup": "/aws/lambda/${f1}"
+     }
+    }
+   },
+   {
+    "op": "CreateFunction",
+    "ok": true,
+    "status": 201,
+    "response": {
+     "FunctionName": "${f2}",
+     "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f2}",
+     "Runtime": "python3.11",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "CodeSize": 185,
+     "Description": "",
+     "Timeout": 3,
+     "MemorySize": 128,
+     "LastModified": "<date>",
+     "CodeSha256": "1GBQTB/ROWRCWw6JM8Ehef4Of6uwjf6G2pbi7r+G4Iw=",
+     "Version": "$LATEST",
+     "TracingConfig": {
+      "Mode": "PassThrough"
+     },
+     "RevisionId": "<RevisionId#2>",
+     "State": "Pending",
+     "StateReason": "The function is being created.",
+     "StateReasonCode": "Creating",
+     "PackageType": "Zip",
+     "Architectures": [
+      "x86_64"
+     ],
+     "EphemeralStorage": {
+      "Size": 512
+     },
+     "SnapStart": {
+      "ApplyOn": "None",
+      "OptimizationStatus": "Off"
+     },
+     "RuntimeVersionConfig": {
+      "RuntimeVersionArn": "<RuntimeVersionArn>"
+     },
+     "LoggingConfig": {
+      "LogFormat": "Text",
+      "LogGroup": "/aws/lambda/${f2}"
+     }
+    }
+   },
+   {
+    "op": "PutFunctionEventInvokeConfig",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "InvalidParameterValueException",
+     "Message": "The function execution role does not have permissions to call InvokeFunction on arn:aws:lambda:ap-southeast-1:<account>:function:${f2}"
+    }
+   },
+   {
+    "op": "GetFunctionEventInvokeConfig",
+    "ok": false,
+    "status": 404,
+    "error": {
+     "Code": "ResourceNotFoundException",
+     "Message": "The function arn:aws:lambda:ap-southeast-1:<account>:function:${f1}:$LATEST doesn't have an EventInvokeConfig"
+    }
+   },
+   {
+    "op": "UpdateFunctionEventInvokeConfig",
+    "ok": false,
+    "status": 404,
+    "error": {
+     "Code": "ResourceNotFoundException",
+     "Message": "The function arn:aws:lambda:ap-southeast-1:<account>:function:${f1}:$LATEST doesn't have an EventInvokeConfig"
+    }
+   },
+   {
+    "op": "ListFunctionEventInvokeConfigs",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "FunctionEventInvokeConfigs": []
+    }
+   },
+   {
+    "op": "DeleteFunctionEventInvokeConfig",
+    "ok": false,
+    "status": 404,
+    "error": {
+     "Code": "ResourceNotFoundException",
+     "Message": "The function arn:aws:lambda:ap-southeast-1:<account>:function:${f1}:$LATEST doesn't have an EventInvokeConfig"
+    }
+   },
+   {
+    "op": "PutFunctionConcurrency",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ReservedConcurrentExecutions": 0
+    }
+   },
+   {
+    "op": "GetFunctionConcurrency",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "ReservedConcurrentExecutions": 0
+    }
+   },
+   {
+    "op": "DeleteFunctionConcurrency",
+    "ok": true,
+    "status": 204,
+    "response": {}
+   },
+   {
+    "op": "GetFunctionConcurrency",
+    "ok": true,
+    "status": 200,
+    "response": {}
+   },
+   {
+    "op": "TagResource",
+    "ok": true,
+    "status": 204,
+    "response": {}
+   },
+   {
+    "op": "ListTags",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Tags": {
+      "env": "sim",
+      "lang": "python"
+     }
+    }
+   },
+   {
+    "op": "UntagResource",
+    "ok": true,
+    "status": 204,
+    "response": {}
+   },
+   {
+    "op": "ListTags",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Tags": {
+      "env": "sim"
+     }
+    }
+   }
+  ]
+ }
+]

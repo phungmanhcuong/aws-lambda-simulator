@@ -288,7 +288,7 @@ def main():
         runtime = os.environ.get("AWS_EXECUTION_ENV", "").replace("AWS_Lambda_python", "") or "3.12"
         sys.path.insert(1, f"/opt/python/lib/python{runtime}/site-packages")
         sys.path.insert(2, "/opt/python")
-    import platform                                       # the runtime's OS: Amazon Linux 2 (3.11), 2023 (3.12+)
+    import platform  # the runtime's OS: Amazon Linux 2 (3.11), 2023 (3.12+)
     platform.libc_ver = lambda *a, **k: ("glibc", "2.26" if _RUNTIME == "3.11" else "2.34")
     requests = os.fdopen(os.dup(0), "rb")
     lock = threading.Lock()

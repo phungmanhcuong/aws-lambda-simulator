@@ -26,6 +26,7 @@ was copied from what real AWS Lambda returned for the same calls, and those reco
 
 | | |
 |---|---|
+| 🐍 **Python 3.11, 3.12 and 3.13** | Each function runs as its `Runtime` says, recorded on real Lambda with each runtime ([runtimes](docs/versions.md)) |
 | ⚡ **boto3 unchanged** | `create_function`, `invoke`, versions, aliases, configuration updates, modeled exceptions |
 | 🎯 **Recorded from real Lambda** | Scenarios run on real AWS Lambda, kept as fixtures; the tests replay every one |
 | 🐍 **Your handler really runs** | In a child process: return values, exceptions with Lambda's `errorType` and `stackTrace`, timeouts, log tail |
@@ -123,13 +124,13 @@ have answered. Details: [how it works](docs/how-it-works.md).
 The same scenarios, run on real Lambda and on each emulator ([method and every number](docs/comparison.md)):
 
 <!-- scores -->
-Held-out scenarios (47 scenarios, 508 calls; the engine was frozen before they were written and not changed after):
+Held-out scenarios (39 scenarios, 230 calls; the engine was frozen before they were written and not changed after):
 
-| | aws-lambda-simulator | moto 5.2 |
-|---|---|---|
-| Scenarios that agree with real Lambda | 34 of 47 | 0 of 47 |
-| Calls with the same outcome (success, or the same error) | 97.0% | 75.8% |
-| Calls with the same response fields and values | 94.1% | 10.6% |
+| | aws-lambda-simulator |
+|---|---|
+| Scenarios that agree with real Lambda | 31 of 39 |
+| Calls with the same outcome (success, or the same error) | 100.0% |
+| Calls with the same response fields and values | 94.8% |
 <!-- /scores -->
 
 > [!NOTE]

@@ -104,11 +104,11 @@
    "steps": 376,
    "targets": {
     "sim": {
-     "agree": 24,
-     "outcome": 0.9681,
-     "keys": 0.9601,
-     "values": 0.9521,
-     "message": 0.9495
+     "agree": 26,
+     "outcome": 0.9973,
+     "keys": 0.9973,
+     "values": 0.9787,
+     "message": 0.9787
     }
    }
   },
@@ -117,10 +117,10 @@
    "steps": 345,
    "targets": {
     "sim": {
-     "agree": 38,
+     "agree": 39,
      "outcome": 1.0,
      "keys": 1.0,
-     "values": 0.9884,
+     "values": 0.9913,
      "message": 0.9913
     },
     "moto": {
@@ -137,11 +137,11 @@
    "steps": 508,
    "targets": {
     "sim": {
-     "agree": 34,
-     "outcome": 0.9705,
-     "keys": 0.9488,
-     "values": 0.9409,
-     "message": 0.9646
+     "agree": 41,
+     "outcome": 0.9961,
+     "keys": 0.9961,
+     "values": 0.9823,
+     "message": 0.9902
     },
     "moto": {
      "agree": 0,
@@ -162,6 +162,45 @@
      "keys": 1.0,
      "values": 1.0,
      "message": 1.0
+    }
+   }
+  },
+  "p4_lam_h1.json": {
+   "scenarios": 39,
+   "steps": 230,
+   "targets": {
+    "sim": {
+     "agree": 32,
+     "outcome": 1.0,
+     "keys": 0.9783,
+     "values": 0.9522,
+     "message": 1.0
+    }
+   }
+  },
+  "p4_lam_r1a.json": {
+   "scenarios": 40,
+   "steps": 155,
+   "targets": {
+    "sim": {
+     "agree": 36,
+     "outcome": 1.0,
+     "keys": 1.0,
+     "values": 0.9677,
+     "message": 1.0
+    }
+   }
+  },
+  "p4_lam_r1b.json": {
+   "scenarios": 39,
+   "steps": 254,
+   "targets": {
+    "sim": {
+     "agree": 38,
+     "outcome": 1.0,
+     "keys": 0.9961,
+     "values": 0.9921,
+     "message": 0.9764
     }
    }
   }
@@ -246,6 +285,30 @@
     "outcome": 0.97,
     "keys": 0.949,
     "values": 0.941
+   }
+  },
+  "p4_lam_r1a.json": {
+   "code": "f1fd863",
+   "sim": {
+    "agree": 30,
+    "outcome": 0.9940000000000001,
+    "values": 0.91
+   }
+  },
+  "p4_lam_r1b.json": {
+   "code": "f1fd863",
+   "sim": {
+    "agree": 35,
+    "outcome": 0.976,
+    "values": 0.945
+   }
+  },
+  "p4_lam_h1.json": {
+   "code": "86b1f2a",
+   "sim": {
+    "agree": 31,
+    "outcome": 1.0,
+    "values": 0.948
    }
   }
  }

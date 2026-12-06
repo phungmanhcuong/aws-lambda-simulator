@@ -18,24 +18,24 @@ those corrections. What it scored on a file before seeing it is given under each
 The engine was frozen before these files were written, they were scored once, and the engine was not
 changed afterwards.
 
-| | aws-lambda-simulator | moto 5.2 |
-|---|---|---|
-| Scenarios that agree with real Lambda | 34 of 47 | 0 of 47 |
-| Calls with the same outcome | 97.0% | 75.8% |
-| Calls with the same fields | 94.9% | 18.1% |
-| Calls with the same values | 94.1% | 10.6% |
-| Calls compared | 508 | 508 |
+| | aws-lambda-simulator |
+|---|---|
+| Scenarios that agree with real Lambda | 31 of 39 |
+| Calls with the same outcome | 100.0% |
+| Calls with the same fields | 97.8% |
+| Calls with the same values | 94.8% |
+| Calls compared | 230 |
 
 ## All scenarios
 
 | | aws-lambda-simulator | moto 5.2 |
 |---|---|---|
-| Scenarios that agree with real Lambda | 213 of 240 | 0 of 181 |
-| Calls with the same outcome | 98.6% | 74.3% |
-| Calls with the same fields | 98.0% | 17.4% |
-| Calls with the same values | 97.2% | 11.3% |
-| Calls with the same outcome and error message | 97.6% | 73.0% |
-| Calls compared | 2352 | 1617 |
+| Scenarios that agree with real Lambda | 329 of 358 | 0 of 181 |
+| Calls with the same outcome | 99.7% | 74.3% |
+| Calls with the same fields | 99.5% | 17.4% |
+| Calls with the same values | 98.2% | 11.3% |
+| Calls with the same outcome and error message | 98.7% | 73.0% |
+| Calls compared | 2991 | 1617 |
 
 > [!NOTE]
 > moto covers far more of AWS than this project. It was run here without Docker, which it needs to
@@ -128,10 +128,10 @@ First run of the simulator on this file, before any fix (code `3f54c2a`): 18 of 
 
 | | aws-lambda-simulator |
 |---|---|
-| Scenarios that agree | 24 of 30 |
-| Same outcome | 96.8% |
-| Same fields | 96.0% |
-| Same values | 95.2% |
+| Scenarios that agree | 26 of 30 |
+| Same outcome | 99.7% |
+| Same fields | 99.7% |
+| Same values | 97.9% |
 
 First run of the simulator on this file, before any fix (code `3f54c2a`): 16 of 30 scenarios, outcome 90.2%, values 86.2%.
 
@@ -141,10 +141,10 @@ First run of the simulator on this file, before any fix (code `3f54c2a`): 16 of 
 
 | | aws-lambda-simulator | moto 5.2 |
 |---|---|---|
-| Scenarios that agree | 38 of 40 | 0 of 40 |
+| Scenarios that agree | 39 of 40 | 0 of 40 |
 | Same outcome | 100.0% | 66.1% |
 | Same fields | 100.0% | 16.2% |
-| Same values | 98.8% | 9.6% |
+| Same values | 99.1% | 9.6% |
 
 First run of the simulator on this file, before any fix (code `53f6d1e`): 27 of 40 scenarios, outcome 95.7%, values 93.6%.
 
@@ -154,10 +154,10 @@ First run of the simulator on this file, before any fix (code `53f6d1e`): 27 of 
 
 | | aws-lambda-simulator | moto 5.2 |
 |---|---|---|
-| Scenarios that agree | 34 of 47 | 0 of 47 |
-| Same outcome | 97.0% | 75.8% |
-| Same fields | 94.9% | 18.1% |
-| Same values | 94.1% | 10.6% |
+| Scenarios that agree | 41 of 47 | 0 of 47 |
+| Same outcome | 99.6% | 75.8% |
+| Same fields | 99.6% | 18.1% |
+| Same values | 98.2% | 10.6% |
 
 First run of the simulator on this file, before any fix (code `a02252b`): 34 of 47 scenarios, outcome 97.0%, values 94.1%.
 
@@ -173,6 +173,45 @@ First run of the simulator on this file, before any fix (code `a02252b`): 34 of 
 | Same values | 100.0% |
 
 First run of the simulator on this file, before any fix (code `21d058b`): 0 of 2 scenarios, outcome 52.8%, values 25.0%.
+
+### Held-out file of 0.3.0 (scored once with the engine frozen at 86b1f2a; python3.12 numbers)
+
+39 scenarios, 230 calls (`tests/fixtures/scenarios/p4_lam_h1.json`).
+
+| | aws-lambda-simulator |
+|---|---|
+| Scenarios that agree | 32 of 39 |
+| Same outcome | 100.0% |
+| Same fields | 97.8% |
+| Same values | 95.2% |
+
+First run of the simulator on this file, before any fix (code `86b1f2a`): 31 of 39 scenarios, outcome 100.0%, values 94.8%.
+
+### 0.3.0 runtime round a: what the handler and its errors look like on each runtime (Gemini)
+
+40 scenarios, 155 calls (`tests/fixtures/scenarios/p4_lam_r1a.json`).
+
+| | aws-lambda-simulator |
+|---|---|
+| Scenarios that agree | 36 of 40 |
+| Same outcome | 100.0% |
+| Same fields | 100.0% |
+| Same values | 96.8% |
+
+First run of the simulator on this file, before any fix (code `f1fd863`): 30 of 40 scenarios, outcome 99.4%, values 91.0%.
+
+### 0.3.0 runtime round b: API answers across runtimes (Gemini)
+
+39 scenarios, 254 calls (`tests/fixtures/scenarios/p4_lam_r1b.json`).
+
+| | aws-lambda-simulator |
+|---|---|
+| Scenarios that agree | 38 of 39 |
+| Same outcome | 100.0% |
+| Same fields | 99.6% |
+| Same values | 99.2% |
+
+First run of the simulator on this file, before any fix (code `f1fd863`): 35 of 39 scenarios, outcome 97.6%, values 94.5%.
 
 ## Reproduce
 

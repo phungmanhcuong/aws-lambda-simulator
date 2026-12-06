@@ -5,6 +5,21 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-06
+
+### Added
+- Runtimes python3.11, python3.12 and python3.13, each recorded on real AWS Lambda ([runtimes](docs/versions.md)):
+  `Simulator(version=...)` sets the default; each function runs on a local Python of its runtime when one is
+  installed. Per runtime: frames of import-time errors, the standard library path, escaping of non-ASCII results and
+  errors (3.11), `AWS_EXECUTION_ENV`, the libc of the runtime's OS.
+
+### Fixed
+- Found by the 0.3.0 rounds: a circular result is `Runtime.MarshalError`; a lone surrogate ends the runtime; layer
+  frames shown under `/opt`; the context class's module; `Runtime` and `Handler` required on create; deprecated
+  runtimes accepted in updates and layers; `ListLayerVersions` checks `CompatibleRuntime`; a `bytearray` result is a
+  `MarshalError`.
+
+
 ### Changed
 - A function as a destination of asynchronous invocations is refused by default, with Lambda's message for an
   execution role that may not invoke it, as in every recording; `Simulator(role_can_invoke=True)` accepts it.
