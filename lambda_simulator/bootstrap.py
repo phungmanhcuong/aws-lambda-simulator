@@ -382,7 +382,7 @@ def main():
             code = e.code if isinstance(e.code, int) else (0 if e.code is None else 1)
             os._exit(code)
         watchdog.cancel()
-        if isinstance(result, (bytes, bytearray)):
+        if isinstance(result, bytes):                    # a bytearray is not sent as it is: MarshalError
             import base64
             finish("bytes", base64.b64encode(bytes(result)).decode())
             continue
