@@ -18,6 +18,8 @@ All notable changes to this project are documented here. The format follows
   frames shown under `/opt`; the context class's module; `Runtime` and `Handler` required on create; deprecated
   runtimes accepted in updates and layers; `ListLayerVersions` checks `CompatibleRuntime`; a `bytearray` result is a
   `MarshalError`.
+- Found by CI on Linux: a frame under `/opt` is a layer's only when it is in the layer; an interpreter under `/opt`
+  (where Lambda mounts layers) runs a runtime only when no other one of that version is installed.
 
 
 ### Changed
