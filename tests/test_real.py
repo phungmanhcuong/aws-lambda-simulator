@@ -57,11 +57,17 @@ FLOORS = {
 @pytest.mark.parametrize("version,name", [(v, n) for v in VERSIONS for n in scenario_files()])
 def test_scenarios_agree_with_real_lambda(version, name):
     real = {r["name"]: r for r in load(f"real@{version}", name)}
-    rows = [simlab.compare(real[sc["name"]], replay(sc, version)) for sc in load("scenarios", name) if sc["name"] in real]
+    got = {sc["name"]: replay(sc, version) for sc in load("scenarios", name) if sc["name"] in real}
+    rows = [simlab.compare(real[n], g) for n, g in got.items()]
     share = sum(r["agrees"] for r in rows) / len(rows)
     failing = [r["name"] for r in rows if not r["agrees"]]
+    first = ""
+    if failing:                                   # the first differing step, to see what differs where it fails
+        r, g = real[failing[0]], got[failing[0]]
+        i = next((k for k, (a, b) in enumerate(zip(r["steps"], g["steps"])) if a != b), 0)
+        first = f"\n  real: {json.dumps(r['steps'][i])[:600]}\n  here: {json.dumps(g['steps'][i])[:600]}"
     assert share >= FLOORS.get((version, name), 0.0), \
-        f"python{version}: {len(failing)} of {len(rows)} scenarios differ from real Lambda: {failing[:8]}"
+        f"python{version}: {len(failing)} of {len(rows)} scenarios differ from real Lambda: {failing[:8]}{first}"
 
 
 def test_the_comparison_can_fail():
