@@ -707,8 +707,9 @@ class Engine(Extras, Streams):
     def _interpreter(self, runtime: str) -> str:
         if self.python != sys.executable:          # an interpreter given by the caller runs every function
             return self.python
-        if runtime == f"python{sys.version_info[0]}.{sys.version_info[1]}":
-            return self.python                     # the caller's own interpreter, with its packages
+        if runtime == f"python{sys.version_info[0]}.{sys.version_info[1]}" and not sys.prefix.startswith("/opt/"):
+            return self.python                     # the caller's own interpreter, with its packages; not one under
+            #                                        /opt, which is where Lambda mounts layers (its paths would show)
         if runtime not in self._pythons:
             self._pythons[runtime] = find_python(runtime, self.python)
         return self._pythons[runtime]
