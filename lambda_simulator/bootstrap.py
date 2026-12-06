@@ -59,6 +59,8 @@ class ClientContext:
 
 
 class LambdaContext:
+    __module__ = "awslambdaric.lambda_context"      # where the runtime's class lives
+
     def __init__(self, env: dict, deadline: float):
         self.function_name = env["AWS_LAMBDA_FUNCTION_NAME"]
         self.function_version = env["AWS_LAMBDA_FUNCTION_VERSION"]
@@ -87,8 +89,12 @@ def user_frames(tb, root: str) -> list:
     """The traceback as the runtime prints it: only frames of the function's own files, under /var/task."""
     lines = []
     for f in traceback.extract_tb(tb):
-        if f.filename.startswith(root) or f.filename.startswith("/var/task/"):
-            name = f.filename if f.filename.startswith("/var/task/") else "/var/task" + f.filename[len(root):]
+        layer = MOUNTS.get("/opt")
+        if layer and f.filename.startswith(os.path.realpath(layer) + "/"):   # a layer's file is shown under /opt
+            name = "/opt" + f.filename[len(os.path.realpath(layer)):]
+            lines.append(f'  File "{name}", line {f.lineno}, in {f.name}\n' + (f"    {f.line}\n" if f.line else ""))
+        elif f.filename.startswith(root) or f.filename.startswith("/var/task/") or f.filename.startswith("/opt/"):
+            name = f.filename if f.filename.startswith(("/var/task/", "/opt/")) else "/var/task" + f.filename[len(root):]
             lines.append(f'  File "{name}", line {f.lineno}, in {f.name}\n' + (f"    {f.line}\n" if f.line else ""))
     out, i = [], 0
     while i < len(lines):               # as Python prints a recursion: three equal frames, then a count
@@ -106,13 +112,21 @@ def user_frames(tb, root: str) -> list:
 def encode(result) -> str:
     """JSON as the runtime writes it (simplejson): Decimal as a number with its digits, a namedtuple as an object,
     NaN and Infinity as bare words, non-ASCII text as it is."""
+    seen: set = set()
+
     def convert(o):
-        if isinstance(o, tuple) and hasattr(o, "_asdict"):
-            return {k: convert(v) for k, v in o._asdict().items()}
-        if isinstance(o, dict):
-            return {k: convert(v) for k, v in o.items()}
-        if isinstance(o, (list, tuple)):
-            return [convert(v) for v in o]
+        if isinstance(o, (dict, list, tuple)):
+            if id(o) in seen:                        # simplejson's check_circular
+                raise ValueError("Circular reference detected")
+            seen.add(id(o))
+            try:
+                if isinstance(o, tuple) and hasattr(o, "_asdict"):
+                    return {k: convert(v) for k, v in o._asdict().items()}
+                if isinstance(o, dict):
+                    return {k: convert(v) for k, v in o.items()}
+                return [convert(v) for v in o]
+            finally:
+                seen.discard(id(o))
         if isinstance(o, Decimal):
             return MARK + str(o) + "@@"
         return o
@@ -270,6 +284,9 @@ def main():
         runtime = os.environ.get("AWS_EXECUTION_ENV", "").replace("AWS_Lambda_python", "") or "3.12"
         sys.path.insert(1, f"/opt/python/lib/python{runtime}/site-packages")
         sys.path.insert(2, "/opt/python")
+        sys.path.append(f"/opt/python/lib/python{runtime}/site-packages")   # listed again at the end, as recorded
+    import platform                                       # the runtime's OS: Amazon Linux 2 (3.11), 2023 (3.12+)
+    platform.libc_ver = lambda *a, **k: ("glibc", "2.26" if _RUNTIME == "3.11" else "2.34")
     requests = os.fdopen(os.dup(0), "rb")
     lock = threading.Lock()
     state = {"func": None, "request": None}
@@ -296,7 +313,9 @@ def main():
                             "errorType": "Runtime.UserCodeSyntaxError", "requestId": "",
                             "stackTrace": [f'  File "{where}" Line {e.lineno}\n    {(e.text or "").strip()}\n']}, end=True)
         except ImportError as e:
-            finish("init", {"errorMessage": f"Unable to import module '{module_name}': {e}",
+            stdlib = os.path.dirname(os.__file__)          # the runtime's standard library is under /var/lang
+            finish("init", {"errorMessage": f"Unable to import module '{module_name}': "
+                                            + str(e).replace(stdlib, f"/var/lang/lib/python{_RUNTIME}"),
                             "errorType": "Runtime.ImportModuleError", "requestId": "", "stackTrace": []}, end=True)
         except Exception as e:  # noqa: BLE001  (whatever the module raises while it is imported is the function's error)
             finish("init", {"errorMessage": str(e), "errorType": type(e).__name__, "requestId": "",
@@ -364,7 +383,17 @@ def main():
             finish("bytes", base64.b64encode(bytes(result)).decode())
             continue
         try:
-            finish("ok", encode(result))
+            text = encode(result)
+            text.encode("utf-8")                          # a lone surrogate cannot be sent: the runtime exits
+        except UnicodeEncodeError:
+            sys.stdout.flush()
+            os._exit(1)
+        except (TypeError, ValueError) as e:
+            finish("error", {"errorMessage": f"Unable to marshal response: {e}", "errorType": "Runtime.MarshalError",
+                             "requestId": request_id, "stackTrace": []})
+            continue
+        try:
+            finish("ok", text)
         except (TypeError, ValueError) as e:
             finish("error", {"errorMessage": f"Unable to marshal response: {e}", "errorType": "Runtime.MarshalError",
                              "requestId": request_id, "stackTrace": []})
