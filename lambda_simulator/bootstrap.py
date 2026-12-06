@@ -92,14 +92,19 @@ class LambdaContext:
 def user_frames(tb, root: str) -> list:
     """The traceback as the runtime prints it: only frames of the function's own files, under /var/task."""
     lines = []
+    layer = MOUNTS.get("/opt")
     for f in traceback.extract_tb(tb):
-        layer = MOUNTS.get("/opt")
         if layer and f.filename.startswith(os.path.realpath(layer) + "/"):   # a layer's file is shown under /opt
             name = "/opt" + f.filename[len(os.path.realpath(layer)):]
-            lines.append(f'  File "{name}", line {f.lineno}, in {f.name}\n' + (f"    {f.line}\n" if f.line else ""))
-        elif f.filename.startswith(root) or f.filename.startswith("/var/task/") or f.filename.startswith("/opt/"):
-            name = f.filename if f.filename.startswith(("/var/task/", "/opt/")) else "/var/task" + f.filename[len(root):]
-            lines.append(f'  File "{name}", line {f.lineno}, in {f.name}\n' + (f"    {f.line}\n" if f.line else ""))
+        elif f.filename.startswith("/opt/") and layer and os.path.exists(real_path(f.filename)):
+            name = f.filename                         # a layer's file, seen through its /opt mount
+        elif f.filename.startswith("/var/task/"):
+            name = f.filename
+        elif f.filename.startswith(root):
+            name = "/var/task" + f.filename[len(root):]
+        else:
+            continue                                  # the runtime's own frames (and the host's) are not shown
+        lines.append(f'  File "{name}", line {f.lineno}, in {f.name}\n' + (f"    {f.line}\n" if f.line else ""))
     out, i = [], 0
     while i < len(lines):               # as Python prints a recursion: three equal frames, then a count
         j = i
