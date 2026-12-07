@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "aws-lambda-simulator"
-version = "0.3.0"
+version = "0.4.0"
 description = "AWS Lambda on your machine for boto3, with the responses and errors of real Lambda: every behaviour is checked against recordings of the real service"
 readme = "README.md"
 license = "Apache-2.0"
@@ -16,6 +16,9 @@ keywords = ["lambda", "aws", "boto3", "simulator", "emulator", "testing", "mock"
 [project.optional-dependencies]
 test = ["pytest>=7"]
 compare = ["moto[awslambda]>=5"]
+
+[project.entry-points.pytest11]
+lambda_simulator = "lambda_simulator.pytest_plugin"
 
 [project.urls]
 Repository = "https://github.com/phungmanhcuong/aws-lambda-simulator"

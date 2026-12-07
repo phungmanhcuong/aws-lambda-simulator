@@ -5,6 +5,17 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-07
+
+### Added
+- Recorded on real Lambda first (`features_0_3.json` on python3.11/3.12/3.13: first run 1 of 4, now 4 of 4):
+  `GetLayerVersionByArn`, `ListLayers`, layer version permissions (`AddLayerVersionPermission`,
+  `RemoveLayerVersionPermission`, `GetLayerVersionPolicy`), recursion and runtime management configs, function code
+  from S3 (through any boto3 S3 client), runtimes python3.14 and python3.15 (3.14 runs on its own Python).
+- `Simulator.reset()`; pytest fixtures `lambda_simulator` and `lambda_client`; `Simulator(version="3.14")`.
+- Docs: [recipes](docs/recipes.md), [migrating](docs/migrating.md), [FAQ](docs/faq.md); getting started runs as
+  copied; the interpreter row says which Python runs a function.
+
 ## [0.3.0] - 2026-12-06
 
 ### Added

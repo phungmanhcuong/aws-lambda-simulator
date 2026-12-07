@@ -31,10 +31,19 @@ def runtime_of(scenario: dict, version: str) -> dict:
 def replay(scenario: dict, version: str = "3.12") -> dict:
     """Run one scenario in a fresh simulator of a runtime and return its masked recording."""
     scenario = runtime_of(scenario, version)
-    with Simulator(version=version):
+    with Simulator(version=version) as sim:
+        sim.engine.s3 = NoBuckets()                    # code from S3 is read here, never from the network
         client = boto3.client("lambda", region_name=simlab.REGION, aws_access_key_id="testing",
                               aws_secret_access_key="testing")
         return simlab.mask(simlab.run(scenario, client))
+
+
+class NoBuckets:
+    """An S3 client where no bucket exists (the recordings use a bucket that does not exist)."""
+    def get_object(self, Bucket, Key, **kw):
+        import botocore.exceptions
+        raise botocore.exceptions.ClientError({"Error": {"Code": "NoSuchBucket",
+                                                         "Message": "The specified bucket does not exist"}}, "GetObject")
 
 
 @pytest.fixture()
@@ -48,3 +57,10 @@ def lam():
 
 def load(kind: str, name: str) -> list:
     return json.loads((FIX / kind / name).read_text())
+
+# the fixtures come from the pytest11 entry point once the package is installed; from a plain checkout, load them
+import importlib.metadata as _md  # noqa: E402
+
+PLUGIN_INSTALLED = any(ep.value == "lambda_simulator.pytest_plugin" for ep in _md.entry_points(group="pytest11"))
+if not PLUGIN_INSTALLED:
+    pytest_plugins = ["lambda_simulator.pytest_plugin"]

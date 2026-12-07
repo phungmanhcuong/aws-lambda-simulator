@@ -17,6 +17,10 @@ Simulator(python=None)
 
 Only the `lambda` service is served. Other services' clients are not touched.
 
+`reset()` drops every function, layer, mapping and recorded call (keeping the runtime version and options).
+pytest fixtures (`pytest11` entry point): `lambda_simulator` (a started `Simulator`; dummy AWS credentials and region
+us-east-1 in the environment for the test) and `lambda_client`.
+
 ## Operations
 
 | Area | Operations |
@@ -34,6 +38,8 @@ Only the `lambda` service is served. Other services' clients are not touched.
 | Provisioned concurrency | `PutProvisionedConcurrencyConfig`, `GetProvisionedConcurrencyConfig`, `DeleteProvisionedConcurrencyConfig`, `ListProvisionedConcurrencyConfigs` (stored; ready at the next call) |
 | Concurrency | `PutFunctionConcurrency`, `GetFunctionConcurrency`, `DeleteFunctionConcurrency` |
 | Tags | `TagResource`, `UntagResource`, `ListTags` |
+| Layer versions by ARN, layer permissions | `GetLayerVersionByArn`, `ListLayers`, `AddLayerVersionPermission`, `RemoveLayerVersionPermission`, `GetLayerVersionPolicy` |
+| Recursion, runtime updates | `GetFunctionRecursionConfig`, `PutFunctionRecursionConfig`, `GetRuntimeManagementConfig`, `PutRuntimeManagementConfig` (stored and returned; nothing is enforced) |
 
 Any other operation raises `NotSimulated`.
 
@@ -54,6 +60,14 @@ Any other operation raises `NotSimulated`.
 | Asynchronous invocations | an error is retried twice, or `MaximumRetryAttempts` times; then the invocation record goes to the `OnFailure` destination, a success to `OnSuccess`. Attempts follow at once (real Lambda waits one and two minutes) |
 | Execution environments | one per version and configuration: module state and `/tmp` stay between invocations; a code or configuration change starts a new one; a timeout or an exit restarts the module and keeps `/tmp`. `/tmp` is a directory of the environment, so tests do not share files |
 | What a handler sees | the context attributes and the environment variable names of the python3.12 runtime, `TZ` and `LANG` as there; the paths are local ones |
+
+## Function code and runtimes
+
+Function code may come from `ZipFile` or from S3 (`S3Bucket`, `S3Key`, `S3ObjectVersion`): it is read through a boto3
+S3 client, `sim.engine.s3` if set, else `boto3.client("s3")` at call time (which aws-s3-simulator answers when it
+runs). A missing bucket or key is Lambda's `InvalidParameterValueException` naming the S3 error, as recorded.
+Runtimes python3.8 to python3.15 are accepted (python3.14 and 3.15 recorded on real Lambda 2026-12-07).
+
 
 ## Errors
 

@@ -1,0 +1,388 @@
+[
+ {
+  "name": "layer_apis_by_arn_and_permissions",
+  "service": "lambda",
+  "steps": [
+   {
+    "op": "PublishLayerVersion",
+    "ok": true,
+    "status": 201,
+    "response": {
+     "Content": {
+      "Location": "<Location>",
+      "CodeSha256": "dbHv6jUEB+bNl5YEgt71f8Jz4O6F4gGD7PfOihaplxc=",
+      "CodeSize": 128
+     },
+     "LayerArn": "arn:aws:lambda:ap-southeast-1:<account>:layer:${l1}",
+     "LayerVersionArn": "arn:aws:lambda:ap-southeast-1:<account>:layer:${l1}:1",
+     "Description": "",
+     "CreatedDate": "<date>",
+     "Version": 1,
+     "CompatibleArchitectures": [
+      "x86_64"
+     ],
+     "CompatibleRuntimes": [
+      "python3.12"
+     ]
+    }
+   },
+   {
+    "op": "GetLayerVersionByArn",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Content": {
+      "Location": "<Location>",
+      "CodeSha256": "dbHv6jUEB+bNl5YEgt71f8Jz4O6F4gGD7PfOihaplxc=",
+      "CodeSize": 128
+     },
+     "LayerArn": "arn:aws:lambda:ap-southeast-1:<account>:layer:${l1}",
+     "LayerVersionArn": "arn:aws:lambda:ap-southeast-1:<account>:layer:${l1}:1",
+     "Description": "",
+     "CreatedDate": "<date>",
+     "Version": 1,
+     "CompatibleArchitectures": [
+      "x86_64"
+     ],
+     "CompatibleRuntimes": [
+      "python3.12"
+     ]
+    }
+   },
+   {
+    "op": "GetLayerVersionByArn",
+    "ok": false,
+    "status": 404,
+    "error": {
+     "Code": "ResourceNotFoundException",
+     "Message": "The resource you requested does not exist."
+    }
+   },
+   {
+    "op": "GetLayerVersionPolicy",
+    "ok": false,
+    "status": 404,
+    "error": {
+     "Code": "ResourceNotFoundException",
+     "Message": "No policy is associated with the given resource."
+    }
+   },
+   {
+    "op": "AddLayerVersionPermission",
+    "ok": true,
+    "status": 201,
+    "response": {
+     "Statement": "{\"Sid\":\"everyone\",\"Effect\":\"Allow\",\"Principal\":\"*\",\"Action\":\"lambda:GetLayerVersion\",\"Resource\":\"arn:aws:lambda:ap-southeast-1:<account>:layer:${l1}:1\"}",
+     "RevisionId": "<RevisionId#1>"
+    }
+   },
+   {
+    "op": "AddLayerVersionPermission",
+    "ok": false,
+    "status": 409,
+    "error": {
+     "Code": "ResourceConflictException",
+     "Message": "The statement id (everyone) provided already exists. Please provide a new statement id, or remove the existing statement."
+    }
+   },
+   {
+    "op": "AddLayerVersionPermission",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "1 validation error detected: Value 'lambda:InvokeFunction' at 'action' failed to satisfy constraint: Member must satisfy regular expression pattern: lambda:GetLayerVersion"
+    }
+   },
+   {
+    "op": "GetLayerVersionPolicy",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "Policy": "{\"Version\":\"2012-10-17\",\"Id\":\"default\",\"Statement\":[{\"Sid\":\"everyone\",\"Effect\":\"Allow\",\"Principal\":\"*\",\"Action\":\"lambda:GetLayerVersion\",\"Resource\":\"arn:aws:lambda:ap-southeast-1:<account>:layer:${l1}:1\"}]}",
+     "RevisionId": "<RevisionId#1>"
+    }
+   },
+   {
+    "op": "RemoveLayerVersionPermission",
+    "ok": true,
+    "status": 204,
+    "response": {}
+   },
+   {
+    "op": "RemoveLayerVersionPermission",
+    "ok": false,
+    "status": 404,
+    "error": {
+     "Code": "ResourceNotFoundException",
+     "Message": "No policy is associated with the given resource."
+    }
+   },
+   {
+    "op": "DeleteLayerVersion",
+    "ok": true,
+    "status": 204,
+    "response": {}
+   },
+   {
+    "op": "GetLayerVersionByArn",
+    "ok": false,
+    "status": 404,
+    "error": {
+     "Code": "ResourceNotFoundException",
+     "Message": "The resource you requested does not exist."
+    }
+   }
+  ]
+ },
+ {
+  "name": "recursion_and_runtime_management",
+  "service": "lambda",
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "ok": true,
+    "status": 201,
+    "response": {
+     "FunctionName": "${f1}",
+     "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "handler.handler",
+     "CodeSize": 206,
+     "Description": "",
+     "Timeout": 3,
+     "MemorySize": 128,
+     "LastModified": "<date>",
+     "CodeSha256": "pt6oGgc0AYSSjDhaIz9+9Bj9v/c4QXNYwGXr+RRUKUk=",
+     "Version": "$LATEST",
+     "TracingConfig": {
+      "Mode": "PassThrough"
+     },
+     "RevisionId": "<RevisionId#1>",
+     "State": "Pending",
+     "StateReason": "The function is being created.",
+     "StateReasonCode": "Creating",
+     "PackageType": "Zip",
+     "Architectures": [
+      "x86_64"
+     ],
+     "EphemeralStorage": {
+      "Size": 512
+     },
+     "SnapStart": {
+      "ApplyOn": "None",
+      "OptimizationStatus": "Off"
+     },
+     "RuntimeVersionConfig": {
+      "RuntimeVersionArn": "<RuntimeVersionArn>"
+     },
+     "LoggingConfig": {
+      "LogFormat": "Text",
+      "LogGroup": "/aws/lambda/${f1}"
+     }
+    }
+   },
+   {
+    "op": "GetFunctionRecursionConfig",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "RecursiveLoop": "Terminate"
+    }
+   },
+   {
+    "op": "PutFunctionRecursionConfig",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "RecursiveLoop": "Allow"
+    }
+   },
+   {
+    "op": "GetFunctionRecursionConfig",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "RecursiveLoop": "Allow"
+    }
+   },
+   {
+    "op": "PutFunctionRecursionConfig",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "ValidationException",
+     "Message": "1 validation error detected: Value 'Maybe' at 'recursiveLoop' failed to satisfy constraint: Member must satisfy enum value set: [Terminate, Allow]"
+    }
+   },
+   {
+    "op": "GetRuntimeManagementConfig",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "UpdateRuntimeOn": "Auto",
+     "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}"
+    }
+   },
+   {
+    "op": "PutRuntimeManagementConfig",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "UpdateRuntimeOn": "FunctionUpdate",
+     "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}"
+    }
+   },
+   {
+    "op": "GetRuntimeManagementConfig",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "UpdateRuntimeOn": "FunctionUpdate",
+     "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}"
+    }
+   },
+   {
+    "op": "GetFunctionRecursionConfig",
+    "ok": false,
+    "status": 404,
+    "error": {
+     "Code": "ResourceNotFoundException",
+     "Message": "The resource you requested does not exist."
+    }
+   }
+  ]
+ },
+ {
+  "name": "newer_python_runtimes",
+  "service": "lambda",
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "ok": true,
+    "status": 201,
+    "response": {
+     "FunctionName": "${f1}",
+     "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f1}",
+     "Runtime": "python3.14",
+     "Role": "${role}",
+     "Handler": "handler.handler",
+     "CodeSize": 206,
+     "Description": "",
+     "Timeout": 3,
+     "MemorySize": 128,
+     "LastModified": "<date>",
+     "CodeSha256": "pt6oGgc0AYSSjDhaIz9+9Bj9v/c4QXNYwGXr+RRUKUk=",
+     "Version": "$LATEST",
+     "TracingConfig": {
+      "Mode": "PassThrough"
+     },
+     "RevisionId": "<RevisionId#1>",
+     "State": "Pending",
+     "StateReason": "The function is being created.",
+     "StateReasonCode": "Creating",
+     "PackageType": "Zip",
+     "Architectures": [
+      "x86_64"
+     ],
+     "EphemeralStorage": {
+      "Size": 512
+     },
+     "SnapStart": {
+      "ApplyOn": "None",
+      "OptimizationStatus": "Off"
+     },
+     "RuntimeVersionConfig": {
+      "RuntimeVersionArn": "<RuntimeVersionArn>"
+     },
+     "LoggingConfig": {
+      "LogFormat": "Text",
+      "LogGroup": "/aws/lambda/${f1}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "ok": true,
+    "status": 200,
+    "response": {
+     "StatusCode": 200,
+     "ExecutedVersion": "$LATEST",
+     "Payload": {
+      "$len": 13,
+      "$text": "{\"v\": \"3.14\"}"
+     }
+    }
+   },
+   {
+    "op": "CreateFunction",
+    "ok": true,
+    "status": 201,
+    "response": {
+     "FunctionName": "${f2}",
+     "FunctionArn": "arn:aws:lambda:ap-southeast-1:<account>:function:${f2}",
+     "Runtime": "python3.15",
+     "Role": "${role}",
+     "Handler": "handler.handler",
+     "CodeSize": 206,
+     "Description": "",
+     "Timeout": 3,
+     "MemorySize": 128,
+     "LastModified": "<date>",
+     "CodeSha256": "pt6oGgc0AYSSjDhaIz9+9Bj9v/c4QXNYwGXr+RRUKUk=",
+     "Version": "$LATEST",
+     "TracingConfig": {
+      "Mode": "PassThrough"
+     },
+     "RevisionId": "<RevisionId#2>",
+     "State": "Pending",
+     "StateReason": "The function is being created.",
+     "StateReasonCode": "Creating",
+     "PackageType": "Zip",
+     "Architectures": [
+      "x86_64"
+     ],
+     "EphemeralStorage": {
+      "Size": 512
+     },
+     "SnapStart": {
+      "ApplyOn": "None",
+      "OptimizationStatus": "Off"
+     },
+     "RuntimeVersionConfig": {
+      "RuntimeVersionArn": "<RuntimeVersionArn>"
+     },
+     "LoggingConfig": {
+      "LogFormat": "Text",
+      "LogGroup": "/aws/lambda/${f2}"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "code_from_a_missing_s3_object",
+  "service": "lambda",
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "InvalidParameterValueException",
+     "Message": "Error occurred while GetObject. S3 Error Code: NoSuchBucket. S3 Error Message: The specified bucket does not exist"
+    }
+   },
+   {
+    "op": "CreateFunction",
+    "ok": false,
+    "status": 400,
+    "error": {
+     "Code": "InvalidParameterValueException",
+     "Message": "S3 Bucket and Key are required for uploading with S3 parameters."
+    }
+   }
+  ]
+ }
+]

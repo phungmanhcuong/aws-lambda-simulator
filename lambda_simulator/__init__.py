@@ -13,5 +13,5 @@ with the responses and errors real Lambda gives; Invoke runs your Python handler
 from .engine import Engine, LambdaError, NotSimulated
 from .hook import Simulator
 
-__version__ = "0.3.0"
+__version__ = "0.4.0"
 __all__ = ["Simulator", "Engine", "LambdaError", "NotSimulated"]

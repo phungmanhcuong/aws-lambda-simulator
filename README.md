@@ -36,7 +36,7 @@ was copied from what real AWS Lambda returned for the same calls, and those reco
 ## Installation
 
 ```bash
-pip install "aws-lambda-simulator @ git+https://github.com/phungmanhcuong/aws-lambda-simulator"
+pip install "aws-lambda-simulator @ git+https://github.com/phungmanhcuong/aws-lambda-simulator@v0.4.0"
 ```
 
 Python 3.10+. The only dependency is `boto3`.
@@ -144,6 +144,9 @@ Held-out scenarios (39 scenarios, 230 calls; the engine was frozen before they w
 | Guide | What is in it |
 |---|---|
 | [Getting started](docs/getting-started.md) | Install, pytest fixture, packaging a handler, what the handler sees |
+| [Recipes](docs/recipes.md) | Versions and aliases, layers, asynchronous invocation with a destination, timeouts |
+| [Migrating](docs/migrating.md) | From moto, LocalStack or SAM local |
+| [FAQ](docs/faq.md) | AWS calls inside handlers, other runtimes, which Python runs, aioboto3 |
 | [Reference](docs/reference.md) | The operations simulated, and `Simulator` |
 | [How it works](docs/how-it-works.md) | The botocore hook, the engine, how recordings become tests |
 | [Comparison](docs/comparison.md) | Agreement with real Lambda, next to moto |

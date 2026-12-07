@@ -24,7 +24,7 @@ class Simulator:
             boto3.client("lambda").invoke(FunctionName="resize")
     """
 
-    VERSIONS = ("3.11", "3.12", "3.13")      # the Python runtimes simulated; 3.12 is the default
+    VERSIONS = ("3.11", "3.12", "3.13", "3.14")      # the Python runtimes simulated; 3.12 is the default
 
     def __init__(self, python=None, role_can_invoke: bool = False, version: str = "3.12"):
         version = str(version).replace("python", "")
@@ -66,6 +66,13 @@ class Simulator:
                 client.__dict__.pop("_lambda_simulator", None)
         self._clients = []
         self.engine.close()
+
+    def reset(self):
+        """Drop every function, layer, mapping and recorded call; keep the runtime version and options."""
+        can, s3 = self.engine.role_can_invoke, getattr(self.engine, "s3", None)
+        self.engine = type(self.engine)(python=self.engine.python, version=self.version)
+        self.engine.role_can_invoke, self.engine.s3 = can, s3
+        self.calls.clear()
 
     def add_destination(self, arn: str, callback=None):
         """Make `arn` valid as a destination of asynchronous invocations (real Lambda accepts only destinations that

@@ -23,6 +23,7 @@ from typing import Optional
 
 from . import payload as payload_check
 from .extras import Extras, Streams
+from .more import More
 
 ACCOUNT = "123456789012"
 BOOTSTRAP = str(Path(__file__).with_name("bootstrap.py"))
@@ -147,7 +148,7 @@ def find_python(runtime: str, fallback: str) -> str:
     return late or fallback
 
 
-class Engine(Extras, Streams):
+class Engine(Extras, Streams, More):
     def __init__(self, python: Optional[str] = None, version: str = "3.12"):
         self.version = version             # the runtime a function gets when CreateFunction names none
         self._pythons: dict = {}           # runtime -> the local interpreter that runs it
@@ -337,9 +338,11 @@ class Engine(Extras, Streams):
             raise LambdaError("AccessDeniedException", "Cross-account pass role is not allowed.", 403)
         code = p.get("Code") or {}
         if "ZipFile" not in code:
-            if code:
-                raise NotSimulated("lambda.CreateFunction with code from S3 or an image is not simulated")
-            raise invalid("Please provide a source for function code.")
+            if code.get("ImageUri"):
+                raise NotSimulated("lambda.CreateFunction with a container image is not simulated")
+            if not code:
+                raise invalid("Please provide a source for function code.")
+            code = {"ZipFile": self._code_from_s3(code)}
         sha, size = self._store_code(code["ZipFile"])
         if name in self.functions:
             raise LambdaError("ResourceConflictException", f"Function already exist: {name}", 409)
@@ -477,7 +480,9 @@ class Engine(Extras, Streams):
                           "parameters and try again.")
         fn, asked = self._updatable({k: v for k, v in p.items() if not (k == "RevisionId" and p.get("DryRun"))})
         if "ZipFile" not in p:
-            raise NotSimulated("lambda.UpdateFunctionCode with code from S3 or an image is not simulated")
+            if p.get("ImageUri") or not p.get("S3Bucket"):
+                raise NotSimulated("lambda.UpdateFunctionCode with a container image is not simulated")
+            p = {**p, "ZipFile": self._code_from_s3(p)}
         sha, size = self._store_code(p["ZipFile"])
         if p.get("DryRun"):
             fn.changes -= 1

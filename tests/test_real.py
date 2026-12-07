@@ -51,6 +51,8 @@ FLOORS = {
     ('3.13', 'p4_lam_h1.json'): 0.84,
     ('3.13', 'p4_lam_r1a.json'): 0.9,
     ('3.13', 'p4_lam_r1b.json'): 0.94,
+    # 0.4.0: layer APIs by ARN, recursion and runtime configs, python3.14/3.15, code from S3
+    ('3.11', 'features_0_3.json'): 1.0, ('3.12', 'features_0_3.json'): 1.0, ('3.13', 'features_0_3.json'): 1.0,
 }
 
 

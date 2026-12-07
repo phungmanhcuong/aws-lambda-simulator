@@ -1,0 +1,276 @@
+[
+ {
+  "name": "layer_apis_by_arn_and_permissions",
+  "service": "lambda",
+  "resources": {
+   "l1": "layer"
+  },
+  "steps": [
+   {
+    "op": "PublishLayerVersion",
+    "params": {
+     "LayerName": "${l1}",
+     "Content": {
+      "ZipFile": {
+       "$zip": {
+        "python/x.py": "X = 1\n"
+       }
+      }
+     },
+     "CompatibleRuntimes": [
+      "python3.12"
+     ],
+     "CompatibleArchitectures": [
+      "x86_64"
+     ]
+    }
+   },
+   {
+    "op": "GetLayerVersionByArn",
+    "params": {
+     "Arn": "${0.LayerVersionArn}"
+    }
+   },
+   {
+    "op": "GetLayerVersionByArn",
+    "params": {
+     "Arn": "${0.LayerArn}:99"
+    }
+   },
+   {
+    "op": "GetLayerVersionPolicy",
+    "params": {
+     "LayerName": "${l1}",
+     "VersionNumber": 1
+    }
+   },
+   {
+    "op": "AddLayerVersionPermission",
+    "params": {
+     "LayerName": "${l1}",
+     "VersionNumber": 1,
+     "StatementId": "everyone",
+     "Action": "lambda:GetLayerVersion",
+     "Principal": "*"
+    }
+   },
+   {
+    "op": "AddLayerVersionPermission",
+    "params": {
+     "LayerName": "${l1}",
+     "VersionNumber": 1,
+     "StatementId": "everyone",
+     "Action": "lambda:GetLayerVersion",
+     "Principal": "*"
+    }
+   },
+   {
+    "op": "AddLayerVersionPermission",
+    "params": {
+     "LayerName": "${l1}",
+     "VersionNumber": 1,
+     "StatementId": "bad",
+     "Action": "lambda:InvokeFunction",
+     "Principal": "*"
+    }
+   },
+   {
+    "op": "GetLayerVersionPolicy",
+    "params": {
+     "LayerName": "${l1}",
+     "VersionNumber": 1
+    }
+   },
+   {
+    "op": "RemoveLayerVersionPermission",
+    "params": {
+     "LayerName": "${l1}",
+     "VersionNumber": 1,
+     "StatementId": "everyone"
+    }
+   },
+   {
+    "op": "RemoveLayerVersionPermission",
+    "params": {
+     "LayerName": "${l1}",
+     "VersionNumber": 1,
+     "StatementId": "everyone"
+    }
+   },
+   {
+    "op": "DeleteLayerVersion",
+    "params": {
+     "LayerName": "${l1}",
+     "VersionNumber": 1
+    }
+   },
+   {
+    "op": "GetLayerVersionByArn",
+    "params": {
+     "Arn": "${0.LayerVersionArn}"
+    }
+   }
+  ]
+ },
+ {
+  "name": "recursion_and_runtime_management",
+  "service": "lambda",
+  "resources": {
+   "f1": "function"
+  },
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "handler.handler",
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "handler.py": "def handler(event, context):\n    import sys\n    return {'v': '%d.%d' % sys.version_info[:2]}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "GetFunctionRecursionConfig",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "PutFunctionRecursionConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "RecursiveLoop": "Allow"
+    }
+   },
+   {
+    "op": "GetFunctionRecursionConfig",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "PutFunctionRecursionConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "RecursiveLoop": "Maybe"
+    }
+   },
+   {
+    "op": "GetRuntimeManagementConfig",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "PutRuntimeManagementConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "UpdateRuntimeOn": "FunctionUpdate"
+    }
+   },
+   {
+    "op": "GetRuntimeManagementConfig",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "GetFunctionRecursionConfig",
+    "params": {
+     "FunctionName": "${f1}-missing"
+    }
+   }
+  ]
+ },
+ {
+  "name": "newer_python_runtimes",
+  "service": "lambda",
+  "resources": {
+   "f1": "function",
+   "f2": "function"
+  },
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.14",
+     "Role": "${role}",
+     "Handler": "handler.handler",
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "handler.py": "def handler(event, context):\n    import sys\n    return {'v': '%d.%d' % sys.version_info[:2]}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f2}",
+     "Runtime": "python3.15",
+     "Role": "${role}",
+     "Handler": "handler.handler",
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "handler.py": "def handler(event, context):\n    import sys\n    return {'v': '%d.%d' % sys.version_info[:2]}\n"
+       }
+      }
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "code_from_a_missing_s3_object",
+  "service": "lambda",
+  "resources": {
+   "f1": "function"
+  },
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "handler.handler",
+     "Code": {
+      "S3Bucket": "simtest-no-such-bucket-pass5",
+      "S3Key": "code.zip"
+     }
+    }
+   },
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "handler.handler",
+     "Code": {
+      "S3Bucket": "simtest-no-such-bucket-pass5"
+     }
+    }
+   }
+  ]
+ }
+]
