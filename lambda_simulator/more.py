@@ -20,7 +20,8 @@ class More:
 
     def op_GetLayerVersionByArn(self, p):
         parts = str(p["Arn"]).split(":")
-        if len(parts) != 8 or parts[5] != "layer" or not parts[7].isdigit():
+        if len(parts) != 8 or parts[0] != "arn" or parts[2] != "lambda" or parts[5] != "layer" or \
+                not (parts[7].isascii() and parts[7].isdigit()):
             from .engine import invalid
             raise invalid("Invalid Layer ARN")
         name, number = parts[6], int(parts[7])
@@ -140,6 +141,7 @@ class More:
         try:
             return s3.get_object(**kw)["Body"].read()
         except Exception as e:  # noqa: BLE001
-            err = getattr(e, "response", {}).get("Error", {})
+            response = getattr(e, "response", None)
+            err = response.get("Error", {}) if isinstance(response, dict) else {}
             raise invalid(f"Error occurred while GetObject. S3 Error Code: {err.get('Code', 'InternalError')}. "
                           f"S3 Error Message: {err.get('Message', str(e))}") from None

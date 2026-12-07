@@ -70,6 +70,8 @@ class Simulator:
     def reset(self):
         """Drop every function, layer, mapping and recorded call; keep the runtime version and options."""
         can, s3 = self.engine.role_can_invoke, getattr(self.engine, "s3", None)
+        if hasattr(self.engine, "close"):
+            self.engine.close()                 # its warm worker processes and folders go with it
         self.engine = type(self.engine)(python=self.engine.python, version=self.version)
         self.engine.role_can_invoke, self.engine.s3 = can, s3
         self.calls.clear()

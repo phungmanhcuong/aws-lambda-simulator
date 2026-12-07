@@ -13,6 +13,10 @@ All notable changes to this project are documented here. The format follows
   `RemoveLayerVersionPermission`, `GetLayerVersionPolicy`), recursion and runtime management configs, function code
   from S3 (through any boto3 S3 client), runtimes python3.14 and python3.15 (3.14 runs on its own Python).
 - `Simulator.reset()`; pytest fixtures `lambda_simulator` and `lambda_client`; `Simulator(version="3.14")`.
+- Fixed after the Gemini review of the diff (checked in the code): `reset()` closes the warm worker processes;
+  layer ARNs are checked field by field; an S3 error without a response document no longer crashes; a failed S3 code
+  update leaves the function unchanged; `UpdateFunctionCode` without a source is `InvalidParameterValueException`.
+- Layer paths on Linux: the folders are checked before the mounts are installed (CI was red since 04c6f8d).
 - Docs: [recipes](docs/recipes.md), [migrating](docs/migrating.md), [FAQ](docs/faq.md); getting started runs as
   copied; the interpreter row says which Python runs a function.
 

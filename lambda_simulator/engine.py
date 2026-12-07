@@ -478,11 +478,13 @@ class Engine(Extras, Streams, More):
         if p.get("DryRun") and p.get("Publish"):
             raise invalid("Publish and DryRun are mutually exclusive parameters. Please provide only one of the two "
                           "parameters and try again.")
-        fn, asked = self._updatable({k: v for k, v in p.items() if not (k == "RevisionId" and p.get("DryRun"))})
-        if "ZipFile" not in p:
-            if p.get("ImageUri") or not p.get("S3Bucket"):
+        if "ZipFile" not in p:                  # read before anything changes: a failed read leaves the function as it was
+            if p.get("ImageUri"):
                 raise NotSimulated("lambda.UpdateFunctionCode with a container image is not simulated")
+            if not p.get("S3Bucket") and not p.get("S3Key"):
+                raise invalid("Please provide a source for function code.")
             p = {**p, "ZipFile": self._code_from_s3(p)}
+        fn, asked = self._updatable({k: v for k, v in p.items() if not (k == "RevisionId" and p.get("DryRun"))})
         sha, size = self._store_code(p["ZipFile"])
         if p.get("DryRun"):
             fn.changes -= 1
