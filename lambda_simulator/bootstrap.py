@@ -286,17 +286,18 @@ def main():
     if env.get("_SIM_TMP"):
         MOUNTS["/tmp"] = env["_SIM_TMP"]
     os.chdir(root)
-    install_mounts()
-    sys.path.insert(0, "/var/task")
     # as on Lambda: the layers' site-packages of the function's runtime, then /opt/python, with or without layers;
-    # a directory that does not exist is listed once more at the end (recorded with none, one or both present)
+    # a directory that does not exist is listed once more at the end (recorded with none, one or both present).
+    # Checked before the mounts are installed: on Linux the local folders live under /tmp, itself a mount point,
+    # and a mapped path would be mapped once more.
     runtime = os.environ.get("AWS_EXECUTION_ENV", "").replace("AWS_Lambda_python", "") or "3.12"
     site_dir, opt_dir = f"/opt/python/lib/python{runtime}/site-packages", "/opt/python"
+    missing = [d for d in (site_dir, opt_dir) if not (env.get("_SIM_OPT") and os.path.isdir(real_path(d)))]
+    install_mounts()
+    sys.path.insert(0, "/var/task")
     sys.path.insert(1, site_dir)
     sys.path.insert(2, opt_dir)
-    for again in (site_dir, opt_dir):
-        if not (env.get("_SIM_OPT") and os.path.isdir(real_path(again))):
-            sys.path.append(again)
+    sys.path.extend(missing)
     import platform  # the runtime's OS: Amazon Linux 2 (3.11), 2023 (3.12+)
     platform.libc_ver = lambda *a, **k: ("glibc", "2.26" if _RUNTIME == "3.11" else "2.34")
     requests = os.fdopen(os.dup(0), "rb")
