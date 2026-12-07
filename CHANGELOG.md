@@ -5,6 +5,16 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-07
+
+### Fixed
+- From the held-out file Gemini wrote for 0.4.0, recorded on python3.11, 3.12 and 3.13 and scored once on the
+  frozen 0.4.0 (11, 13 and 13 of 22 scenarios agreed; now 15, 17 and 17): a stale `RevisionId` on
+  `AddLayerVersionPermission` / `RemoveLayerVersionPermission` is 412 once a policy exists; a statement id outside
+  `[a-zA-Z0-9-_]+` is refused; recursion configs refuse a qualified function name; runtime management configs check
+  their qualifier and show it in `FunctionArn`, and refuse a `RuntimeVersionArn` that is not a runtime version. What
+  is left is listed in [limits](docs/limits.md).
+
 ## [0.4.0] - 2026-12-07
 
 ### Added

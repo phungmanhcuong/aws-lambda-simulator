@@ -75,3 +75,9 @@ comparison: the version that starts without a licence could not start functions 
 
 The recordings are the scenarios in `tests/fixtures/scenarios`: what is in them is checked; what is not is the
 author's reading of Lambda. If you find a difference, the most useful report is a scenario file that shows it.
+
+## Found by the 0.4.0 held-out file and left as they are
+
+`PutRuntimeManagementConfig` starts an update on Lambda: calls that change the function in the next seconds answer
+409 (`ResourceConflictException`, "An update is in progress"); the simulator finishes every update at once, so
+those calls succeed here (and a version published then exists here but not on Lambda).

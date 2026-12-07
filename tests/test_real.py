@@ -53,6 +53,8 @@ FLOORS = {
     ('3.13', 'p4_lam_r1b.json'): 0.94,
     # 0.4.0: layer APIs by ARN, recursion and runtime configs, python3.14/3.15, code from S3
     ('3.11', 'features_0_3.json'): 1.0, ('3.12', 'features_0_3.json'): 1.0, ('3.13', 'features_0_3.json'): 1.0,
+    # holdout_r5: Gemini's held-out file for 0.4.0, scored once on the frozen 0.4.0 (11, 13, 13 of 22)
+    ('3.11', 'holdout_r5.json'): 0.68, ('3.12', 'holdout_r5.json'): 0.77, ('3.13', 'holdout_r5.json'): 0.77,
 }
 
 

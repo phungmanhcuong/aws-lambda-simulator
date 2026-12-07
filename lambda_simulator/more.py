@@ -7,6 +7,12 @@ import uuid
 
 MISSING = "The resource you requested does not exist."
 NO_POLICY = "No policy is associated with the given resource."
+STALE = "The Revision Id provided does not match the latest Revision Id. Call the GetLayerPolicy API to retrieve the latest Revision Id"
+NAME_PATTERN = (r"(arn:(aws[a-zA-Z-]*)?:lambda:)?((eusc-)?[a-z]{2}((-gov)|(-iso([a-z]?)))?-[a-z]+-\d{1}:)?(\d{12}:)?"
+                r"(function:)?([a-zA-Z0-9-_]+)")
+RUNTIME_PATTERN = (r"((arn:(aws[a-zA-Z-]*):lambda:(eusc-)?[a-z]{2}((-gov)|(-iso([a-z]?)))?-[a-z]+-\d{1}::runtime:.+)|"
+                   r"(arn:(aws[a-zA-Z-]*):lambda:(eusc-)?[a-z]{2}((-gov)|(-iso([a-z]?)))?-[a-z]+-\d{1}:\d{12}:runtime/"
+                   r"[A-Za-z0-9_.-]{1,128}/version/[A-Za-z0-9_.-]{1,128}))")
 
 
 class More:
@@ -34,7 +40,12 @@ class More:
         if p["Action"] != "lambda:GetLayerVersion":
             raise constraint(p["Action"], "action", "Member must satisfy regular expression pattern: "
                                                     "lambda:GetLayerVersion")
+        import re
+        if not re.fullmatch(r"[a-zA-Z0-9-_]+", str(p["StatementId"])):
+            raise constraint(p["StatementId"], "statementId", "Member must satisfy regular expression pattern: ([a-zA-Z0-9-_]+)")
         policy = v.setdefault("_policy", {"Statement": [], "RevisionId": None})
+        if p.get("RevisionId") and policy["Statement"] and p["RevisionId"] != policy["RevisionId"]:
+            raise LambdaError("PreconditionFailedException", STALE, 412)   # only once a policy exists (recorded)
         if any(s["Sid"] == p["StatementId"] for s in policy["Statement"]):
             raise LambdaError("ResourceConflictException", f"The statement id ({p['StatementId']}) provided already "
                               "exists. Please provide a new statement id, or remove the existing statement.", 409)
@@ -57,9 +68,11 @@ class More:
         return {"Policy": json.dumps(doc, separators=(",", ":")), "RevisionId": policy["RevisionId"]}
 
     def op_RemoveLayerVersionPermission(self, p):
-        from .engine import not_found
+        from .engine import LambdaError, not_found
         v = self._layer_version(self._layer_name(p["LayerName"]), p["VersionNumber"])
         policy = v.get("_policy") or {"Statement": []}
+        if p.get("RevisionId") and policy["Statement"] and p["RevisionId"] != policy.get("RevisionId"):
+            raise LambdaError("PreconditionFailedException", STALE, 412)
         kept = [s for s in policy["Statement"] if s["Sid"] != p["StatementId"]]
         if len(kept) == len(policy["Statement"]):
             raise not_found(NO_POLICY)
@@ -83,8 +96,10 @@ class More:
 
     # ------------------------------------------------------------------------ recursion, runtime management
     def _plain_function(self, p: dict):
-        from .engine import not_found
-        name, _ = self._split(p["FunctionName"])
+        from .engine import constraint, not_found
+        name, qualifier = self._split(p["FunctionName"])
+        if qualifier is not None:                    # recursion configs take no qualifier (recorded)
+            raise constraint(p["FunctionName"], "functionName", "Member must satisfy regular expression pattern: " + NAME_PATTERN)
         fn = self.functions.get(name)
         if fn is None:
             raise not_found(MISSING)
@@ -101,17 +116,29 @@ class More:
         fn.recursive_loop = p["RecursiveLoop"]
         return {"RecursiveLoop": fn.recursive_loop}
 
+    def _runtime_target(self, p: dict):
+        """(function, qualifier): a qualifier ($LATEST or a version) must exist and is shown in FunctionArn (recorded)."""
+        fn, q = self._find(p)
+        if q is not None:
+            self._config(fn, q)
+        return fn, q
+
     def op_GetRuntimeManagementConfig(self, p):
-        fn = self._plain_function(p)
+        fn, q = self._runtime_target(p)
         out = {"UpdateRuntimeOn": getattr(fn, "runtime_update", "Auto")}
         if getattr(fn, "runtime_arn", None):
             out["RuntimeVersionArn"] = fn.runtime_arn
-        return {**out, "FunctionArn": self._arn(fn.name, None)}
+        return {**out, "FunctionArn": self._arn(fn.name, q)}
 
     def op_PutRuntimeManagementConfig(self, p):
+        import re
+
         from .engine import constraint, invalid
-        fn = self._plain_function(p)
+        fn, q = self._runtime_target(p)
         mode = p["UpdateRuntimeOn"]
+        if p.get("RuntimeVersionArn") and not re.fullmatch(RUNTIME_PATTERN, p["RuntimeVersionArn"]):
+            raise constraint(p["RuntimeVersionArn"], "runtimeVersionArn",
+                             "Member must satisfy regular expression pattern: " + RUNTIME_PATTERN)
         if mode not in ("Auto", "Manual", "FunctionUpdate"):
             raise constraint(mode, "updateRuntimeOn", "Member must satisfy enum value set: [Auto, Manual, FunctionUpdate]")
         if mode == "Manual" and not p.get("RuntimeVersionArn"):     # from the documentation, not recorded
@@ -119,7 +146,7 @@ class More:
         if mode != "Manual" and p.get("RuntimeVersionArn"):
             raise invalid("RuntimeVersionArn can only be provided when UpdateRuntimeOn is Manual.")
         fn.runtime_update, fn.runtime_arn = mode, p.get("RuntimeVersionArn")
-        out = {"UpdateRuntimeOn": mode, "FunctionArn": self._arn(fn.name, None)}
+        out = {"UpdateRuntimeOn": mode, "FunctionArn": self._arn(fn.name, q)}
         if fn.runtime_arn:
             out["RuntimeVersionArn"] = fn.runtime_arn
         return out

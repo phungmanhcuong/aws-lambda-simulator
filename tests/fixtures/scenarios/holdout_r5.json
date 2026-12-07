@@ -1,0 +1,2663 @@
+[
+ {
+  "name": "r3_01",
+  "service": "lambda",
+  "resources": {
+   "l1": "layer",
+   "f1": "function"
+  },
+  "expect": "API CompatibleRuntimes, Runtime, and RuntimeVersionArn reflect python3.11 vs python3.12 vs python3.13; sys.path contains /opt/python/lib/python3.11/site-packages vs 3.12 vs 3.13; rtmod.TAG resolves to from-311-site, from-312-site, or from-313-site; AWS_EXECUTION_ENV matches AWS_Lambda_python3.1X.",
+  "steps": [
+   {
+    "op": "PublishLayerVersion",
+    "params": {
+     "LayerName": "${l1}",
+     "Description": "rt-layer-v1",
+     "CompatibleRuntimes": [
+      "python3.12"
+     ],
+     "Content": {
+      "ZipFile": {
+       "$zip": {
+        "python/lib/python3.11/site-packages/rtmod.py": "TAG = 'from-311-site'\n",
+        "python/lib/python3.12/site-packages/rtmod.py": "TAG = 'from-312-site'\n",
+        "python/lib/python3.13/site-packages/rtmod.py": "TAG = 'from-313-site'\n",
+        "python/rtmod.py": "TAG = 'from-opt-python'\n",
+        "python/common_mod.py": "VAL = 'v1'\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "GetLayerVersionByArn",
+    "params": {
+     "Arn": "${0.LayerVersionArn}"
+    }
+   },
+   {
+    "op": "GetLayerVersion",
+    "params": {
+     "LayerName": "${l1}",
+     "VersionNumber": 1
+    }
+   },
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "Timeout": 3,
+     "Layers": [
+      "${0.LayerVersionArn}"
+     ],
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "import os, sys, rtmod, common_mod\nCOUNT = 0\ndef handler(event, context):\n    global COUNT\n    COUNT += 1\n    return {\n        'count': COUNT,\n        'py': list(sys.version_info[:2]),\n        'env': os.environ.get('AWS_EXECUTION_ENV'),\n        'paths': [p for p in sys.path if p.startswith(('/var/task', '/opt'))],\n        'tag': rtmod.TAG,\n        'common': common_mod.VAL\n    }\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "PublishLayerVersion",
+    "params": {
+     "LayerName": "${l1}",
+     "Description": "rt-layer-v2",
+     "CompatibleRuntimes": [
+      "python3.12",
+      "nodejs20.x"
+     ],
+     "Content": {
+      "ZipFile": {
+       "$zip": {
+        "python/lib/python3.11/site-packages/rtmod.py": "TAG = 'from-311-site-v2'\n",
+        "python/lib/python3.12/site-packages/rtmod.py": "TAG = 'from-312-site-v2'\n",
+        "python/lib/python3.13/site-packages/rtmod.py": "TAG = 'from-313-site-v2'\n",
+        "python/common_mod.py": "VAL = 'v2'\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "GetLayerVersionByArn",
+    "params": {
+     "Arn": "${5.LayerVersionArn}"
+    }
+   },
+   {
+    "op": "ListLayerVersions",
+    "params": {
+     "LayerName": "${l1}",
+     "CompatibleRuntime": "python3.12"
+    }
+   },
+   {
+    "op": "ListLayerVersions",
+    "params": {
+     "LayerName": "${l1}",
+     "CompatibleRuntime": "nodejs20.x"
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "Layers": [
+      "${5.LayerVersionArn}"
+     ]
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "r3_03",
+  "service": "lambda",
+  "resources": {
+   "l1": "layer",
+   "f1": "function",
+   "f2": "function"
+  },
+  "expect": "datetime.datetime.utcfromtimestamp(0) emits no warning in python3.11 but emits DeprecationWarning in python3.12 and python3.13; Runtime, CompatibleRuntimes, and RuntimeVersionArn differ per runtime.",
+  "steps": [
+   {
+    "op": "PublishLayerVersion",
+    "params": {
+     "LayerName": "${l1}",
+     "CompatibleRuntimes": [
+      "python3.12"
+     ],
+     "Content": {
+      "ZipFile": {
+       "$zip": {
+        "python/layer_dt.py": "import datetime, warnings\ndef check_utc():\n    with warnings.catch_warnings(record=True) as w:\n        warnings.simplefilter('always')\n        dt = datetime.datetime.utcfromtimestamp(0)\n        return {'iso': dt.isoformat(), 'dep_warnings': sum(1 for x in w if issubclass(x.category, DeprecationWarning))}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "Timeout": 3,
+     "Layers": [
+      "${0.LayerVersionArn}"
+     ],
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "import os, sys, layer_dt\nC = 0\ndef handler(event, context):\n    global C\n    C += 1\n    p = '/tmp/layer_keep.txt'\n    existed = os.path.exists(p)\n    with open(p, 'w') as f:\n        f.write(str(C))\n    return {'count': C, 'tmp_existed': existed, 'py': list(sys.version_info[:2]), 'dt': layer_dt.check_utc()}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "PublishVersion",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}:1",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "GetLayerVersionByArn",
+    "params": {
+     "Arn": "${0.LayerVersionArn}"
+    }
+   },
+   {
+    "op": "DeleteLayerVersion",
+    "params": {
+     "LayerName": "${l1}",
+     "VersionNumber": 1
+    }
+   },
+   {
+    "op": "GetLayerVersionByArn",
+    "params": {
+     "Arn": "${0.LayerVersionArn}"
+    }
+   },
+   {
+    "op": "GetLayerVersion",
+    "params": {
+     "LayerName": "${l1}",
+     "VersionNumber": 1
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}:1",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f2}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "Timeout": 3,
+     "Layers": [
+      "${0.LayerVersionArn}"
+     ],
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "def handler(e, c): return 'ok'\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "Description": "keep-deleted-layer"
+    }
+   },
+   {
+    "op": "GetFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   }
+  ]
+ },
+ {
+  "name": "r3_04",
+  "service": "lambda",
+  "resources": {
+   "l1": "layer",
+   "f1": "function"
+  },
+  "expect": "distutils and imp import only in python3.11; cgi, imghdr, telnetlib import in python3.11 and 3.12 but fail in python3.13; math.sumprod exists in 3.12 and 3.13; math.fma and base64.z85encode exist only in python3.13; ListLayerVersions filter uses runtime under test.",
+  "steps": [
+   {
+    "op": "PublishLayerVersion",
+    "params": {
+     "LayerName": "${l1}",
+     "CompatibleRuntimes": [
+      "nodejs20.x"
+     ],
+     "Content": {
+      "ZipFile": {
+       "$zip": {
+        "python/stdlib_probe.py": "import base64, importlib, math, sys\ndef probe():\n    mods = ['distutils', 'imp', 'cgi', 'imghdr', 'telnetlib', 'tomllib']\n    res = {}\n    for m in mods:\n        try:\n            importlib.import_module(m)\n            res[m] = True\n        except ImportError:\n            res[m] = False\n    res['sumprod'] = hasattr(math, 'sumprod')\n    res['fma'] = hasattr(math, 'fma')\n    res['z85'] = hasattr(base64, 'z85encode')\n    res['py'] = list(sys.version_info[:2])\n    return res\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "GetLayerVersionByArn",
+    "params": {
+     "Arn": "${0.LayerVersionArn}"
+    }
+   },
+   {
+    "op": "ListLayerVersions",
+    "params": {
+     "LayerName": "${l1}",
+     "CompatibleRuntime": "python3.12"
+    }
+   },
+   {
+    "op": "ListLayerVersions",
+    "params": {
+     "LayerName": "${l1}",
+     "CompatibleRuntime": "nodejs20.x"
+    }
+   },
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "Timeout": 3,
+     "Layers": [
+      "${0.LayerVersionArn}"
+     ],
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "import stdlib_probe\ndef handler(event, context):\n    return stdlib_probe.probe()\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "DeleteLayerVersion",
+    "params": {
+     "LayerName": "${l1}",
+     "VersionNumber": 1
+    }
+   },
+   {
+    "op": "PublishLayerVersion",
+    "params": {
+     "LayerName": "${l1}",
+     "CompatibleRuntimes": [
+      "python3.12"
+     ],
+     "Content": {
+      "ZipFile": {
+       "$zip": {
+        "python/stdlib_probe.py": "def probe(): return {'v': 2}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "GetLayerVersionByArn",
+    "params": {
+     "Arn": "${7.LayerVersionArn}"
+    }
+   },
+   {
+    "op": "GetLayerVersionByArn",
+    "params": {
+     "Arn": "${0.LayerVersionArn}"
+    }
+   },
+   {
+    "op": "ListLayerVersions",
+    "params": {
+     "LayerName": "${l1}",
+     "CompatibleRuntime": "python3.12"
+    }
+   }
+  ]
+ },
+ {
+  "name": "r3_05",
+  "service": "lambda",
+  "resources": {
+   "l1": "layer",
+   "f1": "function"
+  },
+  "expect": "First Invoke fails at import/init time with SyntaxError on python3.11 (backslash in f-string expression) but succeeds on python3.12 and python3.13; second Invoke returns (pep695, pep696) as [false, false] on 3.11, [true, false] on 3.12, and [true, true] on 3.13.",
+  "steps": [
+   {
+    "op": "PublishLayerVersion",
+    "params": {
+     "LayerName": "${l1}",
+     "CompatibleRuntimes": [
+      "python3.12"
+     ],
+     "Content": {
+      "ZipFile": {
+       "$zip": {
+        "python/modern_syn.py": "def run():\n    return f\"{'a\\tb'}\"\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "PublishLayerVersion",
+    "params": {
+     "LayerName": "${l1}",
+     "CompatibleRuntimes": [
+      "python3.12"
+     ],
+     "Content": {
+      "ZipFile": {
+       "$zip": {
+        "python/modern_syn.py": "import sys\ndef _can(src):\n    try:\n        compile(src, '<probe>', 'exec')\n        return True\n    except SyntaxError:\n        return False\ndef run():\n    return {\n        'py': list(sys.version_info[:2]),\n        'pep695': _can('type Ints = list[int]\\n'),\n        'pep696': _can('def idfn[T = int](x: T) -> T:\\n    return x\\n')\n    }\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "GetLayerVersionByArn",
+    "params": {
+     "Arn": "${0.LayerVersionArn}"
+    }
+   },
+   {
+    "op": "GetLayerVersionByArn",
+    "params": {
+     "Arn": "${1.LayerVersionArn}"
+    }
+   },
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "Timeout": 3,
+     "Layers": [
+      "${0.LayerVersionArn}"
+     ],
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "import modern_syn\ndef handler(event, context):\n    return modern_syn.run()\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "Layers": [
+      "${1.LayerVersionArn}"
+     ]
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "r3_06",
+  "service": "lambda",
+  "resources": {
+   "l1": "layer",
+   "f1": "function"
+  },
+  "expect": "CompatibleRuntimes, Runtime, RuntimeVersionArn, and sys.version_info[:2] differ across python3.11, 3.12, and 3.13; tests RIC JSON encoding of non-ASCII Unicode, 10**35+7, and -0.0 across buffered and streamed invokes.",
+  "steps": [
+   {
+    "op": "PublishLayerVersion",
+    "params": {
+     "LayerName": "${l1}",
+     "Description": "meta-layer",
+     "LicenseInfo": "MIT",
+     "CompatibleRuntimes": [
+      "python3.12"
+     ],
+     "CompatibleArchitectures": [
+      "x86_64"
+     ],
+     "Content": {
+      "ZipFile": {
+       "$zip": {
+        "python/payload_mod.py": "import sys\ndef build():\n    return {\n        'py': list(sys.version_info[:2]),\n        'text': 'caf\\u00e9 \\u65e5\\u672c\\u8a9e \\u03bb',\n        'big': 10**35 + 7,\n        'neg_zero': -0.0\n    }\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "AddLayerVersionPermission",
+    "params": {
+     "LayerName": "${l1}",
+     "VersionNumber": 1,
+     "StatementId": "open-read",
+     "Action": "lambda:GetLayerVersion",
+     "Principal": "*"
+    }
+   },
+   {
+    "op": "GetLayerVersionByArn",
+    "params": {
+     "Arn": "${0.LayerVersionArn}"
+    }
+   },
+   {
+    "op": "GetLayerVersionPolicy",
+    "params": {
+     "LayerName": "${l1}",
+     "VersionNumber": 1
+    }
+   },
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "Timeout": 3,
+     "Layers": [
+      "${0.LayerVersionArn}"
+     ],
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "import payload_mod\ndef handler(event, context):\n    return payload_mod.build()\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "InvokeWithResponseStream",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "r3_07",
+  "service": "lambda",
+  "resources": {
+   "l1": "layer",
+   "f1": "function"
+  },
+  "expect": "PEP 709 comprehension frame name is '<listcomp>' in python3.11 and 'probe' in 3.12/3.13; PEP 667 locals() mutation persists (true) in python3.11/3.12 and is isolated (false) in python3.13; CompatibleRuntimes and Runtime differ per runtime.",
+  "steps": [
+   {
+    "op": "PublishLayerVersion",
+    "params": {
+     "LayerName": "${l1}",
+     "CompatibleRuntimes": [
+      "python3.12"
+     ],
+     "Content": {
+      "ZipFile": {
+       "$zip": {
+        "python/frame_probe.py": "import inspect, sys\ndef probe():\n    comp_name = [inspect.currentframe().f_code.co_name for _ in (1,)][0]\n    x = 1\n    d = locals()\n    d['injected'] = 42\n    return {\n        'py': list(sys.version_info[:2]),\n        'comp_frame': comp_name,\n        'locals_mutated': 'injected' in locals()\n    }\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "GetLayerVersionPolicy",
+    "params": {
+     "LayerName": "${l1}",
+     "VersionNumber": 1
+    }
+   },
+   {
+    "op": "AddLayerVersionPermission",
+    "params": {
+     "LayerName": "${l1}",
+     "VersionNumber": 1,
+     "StatementId": "stmt-1",
+     "Action": "lambda:GetLayerVersion",
+     "Principal": "*"
+    }
+   },
+   {
+    "op": "AddLayerVersionPermission",
+    "params": {
+     "LayerName": "${l1}",
+     "VersionNumber": 1,
+     "StatementId": "stmt-1",
+     "Action": "lambda:GetLayerVersion",
+     "Principal": "*"
+    }
+   },
+   {
+    "op": "AddLayerVersionPermission",
+    "params": {
+     "LayerName": "${l1}",
+     "VersionNumber": 1,
+     "StatementId": "stmt-2",
+     "Action": "lambda:GetLayerVersion",
+     "Principal": "*"
+    }
+   },
+   {
+    "op": "GetLayerVersionPolicy",
+    "params": {
+     "LayerName": "${l1}",
+     "VersionNumber": 1
+    }
+   },
+   {
+    "op": "RemoveLayerVersionPermission",
+    "params": {
+     "LayerName": "${l1}",
+     "VersionNumber": 1,
+     "StatementId": "stmt-1"
+    }
+   },
+   {
+    "op": "GetLayerVersionPolicy",
+    "params": {
+     "LayerName": "${l1}",
+     "VersionNumber": 1
+    }
+   },
+   {
+    "op": "RemoveLayerVersionPermission",
+    "params": {
+     "LayerName": "${l1}",
+     "VersionNumber": 1,
+     "StatementId": "stmt-2"
+    }
+   },
+   {
+    "op": "GetLayerVersionPolicy",
+    "params": {
+     "LayerName": "${l1}",
+     "VersionNumber": 1
+    }
+   },
+   {
+    "op": "AddLayerVersionPermission",
+    "params": {
+     "LayerName": "${l1}",
+     "VersionNumber": 1,
+     "StatementId": "stmt-1",
+     "Action": "lambda:GetLayerVersion",
+     "Principal": "*"
+    }
+   },
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "Timeout": 3,
+     "Layers": [
+      "${0.LayerVersionArn}"
+     ],
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "import frame_probe\ndef handler(event, context):\n    return frame_probe.probe()\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "r3_08",
+  "service": "lambda",
+  "resources": {
+   "l1": "layer",
+   "f1": "function"
+  },
+  "expect": "pathlib.Path.walk exists in python3.12 and 3.13 (false in 3.11); compiler docstring dedenting removes leading spaces in python3.13 (doc_indented is true in 3.11/3.12, false in 3.13); CompatibleRuntimes and Runtime differ per runtime.",
+  "steps": [
+   {
+    "op": "PublishLayerVersion",
+    "params": {
+     "LayerName": "${l1}",
+     "CompatibleRuntimes": [
+      "python3.12"
+     ],
+     "Content": {
+      "ZipFile": {
+       "$zip": {
+        "python/doc_probe.py": "import pathlib, sys\ndef _sample():\n    \"\"\"\n    indented line\n    \"\"\"\ndef probe():\n    lines = _sample.__doc__.splitlines()\n    return {\n        'py': list(sys.version_info[:2]),\n        'has_path_walk': hasattr(pathlib.Path, 'walk'),\n        'doc_indented': lines[1].startswith(' ')\n    }\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "AddLayerVersionPermission",
+    "params": {
+     "LayerName": "${l1}",
+     "VersionNumber": 1,
+     "StatementId": "bad-initial-rev",
+     "Action": "lambda:GetLayerVersion",
+     "Principal": "*",
+     "RevisionId": "00000000-0000-0000-0000-000000000000"
+    }
+   },
+   {
+    "op": "AddLayerVersionPermission",
+    "params": {
+     "LayerName": "${l1}",
+     "VersionNumber": 1,
+     "StatementId": "rev-1",
+     "Action": "lambda:GetLayerVersion",
+     "Principal": "*"
+    }
+   },
+   {
+    "op": "AddLayerVersionPermission",
+    "params": {
+     "LayerName": "${l1}",
+     "VersionNumber": 1,
+     "StatementId": "rev-2",
+     "Action": "lambda:GetLayerVersion",
+     "Principal": "*",
+     "RevisionId": "${2.RevisionId}"
+    }
+   },
+   {
+    "op": "AddLayerVersionPermission",
+    "params": {
+     "LayerName": "${l1}",
+     "VersionNumber": 1,
+     "StatementId": "rev-3",
+     "Action": "lambda:GetLayerVersion",
+     "Principal": "*",
+     "RevisionId": "${2.RevisionId}"
+    }
+   },
+   {
+    "op": "RemoveLayerVersionPermission",
+    "params": {
+     "LayerName": "${l1}",
+     "VersionNumber": 1,
+     "StatementId": "rev-1",
+     "RevisionId": "${2.RevisionId}"
+    }
+   },
+   {
+    "op": "RemoveLayerVersionPermission",
+    "params": {
+     "LayerName": "${l1}",
+     "VersionNumber": 1,
+     "StatementId": "rev-1",
+     "RevisionId": "${3.RevisionId}"
+    }
+   },
+   {
+    "op": "GetLayerVersionPolicy",
+    "params": {
+     "LayerName": "${l1}",
+     "VersionNumber": 1
+    }
+   },
+   {
+    "op": "RemoveLayerVersionPermission",
+    "params": {
+     "LayerName": "${l1}",
+     "VersionNumber": 1,
+     "StatementId": "rev-2",
+     "RevisionId": "${7.RevisionId}"
+    }
+   },
+   {
+    "op": "GetLayerVersionPolicy",
+    "params": {
+     "LayerName": "${l1}",
+     "VersionNumber": 1
+    }
+   },
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "Timeout": 3,
+     "Layers": [
+      "${0.LayerVersionArn}"
+     ],
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "import doc_probe\ndef handler(event, context):\n    return doc_probe.probe()\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "r3_09",
+  "service": "lambda",
+  "resources": {
+   "l1": "layer",
+   "f1": "function"
+  },
+  "expect": "python3.11 runs on AL2 while python3.12 and python3.13 run on AL2023, so locale.getpreferredencoding(False) and LANG/LC_ALL presence may differ alongside AWS_EXECUTION_ENV, sys.version_info[:2], and CompatibleRuntimes.",
+  "steps": [
+   {
+    "op": "GetLayerVersionPolicy",
+    "params": {
+     "LayerName": "${l1}",
+     "VersionNumber": 1
+    }
+   },
+   {
+    "op": "AddLayerVersionPermission",
+    "params": {
+     "LayerName": "${l1}",
+     "VersionNumber": 1,
+     "StatementId": "before-create",
+     "Action": "lambda:GetLayerVersion",
+     "Principal": "*"
+    }
+   },
+   {
+    "op": "RemoveLayerVersionPermission",
+    "params": {
+     "LayerName": "${l1}",
+     "VersionNumber": 1,
+     "StatementId": "before-create"
+    }
+   },
+   {
+    "op": "PublishLayerVersion",
+    "params": {
+     "LayerName": "${l1}",
+     "CompatibleRuntimes": [
+      "python3.12"
+     ],
+     "Content": {
+      "ZipFile": {
+       "$zip": {
+        "python/enc_probe.py": "import locale, os, sys\ndef probe():\n    return {\n        'py': list(sys.version_info[:2]),\n        'exec_env': os.environ.get('AWS_EXECUTION_ENV'),\n        'default_enc': sys.getdefaultencoding(),\n        'fs_enc': sys.getfilesystemencoding(),\n        'pref_enc': locale.getpreferredencoding(False),\n        'utf8_mode': sys.flags.utf8_mode,\n        'has_lang': 'LANG' in os.environ\n    }\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "RemoveLayerVersionPermission",
+    "params": {
+     "LayerName": "${l1}",
+     "VersionNumber": 1,
+     "StatementId": "none-yet"
+    }
+   },
+   {
+    "op": "AddLayerVersionPermission",
+    "params": {
+     "LayerName": "${l1}",
+     "VersionNumber": 1,
+     "StatementId": "bad-action",
+     "Action": "lambda:InvokeFunction",
+     "Principal": "*"
+    }
+   },
+   {
+    "op": "AddLayerVersionPermission",
+    "params": {
+     "LayerName": "${l1}",
+     "VersionNumber": 1,
+     "StatementId": "wild-action",
+     "Action": "lambda:*",
+     "Principal": "*"
+    }
+   },
+   {
+    "op": "AddLayerVersionPermission",
+    "params": {
+     "LayerName": "${l1}",
+     "VersionNumber": 1,
+     "StatementId": "bad id spaces",
+     "Action": "lambda:GetLayerVersion",
+     "Principal": "*"
+    }
+   },
+   {
+    "op": "AddLayerVersionPermission",
+    "params": {
+     "LayerName": "${l1}",
+     "VersionNumber": 1,
+     "StatementId": "good-1",
+     "Action": "lambda:GetLayerVersion",
+     "Principal": "*"
+    }
+   },
+   {
+    "op": "RemoveLayerVersionPermission",
+    "params": {
+     "LayerName": "${l1}",
+     "VersionNumber": 1,
+     "StatementId": "unknown-id"
+    }
+   },
+   {
+    "op": "RemoveLayerVersionPermission",
+    "params": {
+     "LayerName": "${l1}",
+     "VersionNumber": 99,
+     "StatementId": "good-1"
+    }
+   },
+   {
+    "op": "GetLayerVersionPolicy",
+    "params": {
+     "LayerName": "${l1}",
+     "VersionNumber": 1
+    }
+   },
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "Timeout": 3,
+     "Layers": [
+      "${3.LayerVersionArn}"
+     ],
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "import enc_probe\ndef handler(event, context):\n    return enc_probe.probe()\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "r3_10",
+  "service": "lambda",
+  "resources": {
+   "l1": "layer",
+   "f1": "function"
+  },
+  "expect": "CompatibleRuntimes, Runtime, RuntimeVersionArn, and sys.version_info[:2] differ across python3.11, 3.12, and 3.13; tests whether each runtime's RIC serializes NaN/Infinity/10**50 identically or rejects NaN.",
+  "steps": [
+   {
+    "op": "PublishLayerVersion",
+    "params": {
+     "LayerName": "${l1}",
+     "CompatibleRuntimes": [
+      "python3.12"
+     ],
+     "Content": {
+      "ZipFile": {
+       "$zip": {
+        "python/num_mod.py": "VER = 1\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "PublishLayerVersion",
+    "params": {
+     "LayerName": "${l1}",
+     "CompatibleRuntimes": [
+      "python3.12"
+     ],
+     "Content": {
+      "ZipFile": {
+       "$zip": {
+        "python/num_mod.py": "import sys\nVER = 2\ndef data():\n    return {\n        'ver': VER,\n        'py': list(sys.version_info[:2]),\n        'nan': float('nan'),\n        'inf': float('inf'),\n        'ninf': float('-inf'),\n        'big': 10**50\n    }\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "AddLayerVersionPermission",
+    "params": {
+     "LayerName": "${l1}",
+     "VersionNumber": 1,
+     "StatementId": "shared-stmt",
+     "Action": "lambda:GetLayerVersion",
+     "Principal": "*"
+    }
+   },
+   {
+    "op": "GetLayerVersionPolicy",
+    "params": {
+     "LayerName": "${l1}",
+     "VersionNumber": 2
+    }
+   },
+   {
+    "op": "AddLayerVersionPermission",
+    "params": {
+     "LayerName": "${l1}",
+     "VersionNumber": 2,
+     "StatementId": "shared-stmt",
+     "Action": "lambda:GetLayerVersion",
+     "Principal": "*"
+    }
+   },
+   {
+    "op": "DeleteLayerVersion",
+    "params": {
+     "LayerName": "${l1}",
+     "VersionNumber": 1
+    }
+   },
+   {
+    "op": "GetLayerVersionPolicy",
+    "params": {
+     "LayerName": "${l1}",
+     "VersionNumber": 1
+    }
+   },
+   {
+    "op": "AddLayerVersionPermission",
+    "params": {
+     "LayerName": "${l1}",
+     "VersionNumber": 1,
+     "StatementId": "after-del",
+     "Action": "lambda:GetLayerVersion",
+     "Principal": "*"
+    }
+   },
+   {
+    "op": "RemoveLayerVersionPermission",
+    "params": {
+     "LayerName": "${l1}",
+     "VersionNumber": 1,
+     "StatementId": "shared-stmt"
+    }
+   },
+   {
+    "op": "GetLayerVersionPolicy",
+    "params": {
+     "LayerName": "${l1}",
+     "VersionNumber": 2
+    }
+   },
+   {
+    "op": "GetLayerVersionByArn",
+    "params": {
+     "Arn": "${1.LayerVersionArn}"
+    }
+   },
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "Timeout": 3,
+     "Layers": [
+      "${1.LayerVersionArn}"
+     ],
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "import num_mod\ndef handler(event, context):\n    return num_mod.data()\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "r3_12",
+  "service": "lambda",
+  "resources": {
+   "l1": "layer",
+   "f1": "function"
+  },
+  "expect": "CompatibleRuntimes, Runtime, and RuntimeVersionArn differ per runtime; TypeError messages and stackTrace formatting for 0-arg and 3-arg handler signatures plus Runtime.MalformedHandlerName and Runtime.ImportModuleError are compared across python3.11, 3.12, and 3.13.",
+  "steps": [
+   {
+    "op": "PublishLayerVersion",
+    "params": {
+     "LayerName": "${l1}",
+     "CompatibleRuntimes": [
+      "python3.12"
+     ],
+     "Content": {
+      "ZipFile": {
+       "$zip": {
+        "python/empty_mod.py": "OK = True\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "AddLayerVersionPermission",
+    "params": {
+     "LayerName": "${l1}",
+     "VersionNumber": 1,
+     "StatementId": "once",
+     "Action": "lambda:GetLayerVersion",
+     "Principal": "*"
+    }
+   },
+   {
+    "op": "GetLayerVersionByArn",
+    "params": {
+     "Arn": "${0.LayerVersionArn}"
+    }
+   },
+   {
+    "op": "RemoveLayerVersionPermission",
+    "params": {
+     "LayerName": "${l1}",
+     "VersionNumber": 1,
+     "StatementId": "once"
+    }
+   },
+   {
+    "op": "RemoveLayerVersionPermission",
+    "params": {
+     "LayerName": "${l1}",
+     "VersionNumber": 1,
+     "StatementId": "once"
+    }
+   },
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "Timeout": 3,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "def handler():\n    return 'zero-arg'\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionCode",
+    "params": {
+     "FunctionName": "${f1}",
+     "ZipFile": {
+      "$zip": {
+       "lambda_function.py": "def handler(event, context, extra):\n    return extra\n"
+      }
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "Handler": "badhandlername"
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "Handler": "no_such_module.handler"
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "r3_13",
+  "service": "lambda",
+  "resources": {
+   "f1": "function"
+  },
+  "expect": "sys.version_info[:2], Runtime, and RuntimeVersionArn differ across 3.11, 3.12, and 3.13; calendar.Month is absent in python3.11 and present in python3.12 and 3.13.",
+  "steps": [
+   {
+    "op": "GetFunctionRecursionConfig",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "PutFunctionRecursionConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "RecursiveLoop": "Allow"
+    }
+   },
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "Timeout": 3,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "import calendar, os, sys\nN = 0\ndef handler(event, context):\n    global N\n    N += 1\n    p = '/tmp/rec_state.txt'\n    had = os.path.exists(p)\n    with open(p, 'w') as f:\n        f.write(str(N))\n    return {'n': N, 'had_tmp': had, 'py': list(sys.version_info[:2]), 'has_cal_month': hasattr(calendar, 'Month')}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "GetFunctionRecursionConfig",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "PutFunctionRecursionConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "RecursiveLoop": "Allow"
+    }
+   },
+   {
+    "op": "PutFunctionRecursionConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "RecursiveLoop": "Allow"
+    }
+   },
+   {
+    "op": "GetFunctionRecursionConfig",
+    "params": {
+     "FunctionName": "${2.FunctionArn}"
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "PutFunctionRecursionConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "RecursiveLoop": "Terminate"
+    }
+   },
+   {
+    "op": "GetFunctionRecursionConfig",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "DeleteFunction",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "GetFunctionRecursionConfig",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "PutFunctionRecursionConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "RecursiveLoop": "Allow"
+    }
+   }
+  ]
+ },
+ {
+  "name": "r3_14",
+  "service": "lambda",
+  "resources": {
+   "f1": "function"
+  },
+  "expect": "Runtime, RuntimeVersionArn, AWS_EXECUTION_ENV, and sys.version_info[:2] differ across python3.11, 3.12, and 3.13; qualifier rejection/acceptance behavior on recursion config is tested identically across runtimes.",
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "Timeout": 3,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "import os, sys\ndef handler(event, context):\n    return {\n        'py': list(sys.version_info[:2]),\n        'env': os.environ.get('AWS_EXECUTION_ENV'),\n        'ver': context.function_version\n    }\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "PutFunctionRecursionConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "RecursiveLoop": "Allow"
+    }
+   },
+   {
+    "op": "PublishVersion",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "CreateAlias",
+    "params": {
+     "FunctionName": "${f1}",
+     "Name": "live",
+     "FunctionVersion": "1"
+    }
+   },
+   {
+    "op": "GetFunctionRecursionConfig",
+    "params": {
+     "FunctionName": "${f1}:1"
+    }
+   },
+   {
+    "op": "GetFunctionRecursionConfig",
+    "params": {
+     "FunctionName": "${f1}:live"
+    }
+   },
+   {
+    "op": "GetFunctionRecursionConfig",
+    "params": {
+     "FunctionName": "${f1}:$LATEST"
+    }
+   },
+   {
+    "op": "PutFunctionRecursionConfig",
+    "params": {
+     "FunctionName": "${f1}:1",
+     "RecursiveLoop": "Terminate"
+    }
+   },
+   {
+    "op": "PutFunctionRecursionConfig",
+    "params": {
+     "FunctionName": "${f1}:live",
+     "RecursiveLoop": "Terminate"
+    }
+   },
+   {
+    "op": "PutFunctionRecursionConfig",
+    "params": {
+     "FunctionName": "${f1}:$LATEST",
+     "RecursiveLoop": "Terminate"
+    }
+   },
+   {
+    "op": "GetFunctionRecursionConfig",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}:live",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}:1",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "r3_15",
+  "service": "lambda",
+  "resources": {
+   "f1": "function"
+  },
+  "expect": "Runtime, RuntimeVersionArn, and sys.version_info[:2] differ across 3.11, 3.12, and 3.13; chained exception (__cause__) errorMessage and stackTrace formatting are compared across runtimes.",
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "Timeout": 3,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "import sys\ndef handler(event, context):\n    if event.get('mode') == 'chain':\n        try:\n            raise ValueError('inner-cause')\n        except ValueError as exc:\n            raise RuntimeError('outer-err') from exc\n    return {'py': list(sys.version_info[:2]), 'rev': 1}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "GetFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "PutFunctionRecursionConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "RecursiveLoop": "Allow"
+    }
+   },
+   {
+    "op": "GetFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "PutFunctionRecursionConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "RecursiveLoop": "Block"
+    }
+   },
+   {
+    "op": "PutFunctionRecursionConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "RecursiveLoop": "allow"
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "Description": "after-recursion",
+     "Timeout": 3
+    }
+   },
+   {
+    "op": "GetFunctionRecursionConfig",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "UpdateFunctionCode",
+    "params": {
+     "FunctionName": "${f1}",
+     "ZipFile": {
+      "$zip": {
+       "lambda_function.py": "import sys\ndef handler(event, context):\n    if event.get('mode') == 'chain':\n        try:\n            raise ValueError('inner-cause-2')\n        except ValueError as exc:\n            raise RuntimeError('outer-err-2') from exc\n    return {'py': list(sys.version_info[:2]), 'rev': 2}\n"
+      }
+     }
+    }
+   },
+   {
+    "op": "PutFunctionConcurrency",
+    "params": {
+     "FunctionName": "${f1}",
+     "ReservedConcurrentExecutions": 5
+    }
+   },
+   {
+    "op": "GetFunctionRecursionConfig",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "DeleteFunctionConcurrency",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"mode\":\"chain\"}"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "r3_16",
+  "service": "lambda",
+  "resources": {
+   "f1": "function",
+   "f2": "function"
+  },
+  "expect": "Runtime and RuntimeVersionArn differ per runtime; tests how Python 3.11, 3.12, and 3.13 RIC serialize BaseException.add_note() and nested ExceptionGroup in FunctionError Unhandled payloads.",
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f2}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "Timeout": 3,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "import sys\ndef handler(event, context):\n    return {'sink': True, 'py': list(sys.version_info[:2])}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "Timeout": 3,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "def handler(event, context):\n    k = event.get('kind')\n    if k == 'note':\n        err = ValueError('bad-val')\n        err.add_note('note-one')\n        err.add_note('note-two')\n        raise err\n    if k == 'group':\n        raise ExceptionGroup('top-group', [ValueError('v1'), KeyError('k2')])\n    return {'ok': True}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "PutFunctionRecursionConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "RecursiveLoop": "Allow"
+    }
+   },
+   {
+    "op": "PutFunctionRecursionConfig",
+    "params": {
+     "FunctionName": "${f2}",
+     "RecursiveLoop": "Terminate"
+    }
+   },
+   {
+    "op": "PutFunctionEventInvokeConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "MaximumRetryAttempts": 0,
+     "DestinationConfig": {
+      "OnFailure": {
+       "Destination": "${0.FunctionArn}"
+      }
+     }
+    }
+   },
+   {
+    "op": "TagResource",
+    "params": {
+     "Resource": "${1.FunctionArn}",
+     "Tags": {
+      "env": "sim5",
+      "area": "recursion"
+     }
+    }
+   },
+   {
+    "op": "ListTags",
+    "params": {
+     "Resource": "${1.FunctionArn}"
+    }
+   },
+   {
+    "op": "GetFunctionEventInvokeConfig",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "GetFunctionRecursionConfig",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "GetFunctionRecursionConfig",
+    "params": {
+     "FunctionName": "${f2}"
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"kind\":\"note\"}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"kind\":\"group\"}"
+     }
+    }
+   },
+   {
+    "op": "DeleteFunctionEventInvokeConfig",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "GetFunctionRecursionConfig",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   }
+  ]
+ },
+ {
+  "name": "r3_17",
+  "service": "lambda",
+  "resources": {
+   "f1": "function"
+  },
+  "expect": "Runtime, RuntimeVersionArn, and sys.version_info[:2] differ per runtime; timeout, sys.exit(1), and os._exit(1) errorType/errorMessage and sandbox reset behavior are compared across python3.11, 3.12, and 3.13.",
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "Timeout": 1,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "import os, sys, time\nCNT = 0\ndef handler(event, context):\n    global CNT\n    CNT += 1\n    p = '/tmp/alive.txt'\n    had = os.path.exists(p)\n    with open(p, 'w') as f:\n        f.write(str(CNT))\n    mode = event.get('mode', 'ok')\n    if mode == 'sleep':\n        time.sleep(3)\n    if mode == 'sysexit':\n        sys.exit(1)\n    if mode == 'osexit':\n        os._exit(1)\n    return {'cnt': CNT, 'had_tmp': had, 'py': list(sys.version_info[:2])}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "PutFunctionRecursionConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "RecursiveLoop": "Allow"
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"mode\":\"ok\"}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"mode\":\"ok\"}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"mode\":\"sleep\"}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"mode\":\"ok\"}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"mode\":\"sysexit\"}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"mode\":\"ok\"}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"mode\":\"osexit\"}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{\"mode\":\"ok\"}"
+     }
+    }
+   },
+   {
+    "op": "GetFunctionRecursionConfig",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   }
+  ]
+ },
+ {
+  "name": "r3_18",
+  "service": "lambda",
+  "resources": {
+   "f1": "function"
+  },
+  "expect": "typing.override is false in python3.11 and true in 3.12/3.13; typing.ReadOnly and warnings.deprecated are false in python3.11/3.12 and true in python3.13; Runtime and RuntimeVersionArn differ per runtime.",
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "Timeout": 3,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "import datetime, json, sys, typing, warnings\ndef handler(event, context):\n    d = datetime.datetime.fromisoformat('2026-W01-1')\n    return {\n        'py': list(sys.version_info[:2]),\n        'iso': d.replace(tzinfo=datetime.UTC).isoformat(),\n        'json_len': len(json.dumps({'k': '\\u03bb'}, ensure_ascii=False)),\n        'has_override': hasattr(typing, 'override'),\n        'has_readonly': hasattr(typing, 'ReadOnly'),\n        'has_deprecated': hasattr(warnings, 'deprecated')\n    }\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "GetFunction",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "GetFunctionRecursionConfig",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "PutFunctionRecursionConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "RecursiveLoop": "Allow"
+    }
+   },
+   {
+    "op": "ListProvisionedConcurrencyConfigs",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "GetProvisionedConcurrencyConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "Qualifier": "1"
+    }
+   },
+   {
+    "op": "ListEventSourceMappings",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "r3_19",
+  "service": "lambda",
+  "resources": {
+   "f1": "function"
+  },
+  "expect": "RuntimeVersionConfig.RuntimeVersionArn returned by GetFunctionConfiguration and echoed by Put/GetRuntimeManagementConfig in Manual mode is unique to each of python3.11, python3.12, and python3.13; AWS_EXECUTION_ENV and sys.version_info[:2] also differ.",
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "Timeout": 3,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "import os, sys\ndef handler(event, context):\n    return {'py': list(sys.version_info[:2]), 'env': os.environ.get('AWS_EXECUTION_ENV')}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "GetFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "GetRuntimeManagementConfig",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "PutRuntimeManagementConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "UpdateRuntimeOn": "FunctionUpdate"
+    }
+   },
+   {
+    "op": "GetRuntimeManagementConfig",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "PutRuntimeManagementConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "UpdateRuntimeOn": "Manual",
+     "RuntimeVersionArn": "${1.RuntimeVersionConfig.RuntimeVersionArn}"
+    }
+   },
+   {
+    "op": "GetRuntimeManagementConfig",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "PutRuntimeManagementConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "UpdateRuntimeOn": "Auto"
+    }
+   },
+   {
+    "op": "GetRuntimeManagementConfig",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "r3_20",
+  "service": "lambda",
+  "resources": {
+   "f1": "function"
+  },
+  "expect": "RuntimeVersionArn and Runtime differ per runtime; itertools.batched([1,2,3], 2, strict=True) raises AttributeError in python3.11, TypeError in python3.12, and ValueError in python3.13.",
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "Timeout": 3,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "import itertools, sys\ndef handler(event, context):\n    try:\n        list(itertools.batched([1, 2, 3], 2, strict=True))\n        err = None\n    except Exception as exc:\n        err = type(exc).__name__\n    return {'py': list(sys.version_info[:2]), 'batched_strict_err': err}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "GetFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "PutRuntimeManagementConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "UpdateRuntimeOn": "Manual"
+    }
+   },
+   {
+    "op": "PutRuntimeManagementConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "UpdateRuntimeOn": "Auto",
+     "RuntimeVersionArn": "${1.RuntimeVersionConfig.RuntimeVersionArn}"
+    }
+   },
+   {
+    "op": "PutRuntimeManagementConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "UpdateRuntimeOn": "FunctionUpdate",
+     "RuntimeVersionArn": "${1.RuntimeVersionConfig.RuntimeVersionArn}"
+    }
+   },
+   {
+    "op": "PutRuntimeManagementConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "UpdateRuntimeOn": "Manual",
+     "RuntimeVersionArn": "not-a-runtime-arn"
+    }
+   },
+   {
+    "op": "PutRuntimeManagementConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "UpdateRuntimeOn": "Manual",
+     "RuntimeVersionArn": "${1.FunctionArn}"
+    }
+   },
+   {
+    "op": "PutRuntimeManagementConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "UpdateRuntimeOn": "Never"
+    }
+   },
+   {
+    "op": "GetRuntimeManagementConfig",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "r3_21",
+  "service": "lambda",
+  "resources": {
+   "f1": "function"
+  },
+  "expect": "Runtime, RuntimeVersionArn on $LATEST and version 1, and sys.version_info[:2] differ across python3.11, 3.12, and 3.13.",
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "Timeout": 3,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "import sys\ndef handler(event, context):\n    return {'ver': context.function_version, 'py': list(sys.version_info[:2])}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "GetFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "PutRuntimeManagementConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "Qualifier": "$LATEST",
+     "UpdateRuntimeOn": "Manual",
+     "RuntimeVersionArn": "${1.RuntimeVersionConfig.RuntimeVersionArn}"
+    }
+   },
+   {
+    "op": "PublishVersion",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "CreateAlias",
+    "params": {
+     "FunctionName": "${f1}",
+     "Name": "live",
+     "FunctionVersion": "1"
+    }
+   },
+   {
+    "op": "GetRuntimeManagementConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "Qualifier": "1"
+    }
+   },
+   {
+    "op": "GetRuntimeManagementConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "Qualifier": "live"
+    }
+   },
+   {
+    "op": "GetRuntimeManagementConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "Qualifier": "$LATEST"
+    }
+   },
+   {
+    "op": "PutRuntimeManagementConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "Qualifier": "1",
+     "UpdateRuntimeOn": "Auto"
+    }
+   },
+   {
+    "op": "PutRuntimeManagementConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "Qualifier": "live",
+     "UpdateRuntimeOn": "Auto"
+    }
+   },
+   {
+    "op": "PutRuntimeManagementConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "UpdateRuntimeOn": "FunctionUpdate"
+    }
+   },
+   {
+    "op": "GetRuntimeManagementConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "Qualifier": "1"
+    }
+   },
+   {
+    "op": "GetRuntimeManagementConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "Qualifier": "99"
+    }
+   },
+   {
+    "op": "GetRuntimeManagementConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "Qualifier": "no-such-alias"
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}:live",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "r3_22",
+  "service": "lambda",
+  "resources": {
+   "f1": "function"
+  },
+  "expect": "RuntimeVersionConfig.RuntimeVersionArn, Runtime, and sys.version_info[:2] differ across python3.11, 3.12, and 3.13.",
+  "steps": [
+   {
+    "op": "GetRuntimeManagementConfig",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "PutRuntimeManagementConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "UpdateRuntimeOn": "FunctionUpdate"
+    }
+   },
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "Timeout": 3,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "import os, sys\nN = 0\ndef handler(event, context):\n    global N\n    N += 1\n    p = '/tmp/rmc.txt'\n    had = os.path.exists(p)\n    with open(p, 'w') as f:\n        f.write(str(N))\n    return {'rev': 1, 'n': N, 'had_tmp': had, 'py': list(sys.version_info[:2])}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "GetFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "PutRuntimeManagementConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "UpdateRuntimeOn": "Manual",
+     "RuntimeVersionArn": "${3.RuntimeVersionConfig.RuntimeVersionArn}"
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "UpdateFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}",
+     "Description": "after-manual-pin",
+     "Environment": {
+      "Variables": {
+       "PINNED": "yes"
+      }
+     }
+    }
+   },
+   {
+    "op": "GetRuntimeManagementConfig",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "UpdateFunctionCode",
+    "params": {
+     "FunctionName": "${f1}",
+     "ZipFile": {
+      "$zip": {
+       "lambda_function.py": "import os, sys\nN = 0\ndef handler(event, context):\n    global N\n    N += 1\n    return {'rev': 2, 'n': N, 'pinned': os.environ.get('PINNED'), 'py': list(sys.version_info[:2])}\n"
+      }
+     }
+    }
+   },
+   {
+    "op": "GetRuntimeManagementConfig",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "DeleteFunction",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "GetRuntimeManagementConfig",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   }
+  ]
+ },
+ {
+  "name": "r3_23",
+  "service": "lambda",
+  "resources": {
+   "f1": "function"
+  },
+  "expect": "os.path.isjunction is false in python3.11 and true in 3.12/3.13; glob.translate is false in python3.11/3.12 and true in python3.13; Runtime and RuntimeVersionArn differ per runtime.",
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "Timeout": 3,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "import glob, os, sys\ndef handler(event, context):\n    return {\n        'py': list(sys.version_info[:2]),\n        'has_isjunction': hasattr(os.path, 'isjunction'),\n        'has_glob_translate': hasattr(glob, 'translate')\n    }\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "GetFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "PublishVersion",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "GetRuntimeManagementConfig",
+    "params": {
+     "FunctionName": "${1.FunctionArn}"
+    }
+   },
+   {
+    "op": "GetRuntimeManagementConfig",
+    "params": {
+     "FunctionName": "${f1}:1"
+    }
+   },
+   {
+    "op": "GetRuntimeManagementConfig",
+    "params": {
+     "FunctionName": "${f1}:1",
+     "Qualifier": "1"
+    }
+   },
+   {
+    "op": "GetRuntimeManagementConfig",
+    "params": {
+     "FunctionName": "${f1}:1",
+     "Qualifier": "$LATEST"
+    }
+   },
+   {
+    "op": "PutRuntimeManagementConfig",
+    "params": {
+     "FunctionName": "${1.FunctionArn}",
+     "UpdateRuntimeOn": "FunctionUpdate"
+    }
+   },
+   {
+    "op": "PutRuntimeManagementConfig",
+    "params": {
+     "FunctionName": "${f1}:1",
+     "UpdateRuntimeOn": "Auto"
+    }
+   },
+   {
+    "op": "GetRuntimeManagementConfig",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "r3_24",
+  "service": "lambda",
+  "resources": {
+   "f1": "function"
+  },
+  "expect": "RuntimeVersionArn on versions 1 and 2, Runtime in ListVersionsByFunction, and sys.version_info[:2] in each version's invocation output differ across python3.11, 3.12, and 3.13.",
+  "steps": [
+   {
+    "op": "CreateFunction",
+    "params": {
+     "FunctionName": "${f1}",
+     "Runtime": "python3.12",
+     "Role": "${role}",
+     "Handler": "lambda_function.handler",
+     "Timeout": 3,
+     "Code": {
+      "ZipFile": {
+       "$zip": {
+        "lambda_function.py": "import os, sys\nC = 0\ndef handler(event, context):\n    global C\n    C += 1\n    p = '/tmp/vflag.txt'\n    had = os.path.exists(p)\n    with open(p, 'w') as f:\n        f.write('A')\n    return {'code': 'A', 'c': C, 'had_tmp': had, 'ver': context.function_version, 'py': list(sys.version_info[:2])}\n"
+       }
+      }
+     }
+    }
+   },
+   {
+    "op": "GetFunctionConfiguration",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "PutRuntimeManagementConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "UpdateRuntimeOn": "Manual",
+     "RuntimeVersionArn": "${1.RuntimeVersionConfig.RuntimeVersionArn}"
+    }
+   },
+   {
+    "op": "PutFunctionRecursionConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "RecursiveLoop": "Allow"
+    }
+   },
+   {
+    "op": "PublishVersion",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "UpdateFunctionCode",
+    "params": {
+     "FunctionName": "${f1}",
+     "ZipFile": {
+      "$zip": {
+       "lambda_function.py": "import os, sys\nC = 0\ndef handler(event, context):\n    global C\n    C += 1\n    p = '/tmp/vflag.txt'\n    had = os.path.exists(p)\n    with open(p, 'w') as f:\n        f.write('B')\n    return {'code': 'B', 'c': C, 'had_tmp': had, 'ver': context.function_version, 'py': list(sys.version_info[:2])}\n"
+      }
+     }
+    }
+   },
+   {
+    "op": "PublishVersion",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "CreateAlias",
+    "params": {
+     "FunctionName": "${f1}",
+     "Name": "prod",
+     "FunctionVersion": "1"
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}:1",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}:prod",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}:2",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "UpdateAlias",
+    "params": {
+     "FunctionName": "${f1}",
+     "Name": "prod",
+     "FunctionVersion": "2"
+    }
+   },
+   {
+    "op": "Invoke",
+    "params": {
+     "FunctionName": "${f1}:prod",
+     "Payload": {
+      "$bytes": "{}"
+     }
+    }
+   },
+   {
+    "op": "GetRuntimeManagementConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "Qualifier": "1"
+    }
+   },
+   {
+    "op": "GetRuntimeManagementConfig",
+    "params": {
+     "FunctionName": "${f1}",
+     "Qualifier": "2"
+    }
+   },
+   {
+    "op": "ListVersionsByFunction",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   },
+   {
+    "op": "ListAliases",
+    "params": {
+     "FunctionName": "${f1}"
+    }
+   }
+  ]
+ }
+]
