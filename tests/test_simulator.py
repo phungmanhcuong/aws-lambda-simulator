@@ -272,6 +272,30 @@ def test_code_from_s3_errors(lam):
     assert lam.invoke(FunctionName="fn", Payload=b"1")["Payload"].read() == b"1"      # the function is as it was
 
 
+# ------------------------------------------------------------------------------------------------------ /tmp
+TEMPFILES = """import os
+import tempfile
+
+
+def handler(event, context):
+    with tempfile.NamedTemporaryFile("w", suffix=".txt", delete=False) as f:
+        f.write("kept")
+    with open(f.name) as g:
+        text = g.read()
+    with tempfile.TemporaryDirectory() as d:
+        os.mkdir(os.path.join(d, "sub"))
+        inner = os.listdir(d)
+    return [text, os.path.basename(f.name) in os.listdir("/tmp"), inner]
+"""
+
+
+def test_tempfile_works_in_the_function(lam):
+    # tempfile gives paths in the local folder behind /tmp, which on Linux is itself under /tmp
+    create(lam, TEMPFILES)
+    out = lam.invoke(FunctionName="fn")
+    assert (out.get("FunctionError"), json.loads(out["Payload"].read())) == (None, ["kept", True, ["sub"]])
+
+
 # ------------------------------------------------------------------------ an environment whose process ended
 STATEFUL = """import os
 import sys

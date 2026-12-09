@@ -151,12 +151,15 @@ MOUNTS: dict = {}           # the paths a function sees (/var/task, /opt, /tmp) 
 
 
 def real_path(p):
-    """The local path for a path the function sees."""
+    """The local path for a path the function sees. A path already in a local folder is kept: on Linux the folders
+    live under /tmp, a mount point itself, and tempfile hands out their paths, which would be mapped once more."""
     try:
         s = os.fspath(p)
     except TypeError:
         return p
     text = s.decode() if isinstance(s, bytes) else s
+    if any(text == local or text.startswith(local + "/") for local in MOUNTS.values()):
+        return p
     for virtual, local in MOUNTS.items():
         if text == virtual or text.startswith(virtual + "/"):
             mapped = local + text[len(virtual):]

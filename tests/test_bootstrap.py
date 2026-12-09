@@ -157,6 +157,17 @@ def test_real_path_maps_what_is_under_a_mount(monkeypatch):
     assert bootstrap.real_path(3) == 3                            # a file descriptor is not a path
 
 
+def test_real_path_keeps_a_path_already_in_a_local_folder(monkeypatch):
+    # on Linux the local folders live under /tmp, itself a mount: their own paths must not be mapped once more
+    monkeypatch.setattr(bootstrap, "MOUNTS", {"/var/task": "/tmp/sim-code", "/tmp": "/tmp/sim-tmp"})
+    assert bootstrap.real_path("/tmp/sim-tmp") == "/tmp/sim-tmp"
+    assert bootstrap.real_path("/tmp/sim-tmp/tmpab12") == "/tmp/sim-tmp/tmpab12"
+    assert bootstrap.real_path(b"/tmp/sim-code/app.py") == b"/tmp/sim-code/app.py"
+    assert bootstrap.real_path(Path("/tmp/sim-tmp/x")) == Path("/tmp/sim-tmp/x")
+    assert bootstrap.real_path("/tmp/sim-tmpx") == "/tmp/sim-tmp/sim-tmpx"   # only whole path parts count
+    assert bootstrap.real_path("/tmp/mark") == "/tmp/sim-tmp/mark"
+
+
 PATCHED_OS = ("stat", "lstat", "listdir", "scandir", "access", "readlink", "open", "remove", "unlink", "mkdir",
               "rmdir", "chmod", "utime", "truncate", "rename", "replace", "link", "symlink", "getcwd")
 
