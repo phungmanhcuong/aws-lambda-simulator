@@ -169,9 +169,13 @@ def real_path(p):
 
 def install_mounts():
     """Make /var/task, /opt and /tmp what they are on Lambda: file calls and imports go to the local directories."""
+    _mount_file_calls()
+    _mount_imports()
+
+
+def _mount_file_calls():
+    """open, os and tempfile calls on a Lambda path use the local path; /var/task and /opt are read-only."""
     import builtins
-    import importlib.abc
-    import importlib.machinery
     import io
 
     remap = real_path
@@ -234,6 +238,13 @@ def install_mounts():
     tempfile.tempdir = MOUNTS.get("/tmp")
     os.getcwd = lambda: "/var/task"
 
+
+def _mount_imports():
+    """Modules under a Lambda path on sys.path are found in the local directory and keep their Lambda path."""
+    import importlib.abc
+    import importlib.machinery
+    import io
+
     class Loader(importlib.machinery.SourceFileLoader):
         """Loads a module whose path is a Lambda path from the local file behind it."""
         def get_data(self, path):
@@ -276,10 +287,9 @@ def install_mounts():
     sys.path_importer_cache.clear()
 
 
-def main():
-    """One execution environment: the module is loaded on the first request and kept for the next ones. Requests come
-    as JSON lines on stdin; for each one the result goes to its result file and a line to the done pipe."""
-    root, handler, done_fd = os.path.realpath(sys.argv[1]), sys.argv[2], int(sys.argv[3])
+def enter_environment(root: str) -> dict:
+    """Make this process look like a Lambda execution environment for the code in root: its environment, mounts,
+    working directory, sys.path and OS. Returns the environment it started with, the simulator's variables included."""
     env = dict(os.environ)
     for key in [k for k in os.environ if k.startswith("_SIM_") or k == "__CF_USER_TEXT_ENCODING"]:
         del os.environ[key]       # the simulator's own, and the one macOS adds to every process: not for the handler
@@ -303,6 +313,14 @@ def main():
     sys.path.extend(missing)
     import platform  # the runtime's OS: Amazon Linux 2 (3.11), 2023 (3.12+)
     platform.libc_ver = lambda *a, **k: ("glibc", "2.26" if _RUNTIME == "3.11" else "2.34")
+    return env
+
+
+def main():
+    """One execution environment: the module is loaded on the first request and kept for the next ones. Requests come
+    as JSON lines on stdin; for each one the result goes to its result file and a line to the done pipe."""
+    root, handler, done_fd = os.path.realpath(sys.argv[1]), sys.argv[2], int(sys.argv[3])
+    env = enter_environment(root)
     requests = os.fdopen(os.dup(0), "rb")
     lock = threading.Lock()
     state = {"func": None, "request": None}
@@ -317,31 +335,6 @@ def main():
             if end:
                 os._exit(0)
 
-    def init(module_name: str, func_name: str):
-        if "." not in handler:
-            finish("init", {"errorMessage": f"Bad handler '{handler}': not enough values to unpack (expected 2, got 1)",
-                            "errorType": "Runtime.MalformedHandlerName", "requestId": "", "stackTrace": []}, end=True)
-        try:
-            module = importlib.import_module(module_name.replace("/", "."))
-        except SyntaxError as e:
-            where = "/var/task" + str(e.filename)[len(root):] if str(e.filename).startswith(root) else str(e.filename)
-            finish("init", {"errorMessage": f"Syntax error in module '{module_name}': {e.msg} ({os.path.basename(where)}, line {e.lineno})",
-                            "errorType": "Runtime.UserCodeSyntaxError", "requestId": "",
-                            "stackTrace": [f'  File "{where}" Line {e.lineno}\n    {(e.text or "").strip()}\n']}, end=True)
-        except ImportError as e:
-            stdlib = os.path.dirname(os.__file__)          # the runtime's standard library is under /var/lang
-            finish("init", {"errorMessage": f"Unable to import module '{module_name}': "
-                                            + str(e).replace(stdlib, f"/var/lang/lib/python{_RUNTIME}"),
-                            "errorType": "Runtime.ImportModuleError", "requestId": "", "stackTrace": []}, end=True)
-        except Exception as e:  # noqa: BLE001  (whatever the module raises while it is imported is the function's error)
-            finish("init", {"errorMessage": str(e), "errorType": type(e).__name__, "requestId": "",
-                            "stackTrace": EMPTY_FRAMES if isinstance(e, ValueError) and str(e) == "Empty module name"
-                            else IMPORT_FRAMES + user_frames(e.__traceback__, root)}, end=True)
-        if not hasattr(module, func_name):
-            finish("init", {"errorMessage": f"Handler '{func_name}' missing on module '{module_name}'",
-                            "errorType": "Runtime.HandlerNotFound", "requestId": "", "stackTrace": []}, end=True)
-        return getattr(module, func_name)
-
     while True:
         line = requests.readline()
         if not line:
@@ -354,21 +347,15 @@ def main():
         os.close(log)
         request_id = req["request_id"]
         if state["func"] is None:
-            module_name, _, func_name = handler.rpartition(".") if "." in handler else (handler, "", "")
-            state["func"] = init(module_name, func_name)
+            state["func"], error = load_handler(handler, root)
+            if error:
+                finish("init", error, end=True)
         func = state["func"]
         raw = __import__("base64").b64decode(req["payload"])
         try:
             event = json.loads(raw) if raw else {}
         except ValueError as e:
-            message = str(e)
-            if getattr(e, "msg", "") == "Extra data":         # the runtime's parser names the whole stretch that is left over
-                text = raw.decode(errors="replace")
-
-                def place(pos: int) -> str:
-                    return f"line {text.count(chr(10), 0, pos) + 1} column {pos - (text.rfind(chr(10), 0, pos) + 1) + 1}"
-                message = f"Extra data: {place(e.pos)} - {place(len(text))} (char {e.pos} - {len(text)})"
-            finish("request", "Unable to unmarshal input: " + message)
+            finish("request", "Unable to unmarshal input: " + unmarshal_message(raw, e))
             continue
         limit = float(req["timeout"])         # the function's Timeout starts here: importing the module is not counted
         watchdog = threading.Timer(limit, lambda: finish("timeout", None, end=True))
@@ -395,25 +382,75 @@ def main():
             code = e.code if isinstance(e.code, int) else (0 if e.code is None else 1)
             os._exit(code)
         watchdog.cancel()
-        if isinstance(result, bytes):                    # a bytearray is not sent as it is: MarshalError
-            import base64
-            finish("bytes", base64.b64encode(bytes(result)).decode())
-            continue
-        try:
-            text = encode(result)
-            text.encode("utf-8")                          # a lone surrogate cannot be sent: the runtime exits
-        except UnicodeEncodeError:
-            sys.stdout.flush()
-            os._exit(1)
-        except (TypeError, ValueError) as e:
-            finish("error", {"errorMessage": f"Unable to marshal response: {e}", "errorType": "Runtime.MarshalError",
-                             "requestId": request_id, "stackTrace": []})
-            continue
-        try:
-            finish("ok", text)
-        except (TypeError, ValueError) as e:
-            finish("error", {"errorMessage": f"Unable to marshal response: {e}", "errorType": "Runtime.MarshalError",
-                             "requestId": request_id, "stackTrace": []})
+        send_result(result, request_id, finish)
+
+
+def load_handler(handler: str, root: str) -> tuple:
+    """(the handler function, None), or (None, the error the runtime answers every request with when it cannot load
+    the handler from the code in root)."""
+    if "." not in handler:
+        return None, {"errorMessage": f"Bad handler '{handler}': not enough values to unpack (expected 2, got 1)",
+                      "errorType": "Runtime.MalformedHandlerName", "requestId": "", "stackTrace": []}
+    module_name, _, func_name = handler.rpartition(".")
+    try:
+        module = importlib.import_module(module_name.replace("/", "."))
+    except SyntaxError as e:
+        where = "/var/task" + str(e.filename)[len(root):] if str(e.filename).startswith(root) else str(e.filename)
+        return None, {"errorMessage": f"Syntax error in module '{module_name}': {e.msg} ({os.path.basename(where)}, "
+                                      f"line {e.lineno})",
+                      "errorType": "Runtime.UserCodeSyntaxError", "requestId": "",
+                      "stackTrace": [f'  File "{where}" Line {e.lineno}\n    {(e.text or "").strip()}\n']}
+    except ImportError as e:
+        stdlib = os.path.dirname(os.__file__)          # the runtime's standard library is under /var/lang
+        return None, {"errorMessage": f"Unable to import module '{module_name}': "
+                                      + str(e).replace(stdlib, f"/var/lang/lib/python{_RUNTIME}"),
+                      "errorType": "Runtime.ImportModuleError", "requestId": "", "stackTrace": []}
+    except Exception as e:  # noqa: BLE001  (whatever the module raises while it is imported is the function's error)
+        return None, {"errorMessage": str(e), "errorType": type(e).__name__, "requestId": "",
+                      "stackTrace": EMPTY_FRAMES if isinstance(e, ValueError) and str(e) == "Empty module name"
+                      else IMPORT_FRAMES + user_frames(e.__traceback__, root)}
+    if not hasattr(module, func_name):
+        return None, {"errorMessage": f"Handler '{func_name}' missing on module '{module_name}'",
+                      "errorType": "Runtime.HandlerNotFound", "requestId": "", "stackTrace": []}
+    return getattr(module, func_name), None
+
+
+def unmarshal_message(raw: bytes, e: ValueError) -> str:
+    """Why the event is not JSON, as the runtime's parser says it: for extra data, the whole stretch that is left over."""
+    if getattr(e, "msg", "") != "Extra data":
+        return str(e)
+    text = raw.decode(errors="replace")
+
+    def place(pos: int) -> str:
+        return f"line {text.count(chr(10), 0, pos) + 1} column {pos - (text.rfind(chr(10), 0, pos) + 1) + 1}"
+    return f"Extra data: {place(e.pos)} - {place(len(text))} (char {e.pos} - {len(text)})"
+
+
+def send_result(result, request_id: str, finish):
+    """The handler's result as the runtime sends it: bytes as base64, the rest as JSON; what JSON cannot hold is a
+    MarshalError, and a lone surrogate ends the process."""
+    if isinstance(result, bytes):                    # a bytearray is not sent as it is: MarshalError
+        import base64
+        finish("bytes", base64.b64encode(bytes(result)).decode())
+        return
+    try:
+        text = encode(result)
+        text.encode("utf-8")                          # a lone surrogate cannot be sent: the runtime exits
+    except UnicodeEncodeError:
+        sys.stdout.flush()
+        os._exit(1)
+    except (TypeError, ValueError) as e:
+        finish("error", marshal_error(e, request_id))
+        return
+    try:
+        finish("ok", text)
+    except (TypeError, ValueError) as e:
+        finish("error", marshal_error(e, request_id))
+
+
+def marshal_error(e: Exception, request_id: str) -> dict:
+    return {"errorMessage": f"Unable to marshal response: {e}", "errorType": "Runtime.MarshalError",
+            "requestId": request_id, "stackTrace": []}
 
 
 io_open = open          # the simulator's own files are not under the function's /tmp

@@ -252,3 +252,102 @@ def test_modules_are_imported_under_their_lambda_paths(mounts):
     assert bootstrap.user_frames(caught.value.__traceback__, "/nowhere") == [
         '  File "/var/task/mounted_mod.py", line 6, in fail\n    raise ValueError(os.getcwd())\n']
     assert str(caught.value) == "/var/task"
+
+
+# ------------------------------------------------------------------------------- loading the handler, the result
+@pytest.fixture()
+def code(tmp_path, monkeypatch):
+    """A code folder on sys.path; the modules imported from it are forgotten afterwards."""
+    root = os.path.realpath(tmp_path)
+    monkeypatch.syspath_prepend(root)
+    before = set(sys.modules)
+    yield Path(root)
+    for name in set(sys.modules) - before:
+        sys.modules.pop(name, None)
+
+
+def test_load_handler_gives_the_function(code):
+    (code / "lb_ok.py").write_text("def handler(event, context):\n    return 1\n")
+    func, error = bootstrap.load_handler("lb_ok.handler", str(code))
+    assert error is None and func.__name__ == "handler" and func.__module__ == "lb_ok"
+
+
+def test_load_handler_answers_with_the_runtimes_init_errors(code):
+    root = str(code)
+    (code / "lb_syntax.py").write_text("def handler(:\n")
+    (code / "lb_raises.py").write_text("raise KeyError('boom')\n")
+    (code / "lb_other.py").write_text("x = 1\n")
+    assert bootstrap.load_handler("nodot", root) == (None, {
+        "errorMessage": "Bad handler 'nodot': not enough values to unpack (expected 2, got 1)",
+        "errorType": "Runtime.MalformedHandlerName", "requestId": "", "stackTrace": []})
+    _, error = bootstrap.load_handler("lb_syntax.handler", root)
+    assert error["errorType"] == "Runtime.UserCodeSyntaxError"
+    assert error["errorMessage"].startswith("Syntax error in module 'lb_syntax': ")
+    assert error["stackTrace"] == ['  File "/var/task/lb_syntax.py" Line 1\n    def handler(:\n']
+    assert bootstrap.load_handler("lb_missing.handler", root) == (None, {
+        "errorMessage": "Unable to import module 'lb_missing': No module named 'lb_missing'",
+        "errorType": "Runtime.ImportModuleError", "requestId": "", "stackTrace": []})
+    _, error = bootstrap.load_handler("lb_raises.handler", root)
+    assert (error["errorMessage"], error["errorType"]) == ("'boom'", "KeyError")
+    assert error["stackTrace"] == bootstrap.IMPORT_FRAMES + [
+        '  File "/var/task/lb_raises.py", line 1, in <module>\n    raise KeyError(\'boom\')\n']
+    assert bootstrap.load_handler(".handler", root)[1]["stackTrace"] == bootstrap.EMPTY_FRAMES
+    assert bootstrap.load_handler("lb_other.handler", root) == (None, {
+        "errorMessage": "Handler 'handler' missing on module 'lb_other'", "errorType": "Runtime.HandlerNotFound",
+        "requestId": "", "stackTrace": []})
+
+
+@pytest.mark.parametrize("raw,message", [
+    (b"{", "Expecting property name enclosed in double quotes: line 1 column 2 (char 1)"),
+    (b'{}\n[1,\n 2]', "Extra data: line 2 column 1 - line 3 column 4 (char 3 - 10)")])
+def test_unmarshal_message_names_what_is_wrong_with_the_event(raw, message):
+    with pytest.raises(ValueError) as caught:
+        json.loads(raw)
+    assert bootstrap.unmarshal_message(raw, caught.value) == message
+
+
+def test_send_result_sends_json_bytes_or_a_marshal_error():
+    sent = []
+    finish = lambda kind, value: sent.append((kind, value))
+    bootstrap.send_result({"a": Decimal("1.50")}, "req-1", finish)
+    bootstrap.send_result(b"\x00\x01", "req-1", finish)
+    bootstrap.send_result({1, 2}, "req-1", finish)
+    assert sent[:2] == [("ok", '{"a": 1.50}'), ("bytes", "AAE=")]
+    assert sent[2] == ("error", {"errorMessage": "Unable to marshal response: Object of type set is not JSON "
+                                                 "serializable", "errorType": "Runtime.MarshalError",
+                                 "requestId": "req-1", "stackTrace": []})
+
+
+def test_send_result_reports_a_result_file_that_cannot_be_written():
+    sent = []
+
+    def finish(kind, value):
+        if kind == "ok":
+            raise ValueError("no room")
+        sent.append((kind, value))
+    bootstrap.send_result([1], "req-2", finish)
+    assert sent == [("error", bootstrap.marshal_error(ValueError("no room"), "req-2"))]
+
+
+def test_enter_environment_makes_the_process_look_like_lambda(tmp_path, monkeypatch):
+    import platform
+    opt = tmp_path / "opt"
+    (opt / "python").mkdir(parents=True)
+    saved = dict(os.environ)
+    monkeypatch.setattr(bootstrap, "MOUNTS", {})
+    monkeypatch.setattr(bootstrap, "install_mounts", lambda: None)
+    monkeypatch.setattr(sys, "path", list(sys.path))
+    monkeypatch.setattr(platform, "libc_ver", platform.libc_ver)
+    monkeypatch.chdir(tmp_path)
+    try:
+        os.environ.update(_SIM_OPT=str(opt), _SIM_TMP=str(tmp_path / "tmp"), AWS_EXECUTION_ENV="AWS_Lambda_python3.13")
+        env = bootstrap.enter_environment(str(tmp_path))
+        assert env["_SIM_OPT"] == str(opt) and "_SIM_OPT" not in os.environ and "_SIM_TMP" not in os.environ
+        assert bootstrap.MOUNTS == {"/var/task": str(tmp_path), "/opt": str(opt), "/tmp": str(tmp_path / "tmp")}
+        assert os.getcwd() == str(tmp_path)
+        site = "/opt/python/lib/python3.13/site-packages"
+        assert sys.path[:3] == ["/var/task", site, "/opt/python"] and sys.path[-1] == site
+        assert platform.libc_ver()[0] == "glibc"
+    finally:
+        os.environ.clear()
+        os.environ.update(saved)
