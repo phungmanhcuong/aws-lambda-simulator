@@ -22,15 +22,13 @@ from pathlib import Path
 from typing import Optional
 
 from . import payload as payload_check
+from .common import ACCOUNT, RETIRED, LambdaError, NotSimulated, constraint, invalid, not_found
 from .extras import Extras, Streams
+from .layers import Layers
 from .more import More
 
-ACCOUNT = "123456789012"
 BOOTSTRAP = str(Path(__file__).with_name("bootstrap.py"))
 RUNTIMES = {"python3.8", "python3.9", "python3.10", "python3.11", "python3.12", "python3.13", "python3.14", "python3.15"}
-RETIRED = {"python2.7", "python3.6", "python3.7", "nodejs", "nodejs4.3", "nodejs6.10", "nodejs8.10", "nodejs10.x",
-           "nodejs12.x", "nodejs14.x", "nodejs16.x", "ruby2.5", "ruby2.7", "dotnetcore2.1", "dotnetcore3.1", "go1.x",
-           "java8", "provided"}
 OTHER_RUNTIMES = {"nodejs18.x", "nodejs20.x", "nodejs22.x", "nodejs24.x", "nodejs26.x", "java8.al2", "java11", "java17",
                   "java21", "java25", "ruby3.2", "ruby3.3", "ruby3.4", "ruby4.0", "dotnet6", "dotnet8", "dotnet10",
                   "provided.al2", "provided.al2023"}
@@ -59,26 +57,8 @@ RESERVED_ENV = ("AWS_REGION", "AWS_DEFAULT_REGION", "AWS_ACCESS_KEY", "AWS_ACCES
 #                       AWS_LAMBDA_INITIALIZATION_TYPE may be set (recorded)
 SUCCESS = {"CreateFunction": 201, "PublishVersion": 201, "CreateAlias": 201, "DeleteFunction": 204, "DeleteAlias": 204,
            "TagResource": 204, "UntagResource": 204, "DeleteFunctionConcurrency": 204}
+REASONS = ("StateReason", "StateReasonCode", "LastUpdateStatusReason", "LastUpdateStatusReasonCode")
 ALIAS_NAME = re.compile(r"(?!^[0-9]+$)([a-zA-Z0-9-_]+)")
-
-
-class LambdaError(Exception):
-    def __init__(self, code: str, message: str, status: int = 400, kind: str = "User"):
-        super().__init__(f"{code}: {message}")
-        self.code, self.message, self.status, self.kind = code, message, status, kind
-
-
-class NotSimulated(NotImplementedError):
-    """The operation or option is outside what this simulator covers (see docs/limits.md)."""
-
-
-def invalid(message: str) -> LambdaError:
-    return LambdaError("InvalidParameterValueException", message)
-
-
-def constraint(value, field: str, rule: str) -> LambdaError:
-    return LambdaError("ValidationException", f"1 validation error detected: Value '{value}' at '{field}' failed to "
-                                              f"satisfy constraint: {rule}")
 
 
 def check_tags(tags: dict, existing: int = 0):
@@ -96,10 +76,6 @@ def check_tags(tags: dict, existing: int = 0):
                                         + ", Member must not be null]")
     if existing + len(tags) > 50:
         raise invalid("Number of tags exceeds resource tag limit.")
-
-
-def not_found(what: str) -> LambdaError:
-    return LambdaError("ResourceNotFoundException", what, 404)
 
 
 class Function:
@@ -148,7 +124,7 @@ def find_python(runtime: str, fallback: str) -> str:
     return late or fallback
 
 
-class Engine(Extras, Streams, More):
+class Engine(Extras, Streams, More, Layers):
     def __init__(self, python: Optional[str] = None, version: str = "3.12"):
         self.version = version             # the runtime a function gets when CreateFunction names none
         self._pythons: dict = {}           # runtime -> the local interpreter that runs it
@@ -228,7 +204,7 @@ class Engine(Extras, Streams, More):
                 if c.pop("_pending", None):
                     if not c.pop("_keep_revision", False):      # a version published with a code update keeps its own
                         c["RevisionId"] = str(uuid.uuid4())
-                    for k in ("StateReason", "StateReasonCode", "LastUpdateStatusReason", "LastUpdateStatusReasonCode"):
+                    for k in REASONS:
                         c.pop(k, None)
                     c["State"], c["LastUpdateStatus"] = "Active", "Successful"
 
@@ -236,8 +212,7 @@ class Engine(Extras, Streams, More):
         out = {k: copy.deepcopy(v) for k, v in c.items() if not k.startswith("_")}
         out["FunctionArn"] = self._arn(fn.name, arn_qualifier)
         if listing:
-            for k in ("State", "LastUpdateStatus", "StateReason", "StateReasonCode", "RuntimeVersionConfig",
-                      "LastUpdateStatusReason", "LastUpdateStatusReasonCode"):
+            for k in ("State", "LastUpdateStatus", *REASONS, "RuntimeVersionConfig"):
                 out.pop(k, None)
         return out
 
@@ -260,8 +235,16 @@ class Engine(Extras, Streams, More):
         self.code[sha] = raw
         return sha, len(raw)
 
+    @classmethod
+    def _check_config(cls, p: dict, creating: bool = True):
+        """The configuration checks of CreateFunction and UpdateFunctionConfiguration, in the order Lambda makes them."""
+        cls._check_fields(p)
+        cls._check_runtime(p, creating)
+        cls._check_logs_and_environment(p)
+
     @staticmethod
-    def _check_config(p: dict, creating: bool = True):
+    def _check_fields(p: dict):
+        """Lengths, enums, patterns and limits of single fields."""
         if len(p.get("Handler", "")) > 128:
             raise constraint(p["Handler"], "handler", "Member must have length less than or equal to 128")
         if len(p.get("Description", "")) > 256:
@@ -289,6 +272,10 @@ class Engine(Extras, Streams, More):
         if p.get("MemorySize", 128) > 10240:
             raise LambdaError("ValidationException", "'MemorySize' value failed to satisfy constraint: Member must have "
                                                      "value less than or equal to 10240")
+
+    @staticmethod
+    def _check_runtime(p: dict, creating: bool):
+        """Runtime and Handler: required to create a zip function; a retired or unknown runtime is refused."""
         runtime = p.get("Runtime")
         if creating and runtime is None and p.get("PackageType", "Zip") == "Zip":
             raise invalid("Value 'runtime' is required, none supplied")
@@ -305,11 +292,16 @@ class Engine(Extras, Streams, More):
                 raise NotSimulated(f"lambda runtime {runtime!r} is not simulated: only Python runtimes run here")
             raise constraint(runtime, "runtime", "Member must satisfy enum value set: ["
                              + ", ".join(sorted(RUNTIMES | OTHER_RUNTIMES)) + "]")
+
+    @staticmethod
+    def _check_logs_and_environment(p: dict):
+        """Log levels need the JSON log format; environment variables: no reserved key, at most 4 KB."""
         logging_ = p.get("LoggingConfig") or {}
         if logging_.get("LogFormat") == "Text" and (logging_.get("ApplicationLogLevel") or logging_.get("SystemLogLevel")):
             raise invalid('LogLevel is not supported when LogFormat is set to "Text". Remove LogLevel from your request or '
                           'change the LogFormat to "JSON" and try again.')
-        bad = [k for k in (p.get("Environment") or {}).get("Variables") or {} if k in RESERVED_ENV]
+        variables = (p.get("Environment") or {}).get("Variables") or {}
+        bad = [k for k in variables if k in RESERVED_ENV]
         if bad:
             raise invalid("Lambda was unable to configure your environment variables because the environment variables "
                           "you have provided contains reserved keys that are currently not supported for modification. "
@@ -354,8 +346,7 @@ class Engine(Extras, Streams, More):
              "CodeSha256": sha, "Version": "$LATEST"}
         if (p.get("Environment") or {}).get("Variables"):
             c["Environment"] = {"Variables": dict(p["Environment"]["Variables"])}
-        if layers:
-            c["Layers"], c["_layers"] = [{"Arn": x["Arn"], "CodeSize": x["CodeSize"]} for x in layers], [x["_sha"] for x in layers]
+        self._set_layers(c, layers)
         c.update({"TracingConfig": {"Mode": (p.get("TracingConfig") or {}).get("Mode", "PassThrough")},
                   "RevisionId": str(uuid.uuid4()), "State": "Pending", "StateReason": "The function is being created.",
                   "StateReasonCode": "Creating", "PackageType": "Zip",
@@ -372,6 +363,15 @@ class Engine(Extras, Streams, More):
             return self._view(fn, v, None)
         return self._view(fn, c, None)
 
+    @staticmethod
+    def _set_layers(c: dict, layers: Optional[list]):
+        """The Layers a configuration shows, and the code of each (by CodeSha256) for its /opt; none removes them."""
+        c.pop("Layers", None)
+        c.pop("_layers", None)
+        if layers:
+            c["Layers"] = [{"Arn": x["Arn"], "CodeSize": x["CodeSize"]} for x in layers]
+            c["_layers"] = [x["_sha"] for x in layers]
+
     def _publish(self, fn: Function, pending: bool = False, description: Optional[str] = None) -> dict:
         v = copy.deepcopy(fn.latest)
         v["Version"] = str(fn.next_version)
@@ -379,7 +379,7 @@ class Engine(Extras, Streams, More):
         v["RevisionId"] = str(uuid.uuid4())
         if description is not None:
             v["Description"] = description
-        for k in ("StateReason", "StateReasonCode", "LastUpdateStatusReason", "LastUpdateStatusReasonCode", "_pending"):
+        for k in (*REASONS, "_pending"):
             v.pop(k, None)
         if pending:
             v.update(State="Pending", StateReason="The function is being created.", StateReasonCode="Creating",
@@ -393,8 +393,7 @@ class Engine(Extras, Streams, More):
 
     @staticmethod
     def _basis(c: dict) -> str:
-        skip = ("RevisionId", "LastModified", "State", "LastUpdateStatus", "StateReason", "StateReasonCode",
-                "LastUpdateStatusReason", "LastUpdateStatusReasonCode", "Version")
+        skip = ("RevisionId", "LastModified", "State", "LastUpdateStatus", *REASONS, "Version")
         return json.dumps({k: v for k, v in c.items() if k not in skip and not k.startswith("_")}, sort_keys=True)
 
     def op_GetFunction(self, p):
@@ -442,11 +441,7 @@ class Engine(Extras, Streams, More):
         layers = self._layers_for(p["Layers"]) if p.get("Layers") else None
         c = fn.latest
         if "Layers" in p:
-            c.pop("Layers", None)
-            c.pop("_layers", None)
-            if layers:
-                c["Layers"] = [{"Arn": x["Arn"], "CodeSize": x["CodeSize"]} for x in layers]
-                c["_layers"] = [x["_sha"] for x in layers]
+            self._set_layers(c, layers)
         for k in ("Runtime", "Role", "Handler", "Description", "Timeout", "MemorySize"):
             if k in p:
                 c[k] = p[k]
@@ -468,11 +463,7 @@ class Engine(Extras, Streams, More):
             c["TracingConfig"] = {"Mode": p["TracingConfig"]["Mode"]}
         c["LastModified"] = self._now()
         self._touch(c)
-        return self._view(fn, self._ordered(c), asked)
-
-    @staticmethod
-    def _ordered(c: dict) -> dict:
-        return c
+        return self._view(fn, c, asked)
 
     def op_UpdateFunctionCode(self, p):
         if p.get("DryRun") and p.get("Publish"):
