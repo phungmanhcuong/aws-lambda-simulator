@@ -29,6 +29,9 @@ sequenceDiagram
 | Module | Role |
 |---|---|
 | `engine.py` | functions, versions and aliases; one method per operation, `op_<OperationName>`; starts the child process |
+| `extras.py`, `more.py`, `layers.py` | the other operations, as mixins of the engine: invoke configs, URLs, permissions, streams, provisioned concurrency, event source mappings; recursion and runtime configs, code from S3; layers |
+| `common.py` | the account id and the errors every operation answers with (`LambdaError`, `NotSimulated`) |
+| `payload.py` | checks an Invoke payload as Lambda's JSON parser does |
 | `bootstrap.py` | runs in the child: loads the handler as the Lambda Python runtime does, builds the context, formats errors |
 | `hook.py` | the botocore hook and the `Simulator` class |
 
