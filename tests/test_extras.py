@@ -29,3 +29,11 @@ def test_fixtures(lambda_client, lambda_simulator):
                                   Code={"ZipFile": zipped("def handler(e, c):\n    return 2\n")})
     assert lambda_client.invoke(FunctionName="f")["Payload"].read() == b"2"
     assert lambda_simulator.calls[0][0] == "CreateFunction"
+
+
+def test_lambda_client_has_the_dummy_credentials_of_the_environment(monkeypatch, request):
+    monkeypatch.setenv("AWS_ACCESS_KEY_ID", "of-the-shell")         # what a developer's shell may hold
+    monkeypatch.setenv("AWS_SECRET_ACCESS_KEY", "of-the-shell")
+    monkeypatch.setenv("AWS_SESSION_TOKEN", "of-the-shell")
+    creds = request.getfixturevalue("lambda_client")._get_credentials()
+    assert (creds.access_key, creds.secret_key, creds.token) == ("testing", "testing", None)
