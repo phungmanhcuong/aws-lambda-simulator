@@ -28,4 +28,4 @@ def lambda_simulator(monkeypatch):
 @pytest.fixture()
 def lambda_client(lambda_simulator):
     import boto3
-    return boto3.client("lambda", region_name="us-east-1", aws_access_key_id="testing", aws_secret_access_key="testing")
+    return boto3.client("lambda", region_name="us-east-1")     # with the dummy credentials of the environment
