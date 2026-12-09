@@ -17,7 +17,10 @@ jobs:
     with:
       language: python
       setup-command: "pip install -e '.[test]' pytest-cov uv && uv python install 3.11 3.12 3.13 3.14"
-      test-command: "pytest -q --cov=. --cov-report=xml:coverage.xml"
+      # coverage starts before pytest: the package is imported when pytest loads its plugins (the pytest11 entry
+      # point), earlier than pytest-cov starts measuring, so --cov reported every import and def line as not run.
+      # The report is written also when a test fails; -i skips the docs' code blocks, which have no source file.
+      test-command: "rc=0; coverage run --source=. -m pytest -q || rc=$?; coverage xml -i -o coverage.xml; exit $rc"
       python-version: "3.13"
     secrets:
       SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
