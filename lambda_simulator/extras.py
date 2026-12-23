@@ -16,6 +16,9 @@ from .common import ACCOUNT, MISSING, LambdaError, NotSimulated, constraint, inv
 METHODS = ("GET", "PUT", "POST", "DELETE", "HEAD", "PATCH", "*")
 DESTINATION = re.compile(r"arn:(aws[a-zA-Z0-9-]*):([a-zA-Z0-9\-])+:([a-z0-9-]*):(\d{12})?:(.*)")
 
+STALE_POLICY = ("The Revision Id provided does not match the latest Revision Id. Call the GetPolicy API to retrieve the "
+                "latest Revision Id")
+
 
 class Extras:
     # ------------------------------------------------------------------------------- event invoke configuration
@@ -302,8 +305,7 @@ class Extras:
         policy = fn.policies.setdefault(q, {"Statement": [], "RevisionId": str(uuid.uuid4())})
         try:
             if p.get("RevisionId") and p["RevisionId"] != policy["RevisionId"]:
-                raise LambdaError("PreconditionFailedException", "The Revision Id provided does not match the latest "
-                                  "Revision Id. Call the GetPolicy API to retrieve the latest Revision Id", 412)
+                raise LambdaError("PreconditionFailedException", STALE_POLICY, 412)
             if any(s["Sid"] == sid for s in policy["Statement"]):
                 raise LambdaError("ResourceConflictException", f"The statement id ({sid}) provided already exists. Please "
                                   "provide a new statement id, or remove the existing statement.", 409)
@@ -344,6 +346,8 @@ class Extras:
     def op_RemovePermission(self, p):
         fn, q = self._policy_target(p)
         policy = fn.policies.get(q) or {"Statement": []}
+        if p.get("RevisionId") and policy["Statement"] and p["RevisionId"] != policy["RevisionId"]:
+            raise LambdaError("PreconditionFailedException", STALE_POLICY, 412)
         left = [s for s in policy["Statement"] if s["Sid"] != p["StatementId"]]
         if len(left) == len(policy["Statement"]):
             raise not_found(f"Statement {p['StatementId']} is not found in resource policy.")
@@ -455,5 +459,6 @@ class Streams:
 
     def op_ListEventSourceMappings(self, p):
         rows = [copy.deepcopy(m) for m in self.mappings.values()
-                if p.get("FunctionName") is None or m["FunctionArn"].split(":")[6] == self._split(p["FunctionName"])[0]]
+                if (p.get("FunctionName") is None or m["FunctionArn"].split(":")[6] == self._split(p["FunctionName"])[0])
+                and p.get("EventSourceArn") in (None, m["EventSourceArn"])]
         return self._paged(rows, p, "EventSourceMappings")

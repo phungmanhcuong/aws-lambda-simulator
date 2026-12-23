@@ -2,11 +2,19 @@
 
 ## Not simulated
 
-Any operation outside the [reference](reference.md) raises `NotSimulated`: code signing, `InvokeAsync`, function
-recursion settings, SnapStart, and the account settings calls.
+Any operation outside the [reference](reference.md) raises `NotSimulated`: code signing configurations, `InvokeAsync`,
+durable functions, capacity providers and the account settings calls.
 
-Options that raise `NotSimulated`: runtimes other than Python, container images, code from S3, VPC configuration,
-file systems.
+So does an option with an effect the simulator does not have:
+
+- container images, and runtimes other than Python;
+- of a function: `VpcConfig`, `FileSystemConfigs`, `DeadLetterConfig`, `KMSKeyArn`, `CodeSigningConfigArn`, `ImageConfig`,
+  `RuntimeConfig`, `CapacityProviderConfig`, `DurableConfig`, `TenancyConfig`, `AcceleratorConfig`, `PublishTo`, and `SnapStart`
+  for published versions. An empty value (no subnets, no target) is accepted;
+- of `UpdateFunctionCode`: `SourceKMSKeyArn` and `S3ObjectStorageMode`; layer content from S3;
+- of `Invoke`: `TenantId` and `DurableExecutionName`;
+- of `AddPermission`: `EventSourceToken` and `InvokedViaFunctionUrl`; `MasterRegion` of `ListFunctions`;
+- event source mappings for anything but an SQS queue; and with a filter, a scaling limit, a destination, tags or `Enabled=False`.
 
 ## Simulated with a difference
 
@@ -25,59 +33,63 @@ file systems.
 | IAM | The role is not checked, except that a role of another account is refused, and a function destination is refused as Lambda refuses it for a role with only the basic execution policy (every recording); `Simulator(role_can_invoke=True)` accepts it, for a role that may invoke the destination |
 | Log tail | The handler's output between `START` and `REPORT` lines with invented durations |
 | Invalid JSON payload | The error code is real Lambda's; the parser detail in the message is Python's |
-| Alias routing | `RoutingConfig` is stored and returned; invocations always go to `FunctionVersion` |
+| Alias routing | Each invocation of a weighted alias picks its version at random, as on Lambda; `Simulator(seed=...)` makes the choices repeatable |
+| Concurrency | One call at a time: invocations from several threads run one after another, and reserved concurrency above 0 is not enforced |
 | Messages | Error codes follow the recordings; messages are exact for the recorded cases and may differ in wording elsewhere |
-
 | Event source mappings | Created, read, listed and deleted with their states; nothing is polled or delivered from a queue or stream |
+| Recursion and runtime management configs | Stored and returned, without effect. On Lambda `PutRuntimeManagementConfig` starts an update: calls that change the function in the next seconds answer 409 (recorded); here they succeed |
 
-## Differences the held-out scenarios of 0.3.0 found
+## Not checked against AWS yet
 
-The held-out file for 0.3.0 has 39 scenarios and 230 calls:
-- Gemini wrote it after the engine was frozen at 86b1f2a;
-- it was recorded on real Lambda with python3.11, python3.12 and python3.13;
-- it was scored once on each runtime: 32, 31 and 33 scenarios agree, with 100% of the calls having the same outcome.
+0.5.0 was written without access to an AWS account. These answers follow neighbouring recordings or the Lambda
+documentation; no recording shows them:
 
-| What the scenario used | Real Lambda | Here |
+| Topic | What the simulator does |
+|---|---|
+| `LoggingConfig` with the JSON format and no levels | `ApplicationLogLevel` and `SystemLogLevel` are `INFO`, the documented default |
+| The log tail of a function with the JSON log format | Text, as for the text format |
+| `RoutingConfig` with a weight above 0 | That share of the invocations runs the other version. The recordings use the weight 0 only |
+| An unknown `InvocationType`, `LogType`, `FunctionUrlAuthType`, `CompatibleArchitecture`, log format or level, tracing mode | `ValidationException` in the wording of other enums; the order of the allowed values may differ |
+| A function name or layer name that is an ARN of something else | `ValidationException` with the pattern recorded for other bad function names |
+| `ListFunctions` with `FunctionVersion="ALL"` | `$LATEST` and every version, as in `ListVersionsByFunction` |
+| A stale `RevisionId` on `RemovePermission` | As recorded for `AddPermission` |
+
+## Where real Lambda gives no fixed answer
+
+Most recordings that still differ from the simulator are of these kinds:
+
+| Topic | Real Lambda | The simulator |
+|---|---|---|
+| A change that needs seconds: a moved alias, reserved concurrency set to 0, a new runtime | the old value or `InProgress` for a moment | at once |
+| `/tmp` after `sys.exit` or `os._exit` | empty in some recordings, kept in others | kept |
+| `sys.path` entries under `/opt` | listed once or twice (recorded both ways) | listed once, and only with a layer |
+| Markers of a list, the order of versions after many publishes | opaque; not always by number | `sim-<n>`; by number |
+
+These depend on the machine that runs the tests:
+
+| What the handler uses | Real Lambda | Here |
 |---|---|---|
 | `locale.getlocale()` and `getdefaultlocale()` | `("en_US", "UTF-8")` | the host's answer (`None` on macOS) |
 | `import simplejson` | the runtime ships it | importable only when it is installed locally |
 | `spwd`, `os.timerfd_create` and other Linux-only parts of the standard library | present | absent on macOS |
-| `sys.path` entries under `/opt` | listed once or twice depending on the scenario (recorded both ways) | listed once, and only with a layer |
-| A returned `bytearray` | `Runtime.MarshalError` | sent as bytes (fixed after the frozen run) |
-| `/tmp` after `sys.exit` or `os._exit` in some scenarios | empty | kept, as other recordings show |
-| `LastUpdateStatus` right after changing the runtime | `InProgress` for a moment | `Successful` |
 
-## Differences the held-out scenarios of 0.2.0 found
+## What files written after the code found
 
-Each release is scored once on a held-out file written after the engine was frozen; its misses are listed here and
-not fitted.
+These numbers are what to expect on requests that nobody has recorded yet. Each file was written after the engine was
+frozen and scored once on it. What it found was partly fixed later, so today's numbers say less.
 
-**0.2.0** (`holdout_b.json`, 47 scenarios from two Gemini answers; 13 differ). Most of them are one topic:
-
-| Topic | Real Lambda | The simulator |
+| File | First run | Today |
 |---|---|---|
-| A function destination in `PutFunctionEventInvokeConfig` (6 scenarios) | refused when the execution role may not call `InvokeFunction` on it, which was the case for the role the recordings used | accepted (no IAM) |
-| `LoggingConfig` of `CreateFunction` with the JSON log format | `ApplicationLogLevel` and `SystemLogLevel` filled in | absent |
-| `CreateFunctionUrlConfig` | `InvokeMode` in some answers | absent |
-| Importing from a layer's `site-packages` in some layouts | `FunctionError` | the import works |
-| `InvokeWithResponseStream` of a handler that returns nothing | one empty `PayloadChunk` | no chunk |
-| `UpdateFunctionConfiguration` on a function whose creation failed, with reserved variables | `ResourceNotFoundException` | the variables are reported first |
-| What a handler sees of `/tmp` on its first call, and the version list order after many publishes | as recorded | differs in one field each |
+| `holdout_a.json` (0.1.0) | 27 of 40 | 39 of 40 |
+| `holdout_b.json` (0.2.0) | 34 of 47 | 41 of 47 |
+| `p4_lam_h1.json` (0.3.0), on Python 3.11 / 3.12 / 3.13 | 32 / 31 / 33 of 39 | 37 / 36 / 37 of 39 |
+| `holdout_r5.json` (0.4.0), on Python 3.11 / 3.12 / 3.13 | 11 / 13 / 13 of 22 | 15 / 17 / 17 of 22 |
 
-**0.1.0** (`holdout_a.json`, 40 scenarios). 0.1.0 agreed on 27; after the 0.2.0 fixes 38 agree. The two left are the
-timing effects above.
-
-moto was run without Docker, so it could not execute handlers; its numbers in the [comparison](comparison.md) are
-for its management API and for how it answers `Invoke` without a container runtime. LocalStack is not in the
-comparison: the version that starts without a licence could not start functions on the test host.
+moto was run without Docker, so it could not execute handlers; its numbers in the [comparison](comparison.md) are for
+its management API and for how it answers `Invoke` without a container runtime. LocalStack is not in the comparison: the
+version that starts without a licence could not start functions on the test host.
 
 ## What "checked against real Lambda" covers
 
 The recordings are the scenarios in `tests/fixtures/scenarios`: what is in them is checked; what is not is the
 author's reading of Lambda. If you find a difference, the most useful report is a scenario file that shows it.
-
-## Found by the 0.4.0 held-out file and left as they are
-
-`PutRuntimeManagementConfig` starts an update on Lambda: calls that change the function in the next seconds answer
-409 (`ResourceConflictException`, "An update is in progress"); the simulator finishes every update at once, so
-those calls succeed here (and a version published then exists here but not on Lambda).

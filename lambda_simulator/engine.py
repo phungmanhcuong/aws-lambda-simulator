@@ -11,6 +11,7 @@ import hashlib
 import io
 import json
 import os
+import random
 import re
 import shutil
 import subprocess
@@ -22,6 +23,7 @@ from pathlib import Path
 from typing import Optional
 
 from . import payload as payload_check
+from .checks import bad_value, not_simulated
 from .common import ACCOUNT, RETIRED, LambdaError, NotSimulated, constraint, invalid, not_found
 from .extras import Extras, Streams
 from .layers import Layers
@@ -39,12 +41,12 @@ ONLY_FUNCTIONS = ("This operation is permitted on Lambda functions only. Aliases
 BAD_TAGS = ("One or more of your tags had a problem, please ensure none of your tag names start with \"aws:\", none are "
             "empty, and there are no duplicate tags")
 def _logging(given, name: str) -> dict:
-    """LoggingConfig as Lambda keeps it: the format and levels given, and the function's own log group."""
+    """LoggingConfig as Lambda keeps it: the format, the levels of the JSON format, and the function's own log group."""
     given = dict(given or {})
     out = {"LogFormat": given.get("LogFormat", "Text")}
     for key in ("ApplicationLogLevel", "SystemLogLevel"):
-        if given.get(key):
-            out[key] = given[key]
+        if out["LogFormat"] == "JSON" or given.get(key):
+            out[key] = given.get(key) or "INFO"
     out["LogGroup"] = given.get("LogGroup") or f"/aws/lambda/{name}"
     return out
 
@@ -139,6 +141,7 @@ class Engine(Extras, Streams, More, Layers):
         self._dirs: dict = {}
         self._sandboxes: dict = {}         # (function, version, generation) -> its execution environment
         self.retired: dict = {}            # name of a deleted function -> the version number it had reached
+        self.random = random.Random()      # chooses the version a weighted alias invokes
         self.invocations: list = []        # (function, version, event, outcome) of asynchronous invocations too
 
     def close(self):
@@ -154,6 +157,12 @@ class Engine(Extras, Streams, More, Layers):
         if method is None:
             raise NotSimulated(f"lambda.{operation} is not simulated")
         self.region = request.get("region") or "us-east-1"
+        refused = not_simulated(operation, params)
+        if refused:
+            raise NotSimulated(f"lambda.{operation} with {', '.join(refused)} is not simulated")
+        wrong = bad_value(operation, params)
+        if wrong is not None:
+            raise constraint(wrong[1], wrong[0], f"Member must satisfy enum value set: [{', '.join(wrong[2])}]")
         self._settle()
         out = method(params)
         if operation in SUCCESS and "_status" not in out:
@@ -168,7 +177,10 @@ class Engine(Extras, Streams, More, Layers):
     def _split(ref: str) -> tuple:
         parts = ref.split(":")
         if parts[0] == "arn":
-            return parts[6], (parts[7] if len(parts) > 7 else None)
+            match = re.fullmatch(NAME_PATTERN, ref)
+            if match is None:
+                raise constraint(ref, "functionName", "Member must satisfy regular expression pattern: " + NAME_PATTERN)
+            return match.groups()[-3], match.groups()[-1]            # the pattern's last groups: name, ":q", q
         if "function" in parts[:-1]:
             i = parts.index("function")
             return parts[i + 1], (parts[i + 2] if len(parts) > i + 2 else None)
@@ -195,6 +207,15 @@ class Engine(Extras, Streams, More, Layers):
         if q in fn.versions:
             return fn.versions[q], q, q
         raise not_found("Function not found: " + self._arn(fn.name, q))
+
+    def _routed(self, fn: Function, q: Optional[str]) -> tuple:
+        """(config, version) that one invocation runs: an alias with a RoutingConfig sends a share to its other version."""
+        c, version, _ = self._config(fn, q)
+        weights = ((fn.aliases.get(q) or {}).get("RoutingConfig") or {}).get("AdditionalVersionWeights") or {}
+        for other, weight in weights.items():
+            if self.random.random() < weight:
+                return fn.versions[other], other
+        return c, version
 
     # -- state
     def _settle(self):
@@ -321,8 +342,8 @@ class Engine(Extras, Streams, More, Layers):
             raise invalid(f"1 validation error detected: Value '{name}' at 'functionName' failed to satisfy constraint: "
                           "Member must have length less than or equal to 64")
         check_tags(p.get("Tags") or {})
-        if p.get("PackageType", "Zip") != "Zip" or p.get("VpcConfig"):
-            raise NotSimulated("lambda.CreateFunction with container images or a VPC is not simulated")
+        if p.get("PackageType", "Zip") != "Zip":
+            raise NotSimulated("lambda.CreateFunction with container images is not simulated")
         self._check_config(p)
         layers = self._layers_for(p["Layers"]) if p.get("Layers") else None
         role = p["Role"].split(":")
@@ -475,6 +496,7 @@ class Engine(Extras, Streams, More, Layers):
             if not p.get("S3Bucket") and not p.get("S3Key"):
                 raise invalid("Please provide a source for function code.")
             p = {**p, "ZipFile": self._code_from_s3(p)}
+        self._check_fields(p)
         fn, asked = self._updatable({k: v for k, v in p.items() if not (k == "RevisionId" and p.get("DryRun"))})
         sha, size = self._store_code(p["ZipFile"])
         if p.get("DryRun"):
@@ -516,7 +538,13 @@ class Engine(Extras, Streams, More, Layers):
         return {"StatusCode": 204}
 
     def op_ListFunctions(self, p):
-        return {"Functions": [self._view(fn, fn.latest, None, listing=True) for _, fn in sorted(self.functions.items())]}
+        rows = []
+        for _, fn in sorted(self.functions.items()):
+            if p.get("FunctionVersion") == "ALL":
+                rows += self._versions_of(fn)
+            else:
+                rows.append(self._view(fn, fn.latest, None, listing=True))
+        return self._paged(rows, p, "Functions")
 
     # -- versions and aliases
     def op_PublishVersion(self, p):
@@ -537,11 +565,13 @@ class Engine(Extras, Streams, More, Layers):
         v = self._publish(fn, description=p.get("Description"))
         return self._view(fn, v, v["Version"])
 
+    def _versions_of(self, fn: Function) -> list:
+        return [self._view(fn, fn.latest, "$LATEST", listing=True),
+                *(self._view(fn, fn.versions[k], k, listing=True) for k in sorted(fn.versions, key=int))]
+
     def op_ListVersionsByFunction(self, p):
         fn, _ = self._find(p)
-        rows = [self._view(fn, fn.latest, "$LATEST", listing=True)]
-        rows += [self._view(fn, fn.versions[k], k, listing=True) for k in sorted(fn.versions, key=int)]
-        return self._paged(rows, p, "Versions")
+        return self._paged(self._versions_of(fn), p, "Versions")
 
     @staticmethod
     def _paged(rows: list, p: dict, key: str) -> dict:
@@ -755,7 +785,7 @@ class Engine(Extras, Streams, More, Layers):
                 raise LambdaError("InvalidRequestContentException", "Client context must be a valid Base64-encoded JSON "
                                                                     "object.") from None
         fn, q = self._find(p, implied="$LATEST")
-        c, version, _ = self._config(fn, q)
+        c, version = self._routed(fn, q)
         if kind == "DryRun":
             return {"StatusCode": 204, "Payload": _Body(b""), "_status": 204}
         if kind == "Event":                 # accepted and queued, also when the function may not run now

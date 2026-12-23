@@ -31,12 +31,12 @@ was copied from what real AWS Lambda returned for the same calls, and those reco
 | 🎯 **Recorded from real Lambda** | Scenarios run on real AWS Lambda, kept as fixtures; the tests replay every one |
 | 🐍 **Your handler really runs** | In a child process: return values, exceptions with Lambda's `errorType` and `stackTrace`, timeouts, log tail |
 | 🏷️ **Versions and aliases** | `$LATEST`, published versions, aliases, qualified names and ARNs, `ExecutedVersion` |
-| 🚫 **No silent guesses** | Other runtimes, layers, images and event sources raise `NotSimulated` with their name |
+| 🚫 **No silent guesses** | Other runtimes, container images and options without an effect here raise `NotSimulated` with their name |
 
 ## Installation
 
 ```bash
-pip install "aws-lambda-simulator @ git+https://github.com/phungmanhcuong/aws-lambda-simulator@v0.4.0"
+pip install "aws-lambda-simulator @ git+https://github.com/phungmanhcuong/aws-lambda-simulator@v0.5.0"
 ```
 
 Python 3.10+. The only dependency is `boto3`.
@@ -152,6 +152,7 @@ Held-out scenarios (39 scenarios, 230 calls; the engine was frozen before they w
 | [Comparison](docs/comparison.md) | Agreement with real Lambda, next to moto |
 | [Real Lambda findings](docs/real-lambda-findings.md) | Behaviours of real Lambda that surprised the first version of the engine |
 | [Limits](docs/limits.md) | What is not simulated |
+| [Stories](docs/stories.md) | Tests as Given / When / Then: what the simulator is checked to do |
 
 ## Contributing
 

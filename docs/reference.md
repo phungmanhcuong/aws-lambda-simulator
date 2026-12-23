@@ -3,12 +3,14 @@
 ## `Simulator`
 
 ```python
-Simulator(python=None)
+Simulator(python=None, version="3.12", seed=None, role_can_invoke=False)
 ```
 
 | Member | Meaning |
 |---|---|
 | `python` | The interpreter that runs handlers. Default: the one running the simulator (`sys.executable`) |
+| `version` | The Python runtime of a function that names none: 3.11, 3.12, 3.13 or 3.14 |
+| `seed` | Repeat the same choices when an alias with weights picks a version |
 | `start()` / `stop()` | Begin and end serving Lambda calls; also `with Simulator():`. `stop()` removes the unpacked code |
 | `calls` | The calls served so far: `[(operation name, parameters), ...]` |
 | `engine` | The state (`engine.functions`, `engine.invocations`, `engine.delivered`, `engine.layers`), for assertions in tests |
@@ -51,7 +53,7 @@ Any other operation raises `NotSimulated`.
 | Configuration | the fields and defaults real Lambda returns; `State` / `LastUpdateStatus` in progress in the answer to a change, finished at the next call; `RevisionId` changes as on real Lambda |
 | Validation | retired runtimes, handler pattern, memory bound, reserved environment variables, a zip that cannot be read, a role of another account, `RevisionId` and `CodeSha256` conditions |
 | Versions | numbering, publishing with nothing changed returns the last version, deleting a version an alias uses |
-| Aliases | name rule, routing configuration stored and returned, invoking through an alias |
+| Aliases | name rule, invoking through an alias; with a routing configuration, a share of the invocations runs the other version |
 | Invoke results | JSON of the returned value; bytes returned as they are; `FunctionError: Unhandled` with `errorMessage`, `errorType`, `requestId`, `stackTrace` in the runtime's format with `/var/task/` paths |
 | Start-up errors | `Runtime.HandlerNotFound`, `Runtime.ImportModuleError`, `Runtime.MalformedHandlerName`, `Runtime.UserCodeSyntaxError`, `Runtime.MarshalError` |
 | Timeouts | `Sandbox.Timedout` with Lambda's message after the function's `Timeout` |
