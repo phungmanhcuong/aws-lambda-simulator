@@ -5,6 +5,27 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-23
+
+### Added
+- A weighted alias sends that share of its invocations to its other version. `Simulator(seed=...)` repeats the same
+  choices. Before, every invocation went to `FunctionVersion`.
+- `ListFunctions` reads `MaxItems`, `Marker` and `FunctionVersion="ALL"`; `ListEventSourceMappings` reads `EventSourceArn`.
+
+### Changed
+- An option without an effect here raises `NotSimulated` instead of being ignored: `DeadLetterConfig`, `KMSKeyArn`,
+  `FileSystemConfigs`, `SnapStart`, filters of an event source mapping and others, listed in [limits](docs/limits.md).
+- An unknown value of an option with a fixed list (`InvocationType`, `LogType`, log format and levels, ...) is a
+  `ValidationException`; it was accepted.
+
+### Fixed
+- An ARN that does not name a function or layer is a `ValidationException`. It ended in a Python `IndexError`. Found by
+  altering the recorded requests at random; 31,753 such requests find no Python error now.
+- Calls from several threads are answered one at a time; two could read each other's result.
+- `LoggingConfig` with the JSON format fills in its log levels; `UpdateFunctionCode` checks `Architectures`;
+  `RemovePermission` checks `RevisionId`.
+- [Limits](docs/limits.md) was out of date: function code from S3 and recursion configs are simulated since 0.4.0.
+
 ## [0.4.1] - 2026-12-07
 
 ### Fixed

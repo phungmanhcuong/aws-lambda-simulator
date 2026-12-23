@@ -27,6 +27,8 @@ CI runs the same on Python 3.10, 3.13 and 3.14.
   placeholders `${f1}`, `${f2}`.
 - **Recordings hold no account data.** Function names, account ids and request ids are masked by
   `tests/simlab.py`; `tests/test_real.py` fails on a 12-digit number or an access-key pattern in a fixture.
+- **New tests are stories.** Each tells what a user can rely on, with mockkit's `story` fixture: a one-line docstring, then
+  Given, When and Then. After a change write the document again: `pytest --mockkit-stories=docs/stories.md`.
 - **Nothing gets worse.** `tests/test_real.py` holds a floor per scenario file; a change that lowers one fails.
 - **Outside the scope, refuse.** An unsupported operation or option raises `NotSimulated`; it never returns a guess.
 

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "aws-lambda-simulator"
-version = "0.4.1"
+version = "0.5.0"
 description = "AWS Lambda on your machine for boto3, with the responses and errors of real Lambda: every behaviour is checked against recordings of the real service"
 readme = "README.md"
 license = "Apache-2.0"
@@ -14,7 +14,7 @@ dependencies = ["boto3>=1.36"]
 keywords = ["lambda", "aws", "boto3", "simulator", "emulator", "testing", "mock"]
 
 [project.optional-dependencies]
-test = ["pytest>=7"]
+test = ["pytest>=7", "mockkit @ git+https://github.com/phungmanhcuong/mockkit@v0.8.0"]
 compare = ["moto[awslambda]>=5"]
 
 [project.entry-points.pytest11]
@@ -28,6 +28,10 @@ include = ["lambda_simulator*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# The pytest11 entry point would import the package before pytest-cov starts, so every module-level line
+# would count as uncovered. Here tests/conftest.py loads the fixtures; test_docs still uses the entry point.
+addopts = ["-p", "no:lambda_simulator"]
+mockkit_aws = false
 
 [tool.ruff]
 line-length = 120

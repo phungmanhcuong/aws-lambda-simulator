@@ -29,6 +29,7 @@ LAYER_RUNTIMES = ("nodejs20.x", "python3.14", "provided.al2023", "python3.15", "
                   "dotnet8", "java8.al2023", "java11", "dotnet6", "nodejs18.x", "provided.al2", "java8.al2",
                   "java11.al2023")      # in the order real Lambda lists them (recorded 2026-12-05)
 LAYER_ARN = re.compile(r"arn:(aws[a-zA-Z-]*)?:lambda:[a-z0-9-]+:\d{12}:layer:([a-zA-Z0-9-_]+):([0-9]+)")
+LAYER_NAME = r"(arn:[a-zA-Z0-9-]+:lambda:[a-zA-Z0-9-]+:\d{12}:layer:[a-zA-Z0-9-_]+)|[a-zA-Z0-9-_]+"
 LAYER_RULE = ("Member must satisfy constraint: [Member must have length less than or equal to 2048, Member must have "
               "length greater than or equal to 1, Member must satisfy regular expression pattern: ((arn:(aws[a-zA-Z-]*)?"
               ":lambda:(eusc-)?[a-z]{2}((-gov)|(-iso([a-z]?)))?-[a-z]+-\\d{1}:\\d{12}:layer:[a-zA-Z0-9-_]+:[0-9]+)|"
@@ -122,7 +123,9 @@ class Layers:
 
     @staticmethod
     def _layer_name(ref: str) -> str:
-        return ref.split(":")[6] if ref.startswith("arn:") else ref
+        if not re.fullmatch(LAYER_NAME, ref):
+            raise constraint(ref, "layerName", "Member must satisfy regular expression pattern: " + LAYER_NAME)
+        return ref.split(":")[-1]
 
     def _layer_view(self, name: str, v: dict, listing: bool = False) -> dict:
         if listing:
