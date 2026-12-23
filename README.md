@@ -31,12 +31,13 @@ was copied from what real AWS Lambda returned for the same calls, and those reco
 | 🎯 **Recorded from real Lambda** | Scenarios run on real AWS Lambda, kept as fixtures; the tests replay every one |
 | 🐍 **Your handler really runs** | In a child process: return values, exceptions with Lambda's `errorType` and `stackTrace`, timeouts, log tail |
 | 🏷️ **Versions and aliases** | `$LATEST`, published versions, aliases, qualified names and ARNs, `ExecutedVersion` |
+| 🔗 **Works with the other simulators** | Queues and table streams invoke functions, and boto3 inside a handler reaches the simulated S3, SQS, DynamoDB ([a whole pipeline](docs/recipes.md#a-pipeline-upload-queue-function-table)) |
 | 🚫 **No silent guesses** | Other runtimes, container images and options without an effect here raise `NotSimulated` with their name |
 
 ## Installation
 
 ```bash
-pip install "aws-lambda-simulator @ git+https://github.com/phungmanhcuong/aws-lambda-simulator@v0.5.0"
+pip install "aws-lambda-simulator @ git+https://github.com/phungmanhcuong/aws-lambda-simulator@v0.6.0"
 ```
 
 Python 3.10+. The only dependency is `boto3`.

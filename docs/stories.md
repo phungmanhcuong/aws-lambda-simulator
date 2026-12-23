@@ -3,8 +3,710 @@
 
 | Feature | Scenarios | Cases | ✅ Passed | ❌ Failed | ⏭️ Skipped |
 |---|---:|---:|---:|---:|---:|
+| Agreement with real Lambda | 3 | 47 | 47 | 0 | 0 |
+| Documentation | 5 | 22 | 22 | 0 | 0 |
+| Fixtures and reset | 3 | 3 | 3 | 0 | 0 |
+| Functions and invocations | 9 | 9 | 9 | 0 | 0 |
+| Inside the function's process | 23 | 28 | 28 | 0 | 0 |
 | Nothing is ignored silently | 10 | 22 | 22 | 0 | 0 |
-| **Total** | 10 | 22 | 22 | 0 | 0 |
+| Queues and streams invoke a function | 19 | 55 | 55 | 0 | 0 |
+| The payload of Invoke | 4 | 58 | 58 | 0 | 0 |
+| The simulator in a test | 18 | 20 | 20 | 0 | 0 |
+| boto3 inside a handler | 10 | 11 | 11 | 0 | 0 |
+| **Total** | 104 | 275 | 275 | 0 | 0 |
+
+## Agreement with real Lambda
+
+Every recorded scenario, replayed in the simulator, must give what real AWS Lambda gave (tests/fixtures/real):
+the same outcome of every call, the same response fields and the same values, function names, dates and opaque ids
+aside. A file's floor is its measured share of agreeing scenarios; the base file must agree completely.
+
+### ✅ The simulator answers the recorded scenarios as real Lambda did
+
+- **Given** the scenarios of base.json, as real Lambda answered them for python3.11
+- **When** each scenario is replayed on a fresh simulator
+- **Then** at least 100% of the scenarios agree, in every outcome, field and value
+
+*Steps shown for the example (3.11-base.json).*
+
+| Example | version | name | Result |
+|---|---|---|---|
+| 3.11-base.json | 3.11 | base.json | ✅ |
+| 3.11-features_0_2.json | 3.11 | features_0_2.json | ✅ |
+| 3.11-features_0_3.json | 3.11 | features_0_3.json | ✅ |
+| 3.11-fixes_0_2.json | 3.11 | fixes_0_2.json | ✅ |
+| 3.11-gemini_r1a.json | 3.11 | gemini_r1a.json | ✅ |
+| 3.11-gemini_r1b.json | 3.11 | gemini_r1b.json | ✅ |
+| 3.11-gemini_r2a.json | 3.11 | gemini_r2a.json | ✅ |
+| 3.11-gemini_r2b.json | 3.11 | gemini_r2b.json | ✅ |
+| 3.11-holdout_a.json | 3.11 | holdout_a.json | ✅ |
+| 3.11-holdout_b.json | 3.11 | holdout_b.json | ✅ |
+| 3.11-holdout_r5.json | 3.11 | holdout_r5.json | ✅ |
+| 3.11-more_0_2.json | 3.11 | more_0_2.json | ✅ |
+| 3.11-p4_lam_h1.json | 3.11 | p4_lam_h1.json | ✅ |
+| 3.11-p4_lam_r1a.json | 3.11 | p4_lam_r1a.json | ✅ |
+| 3.11-p4_lam_r1b.json | 3.11 | p4_lam_r1b.json | ✅ |
+| 3.12-base.json | 3.12 | base.json | ✅ |
+| 3.12-features_0_2.json | 3.12 | features_0_2.json | ✅ |
+| 3.12-features_0_3.json | 3.12 | features_0_3.json | ✅ |
+| 3.12-fixes_0_2.json | 3.12 | fixes_0_2.json | ✅ |
+| 3.12-gemini_r1a.json | 3.12 | gemini_r1a.json | ✅ |
+| 3.12-gemini_r1b.json | 3.12 | gemini_r1b.json | ✅ |
+| 3.12-gemini_r2a.json | 3.12 | gemini_r2a.json | ✅ |
+| 3.12-gemini_r2b.json | 3.12 | gemini_r2b.json | ✅ |
+| 3.12-holdout_a.json | 3.12 | holdout_a.json | ✅ |
+| 3.12-holdout_b.json | 3.12 | holdout_b.json | ✅ |
+| 3.12-holdout_r5.json | 3.12 | holdout_r5.json | ✅ |
+| 3.12-more_0_2.json | 3.12 | more_0_2.json | ✅ |
+| 3.12-p4_lam_h1.json | 3.12 | p4_lam_h1.json | ✅ |
+| 3.12-p4_lam_r1a.json | 3.12 | p4_lam_r1a.json | ✅ |
+| 3.12-p4_lam_r1b.json | 3.12 | p4_lam_r1b.json | ✅ |
+| 3.13-base.json | 3.13 | base.json | ✅ |
+| 3.13-features_0_2.json | 3.13 | features_0_2.json | ✅ |
+| 3.13-features_0_3.json | 3.13 | features_0_3.json | ✅ |
+| 3.13-fixes_0_2.json | 3.13 | fixes_0_2.json | ✅ |
+| 3.13-gemini_r1a.json | 3.13 | gemini_r1a.json | ✅ |
+| 3.13-gemini_r1b.json | 3.13 | gemini_r1b.json | ✅ |
+| 3.13-gemini_r2a.json | 3.13 | gemini_r2a.json | ✅ |
+| 3.13-gemini_r2b.json | 3.13 | gemini_r2b.json | ✅ |
+| 3.13-holdout_a.json | 3.13 | holdout_a.json | ✅ |
+| 3.13-holdout_b.json | 3.13 | holdout_b.json | ✅ |
+| 3.13-holdout_r5.json | 3.13 | holdout_r5.json | ✅ |
+| 3.13-more_0_2.json | 3.13 | more_0_2.json | ✅ |
+| 3.13-p4_lam_h1.json | 3.13 | p4_lam_h1.json | ✅ |
+| 3.13-p4_lam_r1a.json | 3.13 | p4_lam_r1a.json | ✅ |
+| 3.13-p4_lam_r1b.json | 3.13 | p4_lam_r1b.json | ✅ |
+
+<details><summary>Details</summary>
+
+- Test: [`tests/test_real.py`](../tests/test_real.py) `test_scenarios_agree_with_real_lambda`
+
+</details>
+
+### ✅ The comparison is no rubber stamp: one changed value or error code is reported
+
+- **Given** the base recordings
+- **When** each is compared with itself, and with copies that have one answer changed
+- **Then** each agrees with itself
+- **Then** every one of more than 80 changes is noticed
+
+<details><summary>Details</summary>
+
+- Test: [`tests/test_real.py`](../tests/test_real.py) `test_the_comparison_can_fail`
+
+</details>
+
+### ✅ The recordings can be public: no account number, access key or function name of the recording account is in them
+
+- **Given** every recording and scenario file
+- **When** they are searched for account data
+- **Then** there is none
+
+<details><summary>Details</summary>
+
+- Test: [`tests/test_real.py`](../tests/test_real.py) `test_fixtures_hold_no_account_data`
+
+</details>
+
+## Documentation
+
+The docs must not drift: links resolve, the README example is the file it shows and prints what the README says,
+generated parts equal what tools/gen_docs.py writes now, and the reference lists the operations the engine has.
+
+### ✅ Every link and image of a page leads somewhere
+
+- **Given** the page README.md
+- **When** its links, anchors and images are followed
+- **Then** none is broken
+
+*Steps shown for the example (README.md).*
+
+| Example | page | Result |
+|---|---|---|
+| README.md | /home/ec2-user/works/labs/2026-12-23-sim-improve/repos/aws-lambda-simulator/README.md | ✅ |
+| CHANGELOG.md | /home/ec2-user/works/labs/2026-12-23-sim-improve/repos/aws-lambda-simulator/CHANGELOG.md | ✅ |
+| CONTRIBUTING.md | /home/ec2-user/works/labs/2026-12-23-sim-improve/repos/aws-lambda-simulator/CONTRIBUTING.md | ✅ |
+| SECURITY.md | /home/ec2-user/works/labs/2026-12-23-sim-improve/repos/aws-lambda-simulator/SECURITY.md | ✅ |
+| docs/comparison.md | /home/ec2-user/works/labs/2026-12-23-sim-improve/repos/aws-lambda-simulator/docs/comparison.md | ✅ |
+| docs/faq.md | /home/ec2-user/works/labs/2026-12-23-sim-improve/repos/aws-lambda-simulator/docs/faq.md | ✅ |
+| docs/getting-started.md | /home/ec2-user/works/labs/2026-12-23-sim-improve/repos/aws-lambda-simulator/docs/getting-started.md | ✅ |
+| docs/how-it-works.md | /home/ec2-user/works/labs/2026-12-23-sim-improve/repos/aws-lambda-simulator/docs/how-it-works.md | ✅ |
+| docs/limits.md | /home/ec2-user/works/labs/2026-12-23-sim-improve/repos/aws-lambda-simulator/docs/limits.md | ✅ |
+| docs/migrating.md | /home/ec2-user/works/labs/2026-12-23-sim-improve/repos/aws-lambda-simulator/docs/migrating.md | ✅ |
+| docs/real-lambda-findings.md | /home/ec2-user/works/labs/2026-12-23-sim-improve/repos/aws-lambda-simulator/docs/real-lambda-findings.md | ✅ |
+| docs/recipes.md | /home/ec2-user/works/labs/2026-12-23-sim-improve/repos/aws-lambda-simulator/docs/recipes.md | ✅ |
+| docs/reference.md | /home/ec2-user/works/labs/2026-12-23-sim-improve/repos/aws-lambda-simulator/docs/reference.md | ✅ |
+| docs/related.md | /home/ec2-user/works/labs/2026-12-23-sim-improve/repos/aws-lambda-simulator/docs/related.md | ✅ |
+| docs/stories.md | /home/ec2-user/works/labs/2026-12-23-sim-improve/repos/aws-lambda-simulator/docs/stories.md | ✅ |
+| docs/versions.md | /home/ec2-user/works/labs/2026-12-23-sim-improve/repos/aws-lambda-simulator/docs/versions.md | ✅ |
+
+<details><summary>Details</summary>
+
+- Test: [`tests/test_docs.py`](../tests/test_docs.py) `test_links_and_images_resolve`
+
+</details>
+
+### ✅ A reader who copies the README example gets the output the README shows
+
+- **Given** the README's example and the output it shows
+- **When** the example file is run
+- **Then** the example in the README is that file
+- **Then** it runs and prints what the README shows
+
+<details><summary>Details</summary>
+
+- Test: [`tests/test_docs.py`](../tests/test_docs.py) `test_readme_example_is_the_file_and_prints_what_the_readme_shows`
+
+</details>
+
+### ✅ A generated page shows the current numbers
+
+- **Given** comparison.md as committed
+- **When** tools/gen_docs.py writes it again
+- **Then** nothing changes
+
+*Steps shown for the example (docs/comparison.md).*
+
+| Example | path | Result |
+|---|---|---|
+| docs/comparison.md | /home/ec2-user/works/labs/2026-12-23-sim-improve/repos/aws-lambda-simulator/docs/comparison.md | ✅ |
+| README.md | /home/ec2-user/works/labs/2026-12-23-sim-improve/repos/aws-lambda-simulator/README.md | ✅ |
+
+<details><summary>Details</summary>
+
+- Test: [`tests/test_docs.py`](../tests/test_docs.py) `test_generated_docs_are_up_to_date`
+
+</details>
+
+### ✅ The reference neither promises an operation that is missing nor hides one that works
+
+- **Given** the operations the engine has
+- **When** the operations named in docs/reference.md are collected
+- **Then** both lists are the same
+
+<details><summary>Details</summary>
+
+- Test: [`tests/test_docs.py`](../tests/test_docs.py) `test_reference_lists_exactly_the_operations_the_engine_has`
+
+</details>
+
+### ✅ Every Python example in a guide works as copied
+
+- **Given** the Python blocks of docs/getting-started.md
+- **When** they are run in order (test blocks with pytest)
+- **Then** none of them fails
+
+*Steps shown for the example (docs/getting-started.md).*
+
+| Example | page | Result |
+|---|---|---|
+| docs/getting-started.md | docs/getting-started.md | ✅ |
+| docs/recipes.md | docs/recipes.md | ✅ |
+
+<details><summary>Details</summary>
+
+- Test: [`tests/test_docs.py`](../tests/test_docs.py) `test_every_python_block_runs`
+
+</details>
+
+## Fixtures and reset
+
+The helpers for tests: reset and the pytest fixtures.
+
+### ✅ reset() empties the simulator between two parts of a test
+
+- **Given** a simulator with a function
+- **When** it is reset
+- **Then** neither calls nor functions are left
+
+<details><summary>Details</summary>
+
+- Test: [`tests/test_extras.py`](../tests/test_extras.py) `test_reset_drops_functions_and_calls`
+
+</details>
+
+### ✅ The fixtures lambda_client and lambda_simulator belong together
+
+- **Given** a function created through lambda_client
+- **When** it is invoked
+- **Then** it answers, and lambda_simulator has seen the calls
+
+<details><summary>Details</summary>
+
+- Test: [`tests/test_extras.py`](../tests/test_extras.py) `test_fixtures`
+
+</details>
+
+### ✅ A test never uses the credentials of the developer's shell
+
+- **Given** a shell with credentials
+- **When** a test asks for lambda_client
+- **Then** the client has dummy ones
+
+<details><summary>Details</summary>
+
+- Test: [`tests/test_extras.py`](../tests/test_extras.py) `test_lambda_client_has_the_dummy_credentials_of_the_environment`
+
+</details>
+
+## Functions and invocations
+
+The simulator as code uses it: functions are created, invoked and inspected through boto3.
+
+### ✅ The handler runs with its event, a context object and its environment variables
+
+- **Given** a function that uses all three
+- **When** it is invoked with n = 21
+- **Then** the answer shows each of them, and no error
+
+<details><summary>Details</summary>
+
+- Test: [`tests/test_api.py`](../tests/test_api.py) `test_handler_gets_event_context_and_environment`
+
+</details>
+
+### ✅ A handler in a package can import its neighbours
+
+- **Given** a function whose handler is app.main.handler and uses app.util
+- **When** it is invoked with 4
+- **Then** the answer is 8
+
+<details><summary>Details</summary>
+
+- Test: [`tests/test_api.py`](../tests/test_api.py) `test_packages_and_modules_in_the_zip`
+
+</details>
+
+### ✅ LogType Tail returns the log of the invocation
+
+- **Given** a function that prints
+- **When** it is invoked with LogType=Tail
+- **Then** the log has the printed line between START and REPORT
+
+<details><summary>Details</summary>
+
+- Test: [`tests/test_api.py`](../tests/test_api.py) `test_log_tail_holds_what_the_handler_printed`
+
+</details>
+
+### ✅ A test can check that code under test started a function
+
+- **Given** a function
+- **When** it is invoked as an Event
+- **Then** the answer is 202, and the simulator kept the invocation
+
+<details><summary>Details</summary>
+
+- Test: [`tests/test_api.py`](../tests/test_api.py) `test_asynchronous_invocations_are_kept_for_assertions`
+
+</details>
+
+### ✅ Errors are the exception classes of the boto3 client
+
+- **Given** no functions
+- **When** a missing function is read
+- **Then** it is ResourceNotFoundException
+- **When** a function is created twice
+- **Then** it is ResourceConflictException
+- **When** its code is replaced by something that is no zip
+- **Then** it is InvalidParameterValueException
+
+<details><summary>Details</summary>
+
+- Test: [`tests/test_api.py`](../tests/test_api.py) `test_modeled_exceptions`
+
+</details>
+
+### ✅ Each test starts empty, even with a client made earlier
+
+- **Given** a client, and a function made in one simulator
+- **When** the client is used in another simulator
+- **Then** there are no functions
+
+<details><summary>Details</summary>
+
+- Test: [`tests/test_api.py`](../tests/test_api.py) `test_two_simulators_do_not_share_state`
+
+</details>
+
+### ✅ Another runtime, or an operation that is not simulated, never returns a guess
+
+- **Given** a simulator
+- **When** a Node.js function is created
+- **Then** NotSimulated names the runtime
+- **When** a code signing config is created
+- **Then** NotSimulated names the operation
+
+<details><summary>Details</summary>
+
+- Test: [`tests/test_api.py`](../tests/test_api.py) `test_outside_the_scope_says_so`
+
+</details>
+
+### ✅ An Event invocation that fails is retried, then its record goes to the OnFailure destination
+
+- **Given** a function that always fails, with one retry and a destination for failures
+- **When** it is invoked as an Event
+- **Then** it was accepted and ran twice
+- **Then** the destination got one record with the request, the error and the count
+
+<details><summary>Details</summary>
+
+- Test: [`tests/test_api.py`](../tests/test_api.py) `test_asynchronous_invocation_retries_and_destination`
+
+</details>
+
+### ✅ As on real Lambda: module state and /tmp stay between invocations; a configuration change starts afresh
+
+- **Given** a function that counts its invocations in a global variable and in /tmp
+- **When** it is invoked three times
+- **Then** both counts go up
+- **When** its configuration is changed
+- **Then** both start again
+
+<details><summary>Details</summary>
+
+- Test: [`tests/test_api.py`](../tests/test_api.py) `test_warm_environment_keeps_module_state_and_tmp`
+
+</details>
+
+## Inside the function's process
+
+The parts of the child-process bootstrap, called in this process: the traceback as the runtime prints it, the
+result as the runtime writes it, the context object, and the /var/task, /opt and /tmp mounts.
+
+### ✅ A stack trace shows the function's files where Lambda has them
+
+- **Given** an error raised two calls deep in handler.py
+- **When** its traceback is written
+- **Then** both frames are there, under /var/task
+
+<details><summary>Details</summary>
+
+- Test: [`tests/test_bootstrap.py`](../tests/test_bootstrap.py) `test_user_frames_shows_only_the_functions_files_under_var_task`
+
+</details>
+
+### ✅ Frames of the simulator or the standard library are not shown
+
+- **Given** an error in a file elsewhere, and one in a file under /var/task
+- **Then** the first has no frames
+- **Then** the second has one
+
+<details><summary>Details</summary>
+
+- Test: [`tests/test_bootstrap.py`](../tests/test_bootstrap.py) `test_user_frames_keeps_var_task_paths_and_drops_everything_else`
+
+</details>
+
+### ✅ A deep recursion does not fill the answer
+
+- **Given** an error raised 5 calls deep in a recursion
+- **When** its traceback is written
+- **Then** the repeated line is shown three times, then counted
+
+*Steps shown for the example (5-  [Previous line repeated 1 more time]\n).*
+
+| Example | depth | count | Result |
+|---|---|---|---|
+| 5-  [Previous line repeated 1 more time]\n | 5 |   [Previous line repeated 1 more time]  | ✅ |
+| 10-  [Previous line repeated 6 more times]\n | 10 |   [Previous line repeated 6 more times]  | ✅ |
+
+<details><summary>Details</summary>
+
+- Test: [`tests/test_bootstrap.py`](../tests/test_bootstrap.py) `test_user_frames_counts_a_recursion_as_python_does`
+
+</details>
+
+### ✅ Files of a layer are shown under /opt
+
+- **Given** a layer with python/lib.py, whose function raises
+- **Then** the layer's local file is shown under /opt, with its source line
+- **Then** so is the same file seen through /opt
+- **Then** a file the layer does not have is not shown
+
+<details><summary>Details</summary>
+
+- Test: [`tests/test_bootstrap.py`](../tests/test_bootstrap.py) `test_user_frames_shows_a_layers_file_under_opt`
+
+</details>
+
+### ✅ A Decimal keeps its digits; NaN and Infinity are bare words
+
+- **Given** a handler that returns {'price': Decimal('1.10'), 'big': Decimal('12345678901234567890.5')}
+- **When** the result is written
+- **Then** it is {"price": 1.10, "big": 12345678901234567890.5}
+
+*Steps shown for the example (decimals).*
+
+| Example | value | text | Result |
+|---|---|---|---|
+| decimals | {'price': Decimal('1.10'), 'big': Decimal('12345678901234567890.5')} | {"price": 1.10, "big": 12345678901234567890.5} | ✅ |
+| small-decimal | [Decimal('0E-8'), 'text', None] | [0E-8, "text", null] | ✅ |
+| nan-and-infinity | [nan, inf, -inf] | [NaN, Infinity, -Infinity] | ✅ |
+
+<details><summary>Details</summary>
+
+- Test: [`tests/test_bootstrap.py`](../tests/test_bootstrap.py) `test_encode_writes_numbers_as_the_runtime_does`
+
+</details>
+
+### ✅ A named tuple keeps its field names
+
+- **Given** a named tuple with a tuple in it
+- **When** it is written
+- **Then** it is an object with a list
+
+<details><summary>Details</summary>
+
+- Test: [`tests/test_bootstrap.py`](../tests/test_bootstrap.py) `test_encode_writes_a_namedtuple_as_an_object_and_a_tuple_as_a_list`
+
+</details>
+
+### ✅ The runtimes differ in how they write é
+
+- **Given** a runtime that writes UTF-8
+- **When** é is written
+- **Then** it is "é"
+
+*Steps shown for the example (3.12-and-later).*
+
+| Example | ascii_only | text | Result |
+|---|---|---|---|
+| 3.12-and-later | False | "é" | ✅ |
+| 3.11 | True | "\u00e9" | ✅ |
+
+<details><summary>Details</summary>
+
+- Test: [`tests/test_bootstrap.py`](../tests/test_bootstrap.py) `test_encode_escapes_non_ascii_text_only_on_python311`
+
+</details>
+
+### ✅ The same list twice is fine; a value inside itself is not
+
+- **Given** a list used twice, and a dictionary that holds itself
+- **Then** the list is written twice
+- **When** the dictionary is written
+- **Then** it is a circular reference
+
+<details><summary>Details</summary>
+
+- Test: [`tests/test_bootstrap.py`](../tests/test_bootstrap.py) `test_encode_refuses_a_circular_value_but_not_a_repeated_one`
+
+</details>
+
+### ✅ A set is no JSON
+
+- **Given** a dictionary with a set
+- **When** it is written
+- **Then** it is a TypeError
+
+<details><summary>Details</summary>
+
+- Test: [`tests/test_bootstrap.py`](../tests/test_bootstrap.py) `test_encode_refuses_what_json_cannot_hold`
+
+</details>
+
+### ✅ The context object has what a handler can ask it
+
+- **Given** a context with 3 seconds left
+- **Then** it names function, version, memory, ARN, request and log
+- **Then** client context and identity are empty
+- **Then** the time left counts down to 0, never below
+- **When** the handler logs a text and a number through it
+- **Then** both are printed, without line breaks
+
+<details><summary>Details</summary>
+
+- Test: [`tests/test_bootstrap.py`](../tests/test_bootstrap.py) `test_context_holds_the_functions_identity_and_the_time_left`
+
+</details>
+
+### ✅ What a mobile app sends as client context reaches the handler
+
+- **Given** a client context with custom values, an environment and a client
+- **When** the context is made
+- **Then** all three are there
+- **Then** a client that is no object is left out
+
+<details><summary>Details</summary>
+
+- Test: [`tests/test_bootstrap.py`](../tests/test_bootstrap.py) `test_context_reads_the_client_context`
+
+</details>
+
+### ✅ Paths of Lambda lead to local folders; every other path stays
+
+- **Given** /var/task and /tmp mapped to local folders
+- **Then** the folder and what is in it are mapped, as text, bytes and Path
+- **Then** a longer name, a folder that is not mapped and a file descriptor stay
+
+<details><summary>Details</summary>
+
+- Test: [`tests/test_bootstrap.py`](../tests/test_bootstrap.py) `test_real_path_maps_what_is_under_a_mount`
+
+</details>
+
+### ✅ On Linux the local folders live under /tmp, itself a mount: their own paths must not be mapped once more
+
+- **Given** local folders that are under /tmp
+- **Then** paths in them stay
+- **Then** other paths under /tmp are mapped, also one whose name only starts the same
+
+<details><summary>Details</summary>
+
+- Test: [`tests/test_bootstrap.py`](../tests/test_bootstrap.py) `test_real_path_keeps_a_path_already_in_a_local_folder`
+
+</details>
+
+### ✅ A handler finds its files where Lambda has them
+
+- **Given** a function's process with code, a layer and /tmp
+- **When** it reads /var/task/data.txt
+- **Then** it gets the file of the code folder
+- **Then** folders are listed, files are found, and the working directory is /var/task
+- **Then** os.open works as well
+
+<details><summary>Details</summary>
+
+- Test: [`tests/test_bootstrap.py`](../tests/test_bootstrap.py) `test_mounted_files_are_read_from_the_local_folders`
+
+</details>
+
+### ✅ Code that writes beside itself works on a laptop and fails on Lambda; it fails here too
+
+- **Given** a function's process
+- **When** it writes a new file to /var/task
+- **Then** the file system is read-only
+- **When** it appends to a file of the layer
+- **Then** the file system is read-only
+- **When** it creates a file with os.open
+- **Then** the file system is read-only
+- **When** it removes a file
+- **Then** the file system is read-only
+- **When** it makes a folder in /opt
+- **Then** the file system is read-only
+- **Then** the code folder is as it was
+
+<details><summary>Details</summary>
+
+- Test: [`tests/test_bootstrap.py`](../tests/test_bootstrap.py) `test_var_task_and_opt_are_read_only`
+
+</details>
+
+### ✅ /tmp can be written, and is not the /tmp of the machine
+
+- **Given** a function's process
+- **When** it writes a file to /tmp and moves it into a new folder
+- **Then** the file is in the environment's own folder, which tempfile uses too
+- **When** it removes both
+- **Then** the folder is empty
+
+<details><summary>Details</summary>
+
+- Test: [`tests/test_bootstrap.py`](../tests/test_bootstrap.py) `test_tmp_is_the_environments_own_folder`
+
+</details>
+
+### ✅ __file__ and stack traces show the paths Lambda shows
+
+- **Given** a module and a package in the code, and a module in the layer
+- **When** they are imported
+- **Then** their files are under /var/task and /opt
+- **When** a function of the module raises
+- **Then** the trace has that path and the source line
+
+<details><summary>Details</summary>
+
+- Test: [`tests/test_bootstrap.py`](../tests/test_bootstrap.py) `test_modules_are_imported_under_their_lambda_paths`
+
+</details>
+
+### ✅ module.function names the handler
+
+- **Given** a module lb_ok with a function handler
+- **When** lb_ok.handler is loaded
+- **Then** it is that function
+
+<details><summary>Details</summary>
+
+- Test: [`tests/test_bootstrap.py`](../tests/test_bootstrap.py) `test_load_handler_gives_the_function`
+
+</details>
+
+### ✅ Each way a handler cannot be loaded has the runtime's own error
+
+- **Given** a module with a syntax error, one that raises, and one without a handler
+- **Then** a name without a dot is malformed
+- **Then** the syntax error is shown with its line
+- **Then** a missing module cannot be imported
+- **Then** what the module raises is shown with the frames of the import
+- **Then** a module without the function says so
+
+<details><summary>Details</summary>
+
+- Test: [`tests/test_bootstrap.py`](../tests/test_bootstrap.py) `test_load_handler_answers_with_the_runtimes_init_errors`
+
+</details>
+
+### ✅ An event that Python cannot read is refused with the runtime's words
+
+- **Given** the event b'{'
+- **When** Python reads it
+- **Then** the message is 'Expecting property name enclosed in double quotes: line 1 column 2 (char 1)'
+
+*Steps shown for the example (open).*
+
+| Example | raw | message | Result |
+|---|---|---|---|
+| open | b'{' | Expecting property name enclosed in double quotes: line 1 column 2 (char 1) | ✅ |
+| two-values | b'{}\n[1,\n 2]' | Extra data: line 2 column 1 - line 3 column 4 (char 3 - 10) | ✅ |
+
+<details><summary>Details</summary>
+
+- Test: [`tests/test_bootstrap.py`](../tests/test_bootstrap.py) `test_unmarshal_message_names_what_is_wrong_with_the_event`
+
+</details>
+
+### ✅ A result is JSON, or bytes as they are, or an error when it is neither
+
+- **Given** results that are a dictionary, bytes and a set
+- **When** they are sent
+- **Then** the first two arrive, as JSON and as base64
+- **Then** the set is a marshal error
+
+<details><summary>Details</summary>
+
+- Test: [`tests/test_bootstrap.py`](../tests/test_bootstrap.py) `test_send_result_sends_json_bytes_or_a_marshal_error`
+
+</details>
+
+### ✅ A full disk is an error of the invocation, not a silent end
+
+- **Given** a result that cannot be written
+- **When** it is sent
+- **Then** a marshal error is sent instead
+
+<details><summary>Details</summary>
+
+- Test: [`tests/test_bootstrap.py`](../tests/test_bootstrap.py) `test_send_result_reports_a_result_file_that_cannot_be_written`
+
+</details>
+
+### ✅ Folders, import path and C library are those of Lambda, and the simulator's own variables are hidden
+
+- **Given** a process with the simulator's variables for python3.13 and a layer
+- **When** it enters the environment
+- **Then** the variables are returned and not visible to the handler
+- **Then** code, layer and /tmp are mapped, and the working directory is the code
+- **Then** modules are looked up in Lambda's order
+- **Then** the C library is glibc
+
+<details><summary>Details</summary>
+
+- Test: [`tests/test_bootstrap.py`](../tests/test_bootstrap.py) `test_enter_environment_makes_the_process_look_like_lambda`
+
+</details>
 
 ## Nothing is ignored silently
 
@@ -25,8 +727,8 @@ What a request may say, and what happens to an option that is not simulated.
 | update_function_configuration-SnapStart | update_function_configuration | {'SnapStart': {'ApplyOn': 'PublishedVersions'}} | ✅ |
 | update_function_configuration-VpcConfig | update_function_configuration | {'VpcConfig': {'SubnetIds': ['subnet-1']}} | ✅ |
 | invoke-TenantId | invoke | {'TenantId': 't'} | ✅ |
-| create_event_source_mapping-EventSourceArn-FilterCriteria | create_event_source_mapping | {'EventSourceArn': 'arn:aws:sqs:ap-southeast-1:123456789012:jobs', 'FilterCriteria': {'Filters': [{'Pattern': '{}'}]}} | ✅ |
-| create_event_source_mapping-EventSourceArn-Enabled | create_event_source_mapping | {'EventSourceArn': 'arn:aws:sqs:ap-southeast-1:123456789012:jobs', 'Enabled': False} | ✅ |
+| create_event_source_mapping-EventSourceArn-ScalingConfig | create_event_source_mapping | {'EventSourceArn': 'arn:aws:sqs:ap-southeast-1:123456789012:jobs', 'ScalingConfig': {'MaximumConcurrency': 2}} | ✅ |
+| create_event_source_mapping-EventSourceArn-DestinationConfig | create_event_source_mapping | {'EventSourceArn': 'arn:aws:sqs:ap-southeast-1:123456789012:jobs', 'DestinationConfig': {'OnFailure': {'Destination': 'arn:aws:sqs:ap-southeast-1:123456789012:jobs'}}} | ✅ |
 
 <details><summary>Details</summary>
 
@@ -60,7 +762,7 @@ What a request may say, and what happens to an option that is not simulated.
 | invoke-params1-logType | invoke | {'LogType': 'Head'} | logType | ✅ |
 | update_function_configuration-params2-loggingConfig.logFormat | update_function_configuration | {'LoggingConfig': {'LogFormat': 'XML'}} | loggingConfig.logFormat | ✅ |
 | update_function_configuration-params3-tracingConfig.mode | update_function_configuration | {'TracingConfig': {'Mode': 'On'}} | tracingConfig.mode | ✅ |
-| update_function_code-params4-architectures | update_function_code | {'ZipFile': b'PK\x03\x04\x14\x00\x00\x00\x00\x00\x02d\x97]v\xa1[G\x05\x00\x00\x00\x05\x00\x00\x00\x06\x00\x00\x00app.pyx = 1PK\x01\x02\x14\x03\x14\x00\x00\x00\x00\x00\x02d\x97]v\xa1[G\x05\x00\x00\x00\x05\x00\x00\x00\x06\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x80\x01\x00\x00\x00\x00app.pyPK\x05\x06\x00\x00\x00\x00\x01\x00\x01\x004\x00\x00\x00)\x00\x00\x00\x00\x00', 'Architectures': ['i386']} | architectures | ✅ |
+| update_function_code-params4-architectures | update_function_code | {'ZipFile': b'PK\x03\x04\x14\x00\x00\x00\x00\x00\x8ej\x97]v\xa1[G\x05\x00\x00\x00\x05\x00\x00\x00\x06\x00\x00\x00app.pyx = 1PK\x01\x02\x14\x03\x14\x00\x00\x00\x00\x00\x8ej\x97]v\xa1[G\x05\x00\x00\x00\x05\x00\x00\x00\x06\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x80\x01\x00\x00\x00\x00app.pyPK\x05\x06\x00\x00\x00\x00\x01\x00\x01\x004\x00\x00\x00)\x00\x00\x00\x00\x00', 'Architectures': ['i386']} | architectures | ✅ |
 
 <details><summary>Details</summary>
 
@@ -160,5 +862,849 @@ What a request may say, and what happens to an option that is not simulated.
 <details><summary>Details</summary>
 
 - Test: [`tests/test_checks.py`](../tests/test_checks.py) `test_threads_get_their_own_answers`
+
+</details>
+
+## Queues and streams invoke a function
+
+Event source mappings: a queue or a table's stream invokes a function when the test calls `sim.poll()`.
+
+### ✅ The function gets the message in Lambda's event format, and the message leaves the queue
+
+- **Given** a queue with a message, and a function mapped to it
+- **When** the test calls sim.poll()
+- **Then** one batch with one record was delivered
+- **Then** the record has the fields of a real one
+- **Then** the queue is empty, and another poll does nothing
+
+<details><summary>Details</summary>
+
+- Test: [`tests/test_sources.py`](../tests/test_sources.py) `test_a_message_invokes_the_function`
+
+</details>
+
+### ✅ Retries and the dead-letter queue can be tested without waiting: the queue's clock is moved
+
+- **Given** a queue that gives a message two attempts before its dead-letter queue, and a function that fails
+- **When** the queue is polled
+- **Then** the batch failed and the message is hidden, so another poll finds nothing
+- **When** its visibility timeout ends and it is polled again
+- **When** the timeout ends once more
+- **Then** the message is in the dead-letter queue
+
+<details><summary>Details</summary>
+
+- Test: [`tests/test_sources.py`](../tests/test_sources.py) `test_a_failed_message_comes_back_and_ends_in_the_dead_letter_queue`
+
+</details>
+
+### ✅ With ReportBatchItemFailures one bad message does not bring back the good ones
+
+- **Given** a function that reports which messages failed
+- **When** a batch with one bad message is delivered
+- **Then** only that one is still in the queue
+
+<details><summary>Details</summary>
+
+- Test: [`tests/test_sources.py`](../tests/test_sources.py) `test_only_the_reported_messages_stay`
+
+</details>
+
+### ✅ An answer that Lambda cannot read counts as a failure of the whole batch; an empty one as success
+
+- **Given** a function that reports failures and answers {}
+- **When** two messages are delivered
+- **Then** 0 messages stay
+
+*Steps shown for the example ({}-0).*
+
+| Example | answer | left | Result |
+|---|---|---|---|
+| {}-0 | {} | 0 | ✅ |
+| null-0 | null | 0 | ✅ |
+| {"batchItemFailures": []}-0 | {"batchItemFailures": []} | 0 | ✅ |
+| {"batchItemFailures": null}-0 | {"batchItemFailures": null} | 0 | ✅ |
+| {"batchItemFailures": [{"itemIdentifier": ""}]}-2 | {"batchItemFailures": [{"itemIdentifier": ""}]} | 2 | ✅ |
+| {"batchItemFailures": [{"itemIdentifier": "unknown"}]}-2 | {"batchItemFailures": [{"itemIdentifier": "unknown"}]} | 2 | ✅ |
+| {"batchItemFailures": ["x"]}-2 | {"batchItemFailures": ["x"]} | 2 | ✅ |
+| "text"-2 | "text" | 2 | ✅ |
+
+<details><summary>Details</summary>
+
+- Test: [`tests/test_sources.py`](../tests/test_sources.py) `test_what_a_report_means`
+
+</details>
+
+### ✅ A batch holds at most BatchSize messages; above 10 they are collected by several receives
+
+- **Given** 25 messages and a batch size of 10
+- **When** the queue is polled
+- **Then** the function was invoked with 10, 10 and 5
+- **When** the batch size is raised to 20, and 25 more messages are polled
+- **Then** the function was invoked with 20 and 5
+
+<details><summary>Details</summary>
+
+- Test: [`tests/test_sources.py`](../tests/test_sources.py) `test_batches`
+
+</details>
+
+### ✅ The function sees only the messages it asked for. The others are deleted, as Lambda does
+
+- **Given** a mapping that filters on the body
+- **When** the queue is polled
+- **Then** one message was delivered and none is left
+- **When** the filter is removed
+- **Then** every message is delivered
+
+<details><summary>Details</summary>
+
+- Test: [`tests/test_sources.py`](../tests/test_sources.py) `test_a_filter_drops_what_it_does_not_match`
+
+</details>
+
+### ✅ While a mapping is disabled its messages wait
+
+- **Given** a disabled mapping and a message
+- **Then** nothing is delivered
+- **When** it is enabled
+- **Then** the message is delivered
+- **When** the mapping is deleted and a message sent
+- **Then** nothing is delivered
+
+<details><summary>Details</summary>
+
+- Test: [`tests/test_sources.py`](../tests/test_sources.py) `test_a_mapping_can_be_switched_off`
+
+</details>
+
+### ✅ Reserved concurrency 0 stops the processing without losing messages
+
+- **Given** a function with reserved concurrency 0
+- **When** the queue is polled
+- **Then** the message is still there
+
+<details><summary>Details</summary>
+
+- Test: [`tests/test_sources.py`](../tests/test_sources.py) `test_a_throttled_function_leaves_the_messages`
+
+</details>
+
+### ✅ The function gets the change with the item before and after, in Lambda's event format
+
+- **Given** a table that has an item, and a function mapped to its stream from now on
+- **When** an item is added and removed, and the stream polled
+- **Then** one batch tells both changes, in order, and nothing about the earlier item
+- **Then** the same changes are not delivered again
+
+<details><summary>Details</summary>
+
+- Test: [`tests/test_sources.py`](../tests/test_sources.py) `test_a_change_in_a_table_invokes_the_function`
+
+</details>
+
+### ✅ TRIM_HORIZON also delivers what was written before the mapping; batches keep the order
+
+- **Given** a table with three items, and a mapping from the start of its stream with batches of two
+- **When** the stream is polled
+- **Then** the function was invoked with two changes, then one
+
+<details><summary>Details</summary>
+
+- Test: [`tests/test_sources.py`](../tests/test_sources.py) `test_the_whole_stream_from_its_start`
+
+</details>
+
+### ✅ A stream keeps its order: what follows a failed batch waits until it succeeds or its retries are used up
+
+- **Given** a function that fails for one item, with one retry
+- **When** the stream is polled
+- **Then** the bad change failed and the good one waits
+- **When** it is polled again
+- **Then** the bad change failed for the last time, and the good one was delivered
+
+<details><summary>Details</summary>
+
+- Test: [`tests/test_sources.py`](../tests/test_sources.py) `test_a_failed_batch_holds_the_stream`
+
+</details>
+
+### ✅ With ReportBatchItemFailures the changes before the first failure are not delivered again
+
+- **Given** a function that reports the change of one item as failed
+- **When** the stream is polled twice
+- **Then** the second batch starts with the failed change
+
+<details><summary>Details</summary>
+
+- Test: [`tests/test_sources.py`](../tests/test_sources.py) `test_a_reported_change_restarts_the_batch_from_there`
+
+</details>
+
+### ✅ A mistake shows when the mapping is created, not as messages that never arrive
+
+- **Given** a function and a queue
+- **When** the mapping is created
+- **Then** it is refused
+
+*Steps shown for the example (no-queue).*
+
+| Example | settings | message | Result |
+|---|---|---|---|
+| no-queue | {'EventSourceArn': 'arn:aws:sqs:us-east-1:123456789012:jobs-2'} | NonExistentQueue | ✅ |
+| no-window | {'BatchSize': 11} | batch window in seconds must be greater than 0 | ✅ |
+| fifo | {'EventSourceArn': 'arn:aws:sqs:us-east-1:123456789012:jobs.fifo', 'BatchSize': 11} | FIFO | ✅ |
+| response-type | {'FunctionResponseTypes': ['All']} | ReportBatchItemFailures | ✅ |
+| retries-of-a-queue | {'MaximumRetryAttempts': 1} | MaximumRetryAttempts | ✅ |
+| many-filters | {'FilterCriteria': {'Filters': [{'Pattern': '{}'}, {'Pattern': '{}'}, {'Pattern': '{}'}, {'Pattern': '{}'}, {'Pattern': '{}'}, {'Pattern': '{}'}]}} | maximum of 5 filters | ✅ |
+| bad-filter | {'FilterCriteria': {'Filters': [{'Pattern': 'kind=order'}]}} | Invalid filter pattern | ✅ |
+| position | {'EventSourceArn': 'stream', 'StartingPosition': 'AT_TIMESTAMP'} | starting position | ✅ |
+| no-stream | {'EventSourceArn': 'stream-2', 'StartingPosition': 'LATEST'} | Stream not found | ✅ |
+
+<details><summary>Details</summary>
+
+- Test: [`tests/test_sources.py`](../tests/test_sources.py) `test_a_mapping_lambda_refuses`
+
+</details>
+
+### ✅ Otherwise a second worker would get a message the first is still working on
+
+- **Given** a function that may run for 60 seconds, and a queue that hides messages for 30
+- **When** the queue is mapped to it
+- **Then** it is refused
+
+<details><summary>Details</summary>
+
+- Test: [`tests/test_sources.py`](../tests/test_sources.py) `test_a_queue_must_hide_a_message_as_long_as_the_function_runs`
+
+</details>
+
+### ✅ A queue is mapped to a function once
+
+- **Given** a mapping
+- **When** it is created again
+- **Then** it is a conflict
+
+<details><summary>Details</summary>
+
+- Test: [`tests/test_sources.py`](../tests/test_sources.py) `test_the_same_mapping_twice`
+
+</details>
+
+### ✅ Kinesis and Kafka are named as what is missing
+
+- **Given** a function
+- **When** a Kinesis stream is mapped to it
+- **Then** NotSimulated is raised
+
+<details><summary>Details</summary>
+
+- Test: [`tests/test_sources.py`](../tests/test_sources.py) `test_a_source_that_is_not_simulated`
+
+</details>
+
+### ✅ poll() cannot guess where the queues are
+
+- **Given** a simulator made without sqs=, with a mapping
+- **When** the test calls poll()
+- **Then** the error says what to pass
+- **When** the simulator is reset
+- **Then** there is nothing to poll
+
+<details><summary>Details</summary>
+
+- Test: [`tests/test_sources.py`](../tests/test_sources.py) `test_poll_without_a_queue_simulator`
+
+</details>
+
+### ✅ Each rule of a filter pattern, with a record that matches it and one that does not
+
+- **Given** the pattern {"a": ["x", "y"]}
+- **Then** {'a': 'y'} matches
+- **Then** {'a': 'z'} does not
+
+*Steps shown for the example (a-a-a0).*
+
+| Example | pattern | yes | no | Result |
+|---|---|---|---|---|
+| a-a-a0 | {'a': ['x', 'y']} | {'a': 'y'} | {'a': 'z'} | ✅ |
+| a-a-a1 | {'a': [None]} | {'a': None} | {'a': ''} | ✅ |
+| a-a-a2 | {'a': [1]} | {'a': 1.0} | {'a': '1'} | ✅ |
+| a-a-a3 | {'a': [True]} | {'a': True} | {'a': 1} | ✅ |
+| a-a-a4 | {'a': [{'prefix': 'x'}]} | {'a': 'xy'} | {'a': 5} | ✅ |
+| a-a-a5 | {'a': [{'suffix': 'y'}]} | {'a': 'xy'} | {'a': 'yx'} | ✅ |
+| a-a-a6 | {'a': [{'equals-ignore-case': 'X'}]} | {'a': 'x'} | {'a': 'y'} | ✅ |
+| a-a-a7 | {'a': [{'anything-but': ['x']}]} | {'a': 'y'} | {'a': 'x'} | ✅ |
+| a-a-a8 | {'a': [{'numeric': ['>', 1, '<=', 5]}]} | {'a': 5} | {'a': 1} | ✅ |
+| a-none-a | {'a': [{'exists': False}]} | {} | {'a': 1} | ✅ |
+| a-a-a9 | {'a': {'b': ['x']}} | {'a': {'b': ['w', 'x']}} | {'a': 'x'} | ✅ |
+| $or-b-c | {'$or': [{'a': ['x']}, {'b': ['x']}]} | {'b': 'x'} | {'c': 'x'} | ✅ |
+| body-body-body | {'body': ['text']} | {'body': 'text'} | {'body': '{"a": 1}'} | ✅ |
+
+<details><summary>Details</summary>
+
+- Test: [`tests/test_sources.py`](../tests/test_sources.py) `test_filter_rules`
+
+</details>
+
+### ✅ A rule this simulator cannot match is refused, not skipped
+
+- **Given** the pattern None
+- **When** it is checked
+- **Then** it is refused
+
+*Steps shown for the example (None).*
+
+| Example | text | Result |
+|---|---|---|
+| None | None | ✅ |
+| [] | [] | ✅ |
+| {"a": "x"} | {"a": "x"} | ✅ |
+| {"a": []} | {"a": []} | ✅ |
+| {"a": [["x"]]} | {"a": [["x"]]} | ✅ |
+| {"a": [{"wildcard": "*"}]} | {"a": [{"wildcard": "*"}]} | ✅ |
+| {"a": [{"numeric": [">"]}]} | {"a": [{"numeric": [">"]}]} | ✅ |
+| {"a": [{"exists": 1}]} | {"a": [{"exists": 1}]} | ✅ |
+| {"a": [{"prefix": 1}]} | {"a": [{"prefix": 1}]} | ✅ |
+| {"$or": [{"a": ["x"]}]} | {"$or": [{"a": ["x"]}]} | ✅ |
+
+<details><summary>Details</summary>
+
+- Test: [`tests/test_sources.py`](../tests/test_sources.py) `test_patterns_that_are_refused`
+
+</details>
+
+## The payload of Invoke
+
+The payload check alone: every message it can give, with the line and column it reports.
+
+### ✅ What Lambda's JSON parser accepts reaches the function
+
+- **Given** the payload b'{}'
+- **When** it is checked
+- **Then** there is no complaint
+
+*Steps shown for the example ({}).*
+
+| Example | raw | Result |
+|---|---|---|
+| {} | b'{}' | ✅ |
+| [] | b'[]' | ✅ |
+| true | b'true' | ✅ |
+| false | b'false' | ✅ |
+| null | b'null' | ✅ |
+| 0 | b'0' | ✅ |
+| -1.5E+10 | b'-1.5E+10' | ✅ |
+| "text" | b'"text"' | ✅ |
+| "\u00e9\n\"\/" | b'"\\u00e9\\n\\"\\/"' | ✅ |
+| {"a":[1,2.5e-3,{"b":"x"}],"c":null} | b'{"a":[1,2.5e-3,{"b":"x"}],"c":null}' | ✅ |
+|  \r\n\t{ "a" : [ 1 , 2 ] , "b" : { } }  | b' \r\n\t{ "a" : [ 1 , 2 ] , "b" : { } } ' | ✅ |
+| {"a":1} trailing | b'{"a":1} trailing' | ✅ |
+| \xef\xbb\xbf{"a":1} | b'\xef\xbb\xbf{"a":1}' | ✅ |
+
+<details><summary>Details</summary>
+
+- Test: [`tests/test_payload.py`](../tests/test_payload.py) `test_well_formed_payloads_are_accepted`
+
+</details>
+
+### ✅ Bytes that are no UTF-8, and a payload without content, are named
+
+- **Given** the payload b'\xff'
+- **When** it is checked
+- **Then** the answer is 'Invalid UTF-8 middle byte 0xff'
+
+*Steps shown for the example (\xff-Invalid UTF-8 middle byte 0xff).*
+
+| Example | raw | message | Result |
+|---|---|---|---|
+| \xff-Invalid UTF-8 middle byte 0xff | b'\xff' | Invalid UTF-8 middle byte 0xff | ✅ |
+| {"a":"\xc3("}-Invalid UTF-8 middle byte 0xc3 | b'{"a":"\xc3("}' | Invalid UTF-8 middle byte 0xc3 | ✅ |
+| -No payload content found | b'' | No payload content found | ✅ |
+|   \n -No payload content found | b'  \n ' | No payload content found | ✅ |
+
+<details><summary>Details</summary>
+
+- Test: [`tests/test_payload.py`](../tests/test_payload.py) `test_problems_reported_without_a_location`
+
+</details>
+
+### ✅ A payload that is no JSON is refused with the words, line and column of Lambda's parser
+
+- **Given** the payload b'// c'
+- **When** it is checked
+- **Then** the message says what is wrong, and where
+
+*Steps shown for the example (// c-message0).*
+
+| Example | raw | message | Result |
+|---|---|---|---|
+| // c-message0 | b'// c' | Unexpected character ('/' (code 47)): maybe a (non-standard) comment? (not recognized as one since Feature 'ALLOW_COMMENTS' not enabled for parser)  at [Source: REDACTED (`StreamReadFeature.INCLUDE_SOURCE_IN_LOCATION` disabled); line: 1, column: 1] | ✅ |
+| NaN-message1 | b'NaN' | Non-standard token 'NaN': enable `JsonReadFeature.ALLOW_NON_NUMERIC_NUMBERS` to allow  at [Source: REDACTED (`StreamReadFeature.INCLUDE_SOURCE_IN_LOCATION` disabled); line: 1, column: 4] | ✅ |
+| Infinity-message2 | b'Infinity' | Non-standard token 'Infinity': enable `JsonReadFeature.ALLOW_NON_NUMERIC_NUMBERS` to allow  at [Source: REDACTED (`StreamReadFeature.INCLUDE_SOURCE_IN_LOCATION` disabled); line: 1, column: 9] | ✅ |
+| -Infinity-message3 | b'-Infinity' | Non-standard token '-Infinity': enable `JsonReadFeature.ALLOW_NON_NUMERIC_NUMBERS` to allow  at [Source: REDACTED (`StreamReadFeature.INCLUDE_SOURCE_IN_LOCATION` disabled); line: 1, column: 10] | ✅ |
+| [NaN]-message4 | b'[NaN]' | Non-standard token 'NaN': enable `JsonReadFeature.ALLOW_NON_NUMERIC_NUMBERS` to allow  at [Source: REDACTED (`StreamReadFeature.INCLUDE_SOURCE_IN_LOCATION` disabled); line: 1, column: 5] | ✅ |
+| tru-message5 | b'tru' | Unrecognized token 'tru': was expecting (JSON String, Number, Array, Object or token 'null', 'true' or 'false')  at [Source: REDACTED (`StreamReadFeature.INCLUDE_SOURCE_IN_LOCATION` disabled); line: 1, column: 1] | ✅ |
+| _x$-message6 | b'_x$' | Unrecognized token '_x$': was expecting (JSON String, Number, Array, Object or token 'null', 'true' or 'false')  at [Source: REDACTED (`StreamReadFeature.INCLUDE_SOURCE_IN_LOCATION` disabled); line: 1, column: 1] | ✅ |
+| @-message7 | b'@' | Unexpected character ('@' (code 64)): expected a valid value (JSON String, Number, Array, Object or token 'null', 'true' or 'false')  at [Source: REDACTED (`StreamReadFeature.INCLUDE_SOURCE_IN_LOCATION` disabled); line: 1, column: 1] | ✅ |
+| \x01-message8 | b'\x01' | Unexpected character ((CTRL-CHAR, code 1)): expected a valid value (JSON String, Number, Array, Object or token 'null', 'true' or 'false')  at [Source: REDACTED (`StreamReadFeature.INCLUDE_SOURCE_IN_LOCATION` disabled); line: 1, column: 1] | ✅ |
+| \xef\xbb\xbfx-message9 | b'\xef\xbb\xbfx' | Unrecognized token 'x': was expecting (JSON String, Number, Array, Object or token 'null', 'true' or 'false')  at [Source: REDACTED (`StreamReadFeature.INCLUDE_SOURCE_IN_LOCATION` disabled); line: 1, column: 2] | ✅ |
+| {\n "a": ?}-message10 | b'{\n "a": ?}' | Unexpected character ('?' (code 63)): expected a valid value (JSON String, Number, Array, Object or token 'null', 'true' or 'false')  at [Source: REDACTED (`StreamReadFeature.INCLUDE_SOURCE_IN_LOCATION` disabled); line: 2, column: 7] | ✅ |
+| [\n1,\n  {"k": "v"]-message11 | b'[\n1,\n  {"k": "v"]' | Unexpected character (']' (code 93)): was expecting comma to separate Object entries  at [Source: REDACTED (`StreamReadFeature.INCLUDE_SOURCE_IN_LOCATION` disabled); line: 3, column: 12] | ✅ |
+| 01-message12 | b'01' | Invalid numeric value: Leading zeroes not allowed  at [Source: REDACTED (`StreamReadFeature.INCLUDE_SOURCE_IN_LOCATION` disabled); line: 1, column: 2] | ✅ |
+| -01-message13 | b'-01' | Invalid numeric value: Leading zeroes not allowed  at [Source: REDACTED (`StreamReadFeature.INCLUDE_SOURCE_IN_LOCATION` disabled); line: 1, column: 3] | ✅ |
+| --message14 | b'-' | Unexpected end-of-input: No digit following minus sign  at [Source: REDACTED (`StreamReadFeature.INCLUDE_SOURCE_IN_LOCATION` disabled); line: 1, column: 2] | ✅ |
+| -x-message15 | b'-x' | Unexpected character ('x' (code 120)): expected digit (0-9) to follow minus sign, for valid numeric value  at [Source: REDACTED (`StreamReadFeature.INCLUDE_SOURCE_IN_LOCATION` disabled); line: 1, column: 2] | ✅ |
+| 1.-message16 | b'1.' | Unexpected end-of-input: Decimal point not followed by a digit  at [Source: REDACTED (`StreamReadFeature.INCLUDE_SOURCE_IN_LOCATION` disabled); line: 1, column: 3] | ✅ |
+| 1.x-message17 | b'1.x' | Unexpected character ('x' (code 120)): Decimal point not followed by a digit  at [Source: REDACTED (`StreamReadFeature.INCLUDE_SOURCE_IN_LOCATION` disabled); line: 1, column: 3] | ✅ |
+| 1e-message18 | b'1e' | Unexpected end-of-input: Exponent indicator not followed by a digit  at [Source: REDACTED (`StreamReadFeature.INCLUDE_SOURCE_IN_LOCATION` disabled); line: 1, column: 3] | ✅ |
+| 1e+-message19 | b'1e+' | Unexpected end-of-input: Exponent indicator not followed by a digit  at [Source: REDACTED (`StreamReadFeature.INCLUDE_SOURCE_IN_LOCATION` disabled); line: 1, column: 4] | ✅ |
+| 1ex-message20 | b'1ex' | Unexpected character ('x' (code 120)): Exponent indicator not followed by a digit  at [Source: REDACTED (`StreamReadFeature.INCLUDE_SOURCE_IN_LOCATION` disabled); line: 1, column: 3] | ✅ |
+| "\u12G4"-message21 | b'"\\u12G4"' | Unexpected character ('G' (code 71)): expected a hex-digit for character escape sequence  at [Source: REDACTED (`StreamReadFeature.INCLUDE_SOURCE_IN_LOCATION` disabled); line: 1, column: 6] | ✅ |
+| "\x"-message22 | b'"\\x"' | Unrecognized character escape 'x' (code 120)  at [Source: REDACTED (`StreamReadFeature.INCLUDE_SOURCE_IN_LOCATION` disabled); line: 1, column: 3] | ✅ |
+| "a\tb"-message23 | b'"a\tb"' | Illegal unquoted character ((CTRL-CHAR, code 9)): has to be escaped using backslash to be included in string value  at [Source: REDACTED (`StreamReadFeature.INCLUDE_SOURCE_IN_LOCATION` disabled); line: 1, column: 3] | ✅ |
+| "abc-message24 | b'"abc' | Unexpected end-of-input: was expecting closing quote for a string value  at [Source: REDACTED (`StreamReadFeature.INCLUDE_SOURCE_IN_LOCATION` disabled); line: 1, column: 5] | ✅ |
+| "abc\-message25 | b'"abc\\' | Unexpected end-of-input: was expecting closing quote for a string value  at [Source: REDACTED (`StreamReadFeature.INCLUDE_SOURCE_IN_LOCATION` disabled); line: 1, column: 6] | ✅ |
+| "\u12-message26 | b'"\\u12' | Unexpected end-of-input: was expecting closing quote for a string value  at [Source: REDACTED (`StreamReadFeature.INCLUDE_SOURCE_IN_LOCATION` disabled); line: 1, column: 6] | ✅ |
+| {-message27 | b'{' | Unexpected end-of-input: expected close marker for Object (start marker at [Source: REDACTED (`StreamReadFeature.INCLUDE_SOURCE_IN_LOCATION` disabled); line: 1, column: 1])  at [Source: REDACTED (`StreamReadFeature.INCLUDE_SOURCE_IN_LOCATION` disabled); line: 1, column: 2] | ✅ |
+| {"a"-message28 | b'{"a"' | Unexpected end-of-input: expected close marker for Object (start marker at [Source: REDACTED (`StreamReadFeature.INCLUDE_SOURCE_IN_LOCATION` disabled); line: 1, column: 1])  at [Source: REDACTED (`StreamReadFeature.INCLUDE_SOURCE_IN_LOCATION` disabled); line: 1, column: 5] | ✅ |
+| {"a":-message29 | b'{"a":' | Unexpected end-of-input: expected close marker for Object (start marker at [Source: REDACTED (`StreamReadFeature.INCLUDE_SOURCE_IN_LOCATION` disabled); line: 1, column: 1])  at [Source: REDACTED (`StreamReadFeature.INCLUDE_SOURCE_IN_LOCATION` disabled); line: 1, column: 6] | ✅ |
+| {"a":1-message30 | b'{"a":1' | Unexpected end-of-input: expected close marker for Object (start marker at [Source: REDACTED (`StreamReadFeature.INCLUDE_SOURCE_IN_LOCATION` disabled); line: 1, column: 1])  at [Source: REDACTED (`StreamReadFeature.INCLUDE_SOURCE_IN_LOCATION` disabled); line: 1, column: 7] | ✅ |
+| {"a":1,-message31 | b'{"a":1,' | Unexpected end-of-input: expected close marker for Object (start marker at [Source: REDACTED (`StreamReadFeature.INCLUDE_SOURCE_IN_LOCATION` disabled); line: 1, column: 1])  at [Source: REDACTED (`StreamReadFeature.INCLUDE_SOURCE_IN_LOCATION` disabled); line: 1, column: 8] | ✅ |
+| {a:1}-message32 | b'{a:1}' | Unexpected character ('a' (code 97)): was expecting double-quote to start field name  at [Source: REDACTED (`StreamReadFeature.INCLUDE_SOURCE_IN_LOCATION` disabled); line: 1, column: 2] | ✅ |
+| {"a" 1}-message33 | b'{"a" 1}' | Unexpected character ('1' (code 49)): was expecting a colon to separate field name and value  at [Source: REDACTED (`StreamReadFeature.INCLUDE_SOURCE_IN_LOCATION` disabled); line: 1, column: 6] | ✅ |
+| {"a":1 "b":2}-message34 | b'{"a":1 "b":2}' | Unexpected character ('"' (code 34)): was expecting comma to separate Object entries  at [Source: REDACTED (`StreamReadFeature.INCLUDE_SOURCE_IN_LOCATION` disabled); line: 1, column: 8] | ✅ |
+| [-message35 | b'[' | Unexpected end-of-input: expected close marker for Array (start marker at [Source: REDACTED (`StreamReadFeature.INCLUDE_SOURCE_IN_LOCATION` disabled); line: 1, column: 1])  at [Source: REDACTED (`StreamReadFeature.INCLUDE_SOURCE_IN_LOCATION` disabled); line: 1, column: 2] | ✅ |
+| [1-message36 | b'[1' | Unexpected end-of-input: expected close marker for Array (start marker at [Source: REDACTED (`StreamReadFeature.INCLUDE_SOURCE_IN_LOCATION` disabled); line: 1, column: 1])  at [Source: REDACTED (`StreamReadFeature.INCLUDE_SOURCE_IN_LOCATION` disabled); line: 1, column: 3] | ✅ |
+| [1,-message37 | b'[1,' | Unexpected end-of-input: expected close marker for Array (start marker at [Source: REDACTED (`StreamReadFeature.INCLUDE_SOURCE_IN_LOCATION` disabled); line: 1, column: 1])  at [Source: REDACTED (`StreamReadFeature.INCLUDE_SOURCE_IN_LOCATION` disabled); line: 1, column: 4] | ✅ |
+| [1 2]-message38 | b'[1 2]' | Unexpected character ('2' (code 50)): was expecting comma to separate Array entries  at [Source: REDACTED (`StreamReadFeature.INCLUDE_SOURCE_IN_LOCATION` disabled); line: 1, column: 4] | ✅ |
+| [1,]-message39 | b'[1,]' | Unexpected character (']' (code 93)): expected a value  at [Source: REDACTED (`StreamReadFeature.INCLUDE_SOURCE_IN_LOCATION` disabled); line: 1, column: 4] | ✅ |
+
+<details><summary>Details</summary>
+
+- Test: [`tests/test_payload.py`](../tests/test_payload.py) `test_problems_reported_with_their_location`
+
+</details>
+
+### ✅ The message points at the innermost value that is open, not at the whole payload
+
+- **Given** an object with an array that is not closed on its second line
+- **When** it is checked
+- **Then** the array's start is named
+
+<details><summary>Details</summary>
+
+- Test: [`tests/test_payload.py`](../tests/test_payload.py) `test_a_nested_unclosed_value_names_its_own_start`
+
+</details>
+
+## The simulator in a test
+
+The Simulator object and the answers of calls no recording covers: its life cycle, the pytest fixtures, layer
+permissions, recursion and runtime management configs, function code from S3, and an execution environment whose
+process ended.
+
+### ✅ The error names the versions there are
+
+- **Given** the versions 2.7 and python3.13
+- **When** a simulator is made for 2.7
+- **Then** it is refused, with the list
+- **Then** the name of a runtime works as a version
+
+<details><summary>Details</summary>
+
+- Test: [`tests/test_simulator.py`](../tests/test_simulator.py) `test_a_version_that_is_not_simulated_is_refused`
+
+</details>
+
+### ✅ After the test boto3 is as it was, however often start and stop are called
+
+- **Given** a simulator that is started twice
+- **Then** it answers a client
+- **When** it is stopped
+- **Then** botocore and the client are as before
+- **When** it is stopped again
+- **Then** nothing changes
+
+<details><summary>Details</summary>
+
+- Test: [`tests/test_simulator.py`](../tests/test_simulator.py) `test_start_and_stop_can_be_repeated`
+
+</details>
+
+### ✅ reset() removes what the test made, not how the simulator was set up
+
+- **Given** a simulator with options, an S3 client and a function
+- **When** it is reset
+- **Then** calls and functions are gone
+- **Then** version, options, S3 client and Python are the same
+
+<details><summary>Details</summary>
+
+- Test: [`tests/test_simulator.py`](../tests/test_simulator.py) `test_reset_keeps_the_options_of_the_simulator`
+
+</details>
+
+### ✅ Only Lambda is simulated
+
+- **Given** an S3 client with a stubbed answer
+- **When** it is called while the simulator runs
+- **Then** the stub answered, and the simulator saw nothing
+
+<details><summary>Details</summary>
+
+- Test: [`tests/test_simulator.py`](../tests/test_simulator.py) `test_clients_of_other_services_are_not_answered`
+
+</details>
+
+### ✅ A test can check which calls were made, also those that failed
+
+- **Given** no functions
+- **When** a missing function is read
+- **Then** the answer is 404
+- **Then** the call is in sim.calls
+
+<details><summary>Details</summary>
+
+- Test: [`tests/test_simulator.py`](../tests/test_simulator.py) `test_calls_are_recorded_with_their_parameters_and_errors_carry_the_status`
+
+</details>
+
+### ✅ Code under test that makes its own client gets dummy credentials and a fixed region
+
+- **Given** a shell with a profile, a session token, an endpoint and a region
+- **When** a test asks for lambda_simulator
+- **Then** those settings are gone and dummy ones are there
+- **Then** a client made without arguments is answered
+
+<details><summary>Details</summary>
+
+- Test: [`tests/test_simulator.py`](../tests/test_simulator.py) `test_fixtures_hide_the_callers_aws_settings`
+
+</details>
+
+### ✅ Whether Lambda stops a function that calls itself is a setting with two values
+
+- **Given** a function
+- **Then** loops are terminated by default
+- **When** they are allowed
+- **Then** that is returned and kept
+- **Then** another value is refused, with the two there are
+- **Then** a name with a version is refused
+- **Then** a missing function is not found
+
+<details><summary>Details</summary>
+
+- Test: [`tests/test_simulator.py`](../tests/test_simulator.py) `test_recursion_config`
+
+</details>
+
+### ✅ A runtime version belongs to the mode Manual, and only to it
+
+- **Given** a function
+- **Then** updates are automatic by default
+- **Then** Manual without a runtime version is refused
+- **Then** Auto with a runtime version is refused
+- **Then** a malformed runtime version and an unknown mode are refused
+- **Then** none of the refused calls changed anything
+- **When** Manual is set with a runtime version
+- **Then** both are returned and kept
+- **When** FunctionUpdate is set
+- **Then** the runtime version is gone
+- **Then** a missing version of the function is not found
+
+<details><summary>Details</summary>
+
+- Test: [`tests/test_simulator.py`](../tests/test_simulator.py) `test_runtime_management_config_rules`
+
+</details>
+
+### ✅ A layer version is found by its full ARN only
+
+- **Given** a layer lib with one version
+- **When** it is read by its ARN
+- **Then** it is version 1
+- **Then** an ARN without a version, of a function, or with more parts is refused
+- **Then** another version and another layer are not found
+
+<details><summary>Details</summary>
+
+- Test: [`tests/test_simulator.py`](../tests/test_simulator.py) `test_layer_version_by_arn`
+
+</details>
+
+### ✅ The policy of a layer version: statements are added and removed one by one, guarded by a revision id
+
+- **Given** a layer version without a policy
+- **Then** there is no policy to read
+- **Then** another action, a malformed statement id and a missing version are refused
+- **When** everybody may read the layer
+- **Then** the statement is returned
+- **Then** the same statement id is a conflict, and an old revision id a failed precondition
+- **When** an organization is added, with the current revision id
+- **Then** its statement has the organization as condition
+- **Then** the policy has both, under a new revision id
+- **Then** removing needs the current revision id and a statement that exists
+- **When** the first statement is removed
+- **Then** the other is left
+- **When** that is removed too
+- **Then** there is no policy any more
+
+<details><summary>Details</summary>
+
+- Test: [`tests/test_simulator.py`](../tests/test_simulator.py) `test_layer_version_permissions`
+
+</details>
+
+### ✅ A list for a runtime or an architecture shows the newest version made for it
+
+- **Given** a layer a for python3.12, then for python3.13 on arm64, and a layer b for anything
+- **Then** without a filter both show their newest version
+- **Then** python3.12 finds version 1 of a, arm64 version 2, and both together nothing
+- **Then** the row describes the version that fits
+
+<details><summary>Details</summary>
+
+- Test: [`tests/test_simulator.py`](../tests/test_simulator.py) `test_list_layers_gives_the_newest_version_that_fits`
+
+</details>
+
+### ✅ Code can come from a bucket, also a certain version of the object
+
+- **Given** a bucket with the code of a function
+- **When** the function is created from it
+- **Then** that code runs
+- **When** it is updated from version v2 of the object
+- **Then** the new code runs, and that version was read
+
+<details><summary>Details</summary>
+
+- Test: [`tests/test_simulator.py`](../tests/test_simulator.py) `test_function_code_is_read_from_s3`
+
+</details>
+
+### ✅ With aws-s3-simulator running, or moto, the bucket is found without a setting
+
+- **Given** a simulator without an S3 client
+- **When** a function is created from a bucket
+- **Then** the object was read through boto3.client('s3')
+
+<details><summary>Details</summary>
+
+- Test: [`tests/test_simulator.py`](../tests/test_simulator.py) `test_code_from_s3_uses_a_boto3_client_when_none_is_given`
+
+</details>
+
+### ✅ What goes wrong while the code is read is Lambda's error, and nothing is created or changed
+
+- **Given** a simulator
+- **Then** bucket and key are both needed
+- **When** the object does not exist
+- **Then** the message repeats S3's error
+- **When** S3 cannot be reached
+- **Then** the message says InternalError with the reason
+- **Then** no function was created
+- **When** an existing function is updated from there
+- **Then** that fails and the function is as it was
+
+<details><summary>Details</summary>
+
+- Test: [`tests/test_simulator.py`](../tests/test_simulator.py) `test_code_from_s3_errors`
+
+</details>
+
+### ✅ tempfile gives paths in the local folder behind /tmp, which on Linux is itself under /tmp
+
+- **Given** a function that uses temporary files and folders
+- **When** it is invoked
+- **Then** what it wrote could be read, and is listed in /tmp
+
+<details><summary>Details</summary>
+
+- Test: [`tests/test_simulator.py`](../tests/test_simulator.py) `test_tempfile_works_in_the_function`
+
+</details>
+
+### ✅ After a timeout the next invocation gets a new process with the same /tmp
+
+- **Given** a function with a timeout of 1 second that was invoked once
+- **When** it sleeps too long
+- **Then** the answer is Lambda's timeout error
+- **Then** the count in memory starts again, and /tmp goes on
+
+<details><summary>Details</summary>
+
+- Test: [`tests/test_simulator.py`](../tests/test_simulator.py) `test_environment_starts_again_after_a_timeout`
+
+</details>
+
+### ✅ A handler that ends its process gets Lambda's error, and the next invocation works
+
+- **Given** a function that was invoked once
+- **When** its process ends (exit)
+- **Then** the error says 'Runtime exited without providing a reason'
+- **Then** the next invocation has a new process with the same /tmp
+
+*Steps shown for the example (exit-Runtime exited without providing a reason).*
+
+| Example | event | reason | Result |
+|---|---|---|---|
+| exit-Runtime exited without providing a reason | exit | Runtime exited without providing a reason | ✅ |
+| status-Runtime exited with error: exit status 3 | status | Runtime exited with error: exit status 3 | ✅ |
+| kill-Runtime exited with error: signal: killed | kill | Runtime exited with error: signal: killed | ✅ |
+
+<details><summary>Details</summary>
+
+- Test: [`tests/test_simulator.py`](../tests/test_simulator.py) `test_environment_starts_again_after_its_process_ended`
+
+</details>
+
+### ✅ A child process that hangs does not hang the test
+
+- **Given** a process that never answers
+- **When** it is called with a limit of 0.3 seconds
+- **Then** there is no answer, and it was stopped
+- **Then** its folders are gone
+
+<details><summary>Details</summary>
+
+- Test: [`tests/test_simulator.py`](../tests/test_simulator.py) `test_a_process_that_does_not_answer_is_stopped`
+
+</details>
+
+## boto3 inside a handler
+
+boto3 inside a handler reaches the simulators of the test: `Simulator(handler_services=[...])`.
+
+### ✅ The function under test can use its table and its bucket, and the test sees what it did
+
+- **Given** a table, an object of 200,000 bytes, and a function that counts the object's bytes into the table
+- **When** the function is invoked
+- **Then** it read back what it wrote; resources and paginators work
+- **Then** the test finds the item and the copy
+- **Then** it still works after a reset
+
+<details><summary>Details</summary>
+
+- Test: [`tests/test_handler_services.py`](../tests/test_handler_services.py) `test_a_handler_reads_and_writes`
+
+</details>
+
+### ✅ The handler's own error handling is tested with the exceptions boto3 raises
+
+- **Given** a function that catches NoSuchBucket
+- **When** it lists a bucket that does not exist
+- **Then** it got the exception S3 gives
+
+<details><summary>Details</summary>
+
+- Test: [`tests/test_handler_services.py`](../tests/test_handler_services.py) `test_errors_are_the_ones_of_the_service`
+
+</details>
+
+### ✅ A simulator that was forgotten is an error of the test, even when the handler catches every exception
+
+- **Given** a function that calls SQS and ignores errors, and no SQS simulator
+- **When** it is invoked
+- **Then** the test gets an error that names the service
+- **Then** no connection was opened, and the simulator still works
+
+<details><summary>Details</summary>
+
+- Test: [`tests/test_handler_services.py`](../tests/test_handler_services.py) `test_nothing_reaches_aws`
+
+</details>
+
+### ✅ Functions can call each other
+
+- **Given** a function that invokes another one and adds to its answer
+- **When** it is invoked with 20
+- **Then** the answer is 41
+
+<details><summary>Details</summary>
+
+- Test: [`tests/test_handler_services.py`](../tests/test_handler_services.py) `test_a_handler_invokes_another_function`
+
+</details>
+
+### ✅ One environment runs one invocation: this would wait for itself forever
+
+- **Given** a function that invokes itself and waits for the answer
+- **When** it is invoked
+- **Then** NotSimulated is raised, at once
+
+<details><summary>Details</summary>
+
+- Test: [`tests/test_handler_services.py`](../tests/test_handler_services.py) `test_a_function_that_invokes_itself_and_waits`
+
+</details>
+
+### ✅ A long job can hand its rest to a new invocation of the same function
+
+- **Given** a function that counts down, one Event invocation of itself per step
+- **When** it is invoked with 3
+- **Then** the later invocations ran after the first had answered
+
+<details><summary>Details</summary>
+
+- Test: [`tests/test_handler_services.py`](../tests/test_handler_services.py) `test_a_function_that_goes_on_by_an_event`
+
+</details>
+
+### ✅ A function that starts itself without end does not hang the test
+
+- **Given** a function that always starts itself again
+- **When** it is invoked
+- **Then** NotSimulated is raised after 100 steps
+
+<details><summary>Details</summary>
+
+- Test: [`tests/test_handler_services.py`](../tests/test_handler_services.py) `test_an_endless_chain_of_events`
+
+</details>
+
+### ✅ A handler may use a thread pool for its calls
+
+- **Given** a function that writes 20 objects from 5 threads
+- **When** it is invoked
+- **Then** all 20 are there
+
+<details><summary>Details</summary>
+
+- Test: [`tests/test_handler_services.py`](../tests/test_handler_services.py) `test_calls_from_threads_of_the_handler`
+
+</details>
+
+### ✅ A misspelled service would silently go to AWS; it is refused
+
+- **Given** nothing
+- **When** a simulator is made with handler_services='s3'
+- **Then** it is a ValueError
+
+*Steps shown for the example (a-text).*
+
+| Example | services | Result |
+|---|---|---|
+| a-text | s3 | ✅ |
+| unknown | ['s4'] | ✅ |
+
+<details><summary>Details</summary>
+
+- Test: [`tests/test_handler_services.py`](../tests/test_handler_services.py) `test_names_that_are_no_services`
+
+</details>
+
+### ✅ What boto3 gets and gives is the same on both sides of the process boundary
+
+- **Given** a value of every type a boto3 call can hold
+- **When** it is sent as JSON and read back
+- **Then** it is equal
+- **Then** a stream arrives as a stream
+- **When** an object of another type is sent
+- **Then** it is a TypeError
+
+<details><summary>Details</summary>
+
+- Test: [`tests/test_handler_services.py`](../tests/test_handler_services.py) `test_values_keep_their_types_on_the_way`
 
 </details>

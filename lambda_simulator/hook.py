@@ -14,6 +14,7 @@ from typing import Optional
 
 import botocore.awsrequest
 import botocore.client
+import botocore.session
 
 from .engine import Engine, LambdaError
 
@@ -30,7 +31,7 @@ class Simulator:
     VERSIONS = ("3.11", "3.12", "3.13", "3.14")      # the Python runtimes simulated; 3.12 is the default
 
     def __init__(self, python=None, role_can_invoke: bool = False, version: str = "3.12",
-                 seed: Optional[int] = None):
+                 seed: Optional[int] = None, sqs=None, dynamodb=None, handler_services=()):
         version = str(version).replace("python", "")
         if version not in self.VERSIONS:
             raise ValueError(f"Python {version} is not simulated: choose one of {', '.join(self.VERSIONS)}")
@@ -40,6 +41,11 @@ class Simulator:
         self.seed = seed                                   # which versions a weighted alias invokes: the same with one seed
         self.engine.random = random.Random(seed)
         self._lock = threading.RLock()
+        known = botocore.session.get_session().get_available_services()
+        unknown = [name for name in handler_services if name not in known]
+        if isinstance(handler_services, str) or unknown:
+            raise ValueError(f"handler_services is a list of boto3 service names; unknown: {handler_services!r}")
+        self.engine.sqs, self.engine.dynamodb, self.engine.services = sqs, dynamodb, tuple(handler_services)
         self.calls: list = []
         self._clients: list = []
         self._original = None
@@ -76,12 +82,20 @@ class Simulator:
 
     def reset(self):
         """Drop every function, layer, mapping and recorded call; keep the runtime version and options."""
-        can, s3 = self.engine.role_can_invoke, getattr(self.engine, "s3", None)
+        old, can, s3 = self.engine, self.engine.role_can_invoke, getattr(self.engine, "s3", None)
         if hasattr(self.engine, "close"):
             self.engine.close()                 # its warm worker processes and folders go with it
         self.engine = type(self.engine)(python=self.engine.python, version=self.version)
         self.engine.role_can_invoke, self.engine.s3, self.engine.random = can, s3, random.Random(self.seed)
+        self.engine.sqs, self.engine.dynamodb, self.engine.services = old.sqs, old.dynamodb, old.services
         self.calls.clear()
+
+    def poll(self) -> list:
+        """Deliver what waits in the queues and streams of the enabled event source mappings, one pass over each. Returns one
+        entry per batch: {"UUID", "EventSourceArn", "FunctionName", "Version", "Records": count, "Failed": [ids]}. Real
+        Lambda polls by itself; here a test says when, so it runs the same way every time."""
+        with self._lock:
+            return self.engine.poll()
 
     def add_destination(self, arn: str, callback=None):
         """Make `arn` valid as a destination of asynchronous invocations (real Lambda accepts only destinations that

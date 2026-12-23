@@ -14,7 +14,9 @@ So does an option with an effect the simulator does not have:
 - of `UpdateFunctionCode`: `SourceKMSKeyArn` and `S3ObjectStorageMode`; layer content from S3;
 - of `Invoke`: `TenantId` and `DurableExecutionName`;
 - of `AddPermission`: `EventSourceToken` and `InvokedViaFunctionUrl`; `MasterRegion` of `ListFunctions`;
-- event source mappings for anything but an SQS queue; and with a filter, a scaling limit, a destination, tags or `Enabled=False`.
+- event source mappings for anything but SQS queues and DynamoDB streams (Kinesis, Kafka, MQ, DocumentDB); and of the others
+  the settings `ScalingConfig`, `ParallelizationFactor`, `DestinationConfig`, `BisectBatchOnFunctionError`,
+  `MaximumRecordAgeInSeconds`, `TumblingWindowInSeconds`, `MetricsConfig`, `ProvisionedPollerConfig`, `KMSKeyArn`, `Tags`.
 
 ## Simulated with a difference
 
@@ -27,21 +29,22 @@ So does an option with an effect the simulator does not have:
 | Stack traces of the runtime itself | copied from the python3.12 runtime (importlib frames, the `bootstrap.py` frame), whatever Python runs the handler |
 | Memory | `MemorySize` is reported to the handler and not enforced |
 | Timeout | Enforced by stopping the process; the time needed to start Python counts |
-| A boto3 call inside the handler | goes to AWS (or fails without credentials): the simulators of this family patch only the process they run in |
+| boto3 inside the handler | With `Simulator(handler_services=["s3", ...])` calls to those services are answered by the simulators running in the test, never by AWS. A service that is not named goes to AWS, with credentials that do not work |
+| Handlers that invoke functions | Through `handler_services=["lambda"]`. An `Event` invocation made by a handler runs when the outermost handler has returned; more than 100 in a row raise `NotSimulated`, as does a function that invokes itself and waits |
 | `InvocationType="Event"` | runs at once; retries and destinations follow the event invoke configuration, and a destination is delivered to the hook (`sim.add_destination`) or to another simulated function |
 | State and timing | A function or version is `Active` at the next call. On real Lambda some changes take seconds: an alias that was just moved, or reserved concurrency that was just set to 0, can still act on the old value, and a version's `RevisionId` changes once when its internal work ends |
 | IAM | The role is not checked, except that a role of another account is refused, and a function destination is refused as Lambda refuses it for a role with only the basic execution policy (every recording); `Simulator(role_can_invoke=True)` accepts it, for a role that may invoke the destination |
 | Log tail | The handler's output between `START` and `REPORT` lines with invented durations |
 | Invalid JSON payload | The error code is real Lambda's; the parser detail in the message is Python's |
 | Alias routing | Each invocation of a weighted alias picks its version at random, as on Lambda; `Simulator(seed=...)` makes the choices repeatable |
-| Concurrency | One call at a time: invocations from several threads run one after another, and reserved concurrency above 0 is not enforced |
+| Concurrency | One call at a time: invocations from several threads run one after another, and reserved concurrency above 0 is not enforced. **Two threads can block each other for good** when functions and another simulator call each other in a circle: one thread publishes to a topic that invokes a function while the other runs a function that publishes to that topic (`handler_services`). Make such calls from one thread |
 | Messages | Error codes follow the recordings; messages are exact for the recorded cases and may differ in wording elsewhere |
-| Event source mappings | Created, read, listed and deleted with their states; nothing is polled or delivered from a queue or stream |
+| Event source mappings | Nothing is delivered until the test calls `sim.poll()`: one pass over the messages and changes that are there. `MaximumBatchingWindowInSeconds` is stored; no poll waits for it |
 | Recursion and runtime management configs | Stored and returned, without effect. On Lambda `PutRuntimeManagementConfig` starts an update: calls that change the function in the next seconds answer 409 (recorded); here they succeed |
 
 ## Not checked against AWS yet
 
-0.5.0 was written without access to an AWS account. These answers follow neighbouring recordings or the Lambda
+0.5.0 and 0.6.0 were written without access to an AWS account. These answers follow neighbouring recordings or the Lambda
 documentation; no recording shows them:
 
 | Topic | What the simulator does |
@@ -52,6 +55,8 @@ documentation; no recording shows them:
 | An unknown `InvocationType`, `LogType`, `FunctionUrlAuthType`, `CompatibleArchitecture`, log format or level, tracing mode | `ValidationException` in the wording of other enums; the order of the allowed values may differ |
 | A function name or layer name that is an ARN of something else | `ValidationException` with the pattern recorded for other bad function names |
 | `ListFunctions` with `FunctionVersion="ALL"` | `$LATEST` and every version, as in `ListVersionsByFunction` |
+| Event source mappings: the answer of a successful `CreateEventSourceMapping`, `UpdateEventSourceMapping`, the event documents, filters, what an answer with `batchItemFailures` means | As the Lambda developer guide describes them |
+| The errors of a mapping: a missing queue or stream, a short visibility timeout, a batch size without a window, a second mapping | The error code from the API reference; the wording is not from a recording |
 | A stale `RevisionId` on `RemovePermission` | As recorded for `AddPermission` |
 
 ## Where real Lambda gives no fixed answer

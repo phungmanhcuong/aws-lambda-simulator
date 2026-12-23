@@ -2,9 +2,12 @@
 
 ## Can my handler call other AWS services?
 
-The handler runs in a separate process: the simulator does not intercept its boto3 calls, and your shell's AWS
-credentials are removed from its environment. Give the handler dummy credentials and an `endpoint_url` from an
-environment variable, or keep those calls out of the handler body in tests.
+Yes, to the simulators of this family: `Simulator(handler_services=["s3", "dynamodb"])`, with those simulators started in the
+test ([recipe](recipes.md#a-pipeline-upload-queue-function-table)). The handler uses boto3 as always. If the simulator of a
+named service is not running, the invocation raises `NotSimulated`; nothing is sent to AWS.
+
+Services you do not name are not intercepted, because the handler runs in a separate process. Your shell's AWS credentials are
+removed from its environment, so such a call fails unless you give the handler an `endpoint_url`.
 
 ## Node.js, Java, container images?
 

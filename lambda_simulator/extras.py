@@ -11,7 +11,7 @@ import re
 import uuid
 from typing import Optional
 
-from .common import ACCOUNT, MISSING, LambdaError, NotSimulated, constraint, invalid, not_found, policy_document
+from .common import MISSING, LambdaError, constraint, invalid, not_found, policy_document
 
 METHODS = ("GET", "PUT", "POST", "DELETE", "HEAD", "PATCH", "*")
 DESTINATION = re.compile(r"arn:(aws[a-zA-Z0-9-]*):([a-zA-Z0-9\-])+:([a-z0-9-]*):(\d{12})?:(.*)")
@@ -365,7 +365,7 @@ class Extras:
         return policy_document(policy)
 
 class Streams:
-    """InvokeWithResponseStream, provisioned concurrency configuration and event source mappings."""
+    """InvokeWithResponseStream and provisioned concurrency configuration."""
 
     def op_InvokeWithResponseStream(self, p):
         """A Python function cannot stream: its whole response comes as one PayloadChunk, then InvokeComplete.
@@ -417,48 +417,3 @@ class Streams:
         fn, _ = self._find(p)
         rows = [{"FunctionArn": self._arn(fn.name, q), **row} for q, row in sorted(getattr(fn, "provisioned", {}).items())]
         return self._paged(rows, p, "ProvisionedConcurrencyConfigs")
-
-    # -- event source mappings
-    def op_CreateEventSourceMapping(self, p):
-        arn = p.get("EventSourceArn", "")
-        if p.get("BatchSize") is not None and p["BatchSize"] > 10000:
-            raise constraint(p["BatchSize"], "batchSize", "Member must have value less than or equal to 10000")
-        kind = arn.split(":")[2] if arn.count(":") >= 5 else ""
-        if kind == "sqs" and p.get("StartingPosition"):
-            raise invalid("StartingPosition is not valid for SQS event sources.")
-        if kind in ("dynamodb", "kinesis") and not p.get("StartingPosition"):
-            raise invalid("1 validation error detected: Value null at 'startingPosition' failed to satisfy constraint: "
-                          "Member must not be null.")
-        fn, q = self._find(p)
-        if kind == "sqs" and arn.split(":")[4] != ACCOUNT:
-            raise invalid("Error occurred while ReceiveMessage. SQS Error Code: InvalidAddress. SQS Error Message: The "
-                          f"address https://sqs.{arn.split(':')[3]}.amazonaws.com/ is not valid for this endpoint.")
-        if kind != "sqs":
-            raise NotSimulated("event source mappings other than SQS are not simulated")
-        mapping = {"UUID": str(uuid.uuid4()), "BatchSize": p.get("BatchSize", 10),
-                   "MaximumBatchingWindowInSeconds": p.get("MaximumBatchingWindowInSeconds", 0), "EventSourceArn": arn,
-                   "FunctionArn": self._arn(fn.name, q), "LastModified": self._moment(), "State": "Creating",
-                   "StateTransitionReason": "USER_INITIATED", "FunctionResponseTypes": list(p.get("FunctionResponseTypes") or [])}
-        self.mappings[mapping["UUID"]] = mapping
-        return {**copy.deepcopy(mapping), "_status": 202}
-
-    def _mapping(self, uuid_: str) -> dict:
-        if uuid_ not in self.mappings:
-            raise not_found(MISSING)
-        m = self.mappings[uuid_]
-        if m["State"] == "Creating":
-            m["State"] = "Enabled"
-        return m
-
-    def op_GetEventSourceMapping(self, p):
-        return copy.deepcopy(self._mapping(p["UUID"]))
-
-    def op_DeleteEventSourceMapping(self, p):
-        m = self.mappings.pop(self._mapping(p["UUID"])["UUID"])
-        return {**copy.deepcopy(m), "State": "Deleting", "_status": 202}
-
-    def op_ListEventSourceMappings(self, p):
-        rows = [copy.deepcopy(m) for m in self.mappings.values()
-                if (p.get("FunctionName") is None or m["FunctionArn"].split(":")[6] == self._split(p["FunctionName"])[0])
-                and p.get("EventSourceArn") in (None, m["EventSourceArn"])]
-        return self._paged(rows, p, "EventSourceMappings")

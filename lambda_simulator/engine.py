@@ -8,6 +8,7 @@ import base64
 import copy
 import datetime
 import hashlib
+import importlib.util
 import io
 import json
 import os
@@ -17,6 +18,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import uuid
 import zipfile
 from pathlib import Path
@@ -28,8 +30,12 @@ from .common import ACCOUNT, RETIRED, LambdaError, NotSimulated, constraint, inv
 from .extras import Extras, Streams
 from .layers import Layers
 from .more import More
+from .services import NoSimulator, perform
+from .sources import Sources
 
 BOOTSTRAP = str(Path(__file__).with_name("bootstrap.py"))
+BOTO3 = ("boto3", "botocore", "s3transfer", "jmespath", "dateutil", "urllib3", "six")      # what boto3 needs to be imported
+CHAIN = 100                 # so many Event invocations may follow from one call; more is taken for a loop
 RUNTIMES = {"python3.8", "python3.9", "python3.10", "python3.11", "python3.12", "python3.13", "python3.14", "python3.15"}
 OTHER_RUNTIMES = {"nodejs18.x", "nodejs20.x", "nodejs22.x", "nodejs24.x", "nodejs26.x", "java8.al2", "java11", "java17",
                   "java21", "java25", "ruby3.2", "ruby3.3", "ruby3.4", "ruby4.0", "dotnet6", "dotnet8", "dotnet10",
@@ -126,13 +132,19 @@ def find_python(runtime: str, fallback: str) -> str:
     return late or fallback
 
 
-class Engine(Extras, Streams, More, Layers):
+class Engine(Extras, Streams, Sources, More, Layers):
     def __init__(self, python: Optional[str] = None, version: str = "3.12"):
         self.version = version             # the runtime a function gets when CreateFunction names none
         self._pythons: dict = {}           # runtime -> the local interpreter that runs it
         self.functions: dict = {}
         self.layers: dict = {}             # layer name -> {"next": n, "versions": {n: {...}}}
         self.mappings: dict = {}           # UUID -> event source mapping
+        self.enabled: dict = {}            # UUID -> whether poll() reads its queue or stream
+        self.positions: dict = {}          # UUID -> {shard: (last sequence number read, failed attempts)}
+        self.sqs = self.dynamodb = None    # where poll() finds the queues and streams
+        self.services: tuple = ()          # the services whose boto3 calls inside a handler the simulators answer
+        self.depth = 0                     # how many handlers are running: one that invokes another function makes two
+        self.later: list = []              # Event invocations a running handler asked for
         self.destinations: dict = {}       # ARN -> a callable that receives the invocation record, or None
         self.delivered: list = []          # what asynchronous invocations sent to their destinations
         self.python = python or sys.executable
@@ -165,6 +177,7 @@ class Engine(Extras, Streams, More, Layers):
             raise constraint(wrong[1], wrong[0], f"Member must satisfy enum value set: [{', '.join(wrong[2])}]")
         self._settle()
         out = method(params)
+        self._run_later()
         if operation in SUCCESS and "_status" not in out:
             out["_status"] = SUCCESS[operation]
         return out
@@ -792,6 +805,8 @@ class Engine(Extras, Streams, More, Layers):
             if fn.concurrency == 0:
                 self.invocations.append({"FunctionName": fn.name, "Version": version, "InvocationType": kind,
                                          "throttled": True, "error": True, "payload": b"", "log": "", "request_id": ""})
+            elif self.depth:
+                self.later.append((self.region, fn, c, version, q, raw))
             else:
                 self._run_async(fn, c, version, q, raw)
             return {"StatusCode": 202, "Payload": _Body(b""), "_status": 202}
@@ -821,6 +836,31 @@ class Engine(Extras, Streams, More, Layers):
             box = self._sandboxes[key] = Sandbox()
         return box
 
+    def _run_later(self):
+        """Event invocations made by a handler run when that handler has returned."""
+        if self.depth:
+            return
+        for _ in range(CHAIN):
+            if not self.later:
+                return
+            region, *invocation = self.later.pop(0)
+            self.region = region
+            self._run_async(*invocation)
+        self.later = []
+        raise NotSimulated(f"one call led to more than {CHAIN} Event invocations. Lambda stops such loops for some services; "
+                           "that is not simulated")
+
+    def _boto3_dir(self) -> str:
+        """A folder with the boto3 of this process, for a handler whose own Python has none; Lambda's runtime ships it."""
+        if "boto3" not in self._dirs:
+            d = self._dirs["boto3"] = tempfile.mkdtemp(prefix="lambda-simulator-boto3-")
+            for name in BOTO3:
+                spec = importlib.util.find_spec(name)
+                if spec is not None:
+                    source = spec.submodule_search_locations[0] if spec.submodule_search_locations else spec.origin
+                    os.symlink(source, os.path.join(d, os.path.basename(source)))
+        return self._dirs["boto3"]
+
     def _environment(self, fn: Function, c: dict, version: str, box: "Sandbox") -> dict:
         env = {k: v for k, v in os.environ.items() if not k.startswith(("AWS_", "_"))}
         # what the Lambda runtime sets for every function (values that describe AWS's own machine are placeholders)
@@ -848,19 +888,34 @@ class Engine(Extras, Streams, More, Layers):
                     "AWS_EXECUTION_ENV": "AWS_Lambda_" + c["Runtime"], "_HANDLER": c["Handler"],
                     "LAMBDA_TASK_ROOT": "/var/task", "PYTHONDONTWRITEBYTECODE": "1"})
         env["_SIM_TMP"] = box.tmp
+        if self.services:
+            env.update(_SIM_SERVICES=",".join(self.services), _SIM_BOTO3=self._boto3_dir())
         return env
 
     def _run(self, fn: Function, c: dict, version: str, raw: bytes, invoked_arn: str) -> dict:
         request_id = str(uuid.uuid4())
         box = self._sandbox(fn, c, version)
+        if box.busy:
+            raise NotSimulated(f"{fn.name} was invoked while it was running (by itself, or by a function it invoked): one "
+                               "execution environment runs one invocation here. InvocationType='Event' works")
         if box.proc is None or box.proc.poll() is not None:
             box.start(self._interpreter(c["Runtime"]), BOOTSTRAP, self._code_dir(c["CodeSha256"]), c["Handler"], self._environment(fn, c, version, box))
         log = f"START RequestId: {request_id} Version: {version}\n"
         timed_out = {"errorType": "Sandbox.Timedout", "errorMessage": f"RequestId: {request_id} Error: Task timed out "
                                                                          f"after {c['Timeout']:.2f} seconds"}
-        outcome, output = box.call({"payload": base64.b64encode(raw).decode(), "request_id": request_id,
-                                    "invoked_arn": invoked_arn, "timeout": c["Timeout"],
-                                    "client_context": getattr(self, "_client_context", None) or ""}, c["Timeout"] + 10)
+        around = self.region, getattr(self, "_client_context", None)        # a call the handler makes may change them
+        self.depth, box.busy = self.depth + 1, True
+        try:
+            outcome, output = box.call({"payload": base64.b64encode(raw).decode(), "request_id": request_id,
+                                        "invoked_arn": invoked_arn, "timeout": c["Timeout"],
+                                        "client_context": getattr(self, "_client_context", None) or ""}, c["Timeout"] + 10)
+        except NoSimulator as e:
+            raise NotSimulated(f"{e}. Start one before the function runs, or take the service out of handler_services") from None
+        finally:
+            self.depth, box.busy = self.depth - 1, False
+            self.region, self._client_context = around
+            if not self.depth and sys.exc_info()[0] is not None:
+                self.later = []
         log += output
         if outcome is None:            # the process ended without an answer (sys.exit, a signal, a crash of the interpreter)
             code = box.proc.returncode if box.proc is not None else -9
@@ -907,6 +962,7 @@ class Sandbox:
         self.work = tempfile.mkdtemp(prefix="lambda-simulator-io-")
         self.proc = None
         self.done = None
+        self.busy = False                  # while its handler runs
 
     def start(self, python: str, bootstrap: str, code: str, handler: str, env: dict):
         read, write = os.pipe()
@@ -929,8 +985,18 @@ class Sandbox:
             self.proc.stdin.flush()
         except (BrokenPipeError, OSError):
             pass
-        ready, _, _ = select.select([self.done], [], [], limit)
-        signal = os.read(self.done, 64) if ready else None
+        end, read, signal = time.monotonic() + limit, b"", None
+        while signal is None:                 # lines from the child: boto3 calls to answer, then that it is done
+            ready, _, _ = select.select([self.done], [], [], max(0.0, end - time.monotonic()))
+            part = os.read(self.done, 1 << 16) if ready else b""
+            if not part:
+                break
+            *lines, read = (read + part).split(b"\n")
+            for line in lines:
+                if line.startswith(b"call "):
+                    self._answer(line[5:])
+                else:
+                    signal = line
         output = Path(request["log"]).read_text(errors="replace") if os.path.exists(request["log"]) else ""
         if not signal:                        # the process ended (or hangs: it is stopped) without an answer
             if not ready:
@@ -944,6 +1010,21 @@ class Sandbox:
         if outcome["kind"] in ("timeout", "init"):         # the runtime process is gone; /tmp stays
             self.proc.wait()
         return outcome, output
+
+    def _answer(self, request: bytes):
+        """Make the boto3 call a handler asked for and give it the answer. When that is not possible the handler is stopped:
+        the error is for the test, and must not be lost in an `except` of the handler."""
+        try:
+            answer = perform(request.decode())
+        except BaseException:
+            self.proc.kill()
+            self.proc.wait()
+            raise
+        try:
+            self.proc.stdin.write(answer.encode() + b"\n")
+            self.proc.stdin.flush()
+        except OSError:                       # it ended meanwhile, by its timeout
+            pass
 
     def close(self):
         if self.proc is not None and self.proc.poll() is None:

@@ -1,7 +1,12 @@
-"""The payload check alone: every message it can give, with the line and column it reports."""
+"""The payload check alone: every message it can give, with the line and column it reports.
+
+Written as stories (mockkit): Given / When / Then."""
 import pytest
+from mockkit.story import feature
 
 from lambda_simulator import payload
+
+pytestmark = feature("The payload of Invoke")
 
 VALUE = "(JSON String, Number, Array, Object or token 'null', 'true' or 'false')"
 NON_NUMERIC = "enable `JsonReadFeature.ALLOW_NON_NUMERIC_NUMBERS` to allow"
@@ -23,8 +28,13 @@ def unclosed(what: str, column: int) -> str:
     b'{"a":1} trailing',                       # only the first value is read: the rest is the runtime's problem
     b'\xef\xbb\xbf{"a":1}',                    # a byte order mark is skipped
 ])
-def test_well_formed_payloads_are_accepted(raw):
-    assert payload.check(raw) is None
+def test_well_formed_payloads_are_accepted(story, raw):
+    """What Lambda's JSON parser accepts reaches the function."""
+    story.given(f"the payload {raw!r}")
+    with story.when("it is checked") as check:
+        check.value = payload.check(raw)
+    with story.then("there is no complaint"):
+        assert check.value is None
 
 
 @pytest.mark.parametrize("raw,message", [
@@ -33,8 +43,13 @@ def test_well_formed_payloads_are_accepted(raw):
     (b"", "No payload content found"),
     (b"  \n ", "No payload content found"),
 ])
-def test_problems_reported_without_a_location(raw, message):
-    assert payload.check(raw) == message
+def test_problems_reported_without_a_location(story, raw, message):
+    """Bytes that are no UTF-8, and a payload without content, are named."""
+    story.given(f"the payload {raw!r}")
+    with story.when("it is checked") as check:
+        check.value = payload.check(raw)
+    with story.then(f"the answer is {message!r}"):
+        assert check.value == message
 
 
 @pytest.mark.parametrize("raw,message", [
@@ -92,11 +107,20 @@ def test_problems_reported_without_a_location(raw, message):
     (b"[1 2]", "Unexpected character ('2' (code 50)): was expecting comma to separate Array entries" + at(1, 4)),
     (b"[1,]", "Unexpected character (']' (code 93)): expected a value" + at(1, 4)),
 ])
-def test_problems_reported_with_their_location(raw, message):
-    assert payload.check(raw) == message
+def test_problems_reported_with_their_location(story, raw, message):
+    """A payload that is no JSON is refused with the words, line and column of Lambda's parser."""
+    story.given(f"the payload {raw!r}")
+    with story.when("it is checked") as check:
+        check.value = payload.check(raw)
+    with story.then("the message says what is wrong, and where"):
+        assert check.value == message
 
 
-def test_a_nested_unclosed_value_names_its_own_start():
-    start = payload.SOURCE.format(line=2, column=3)
-    assert payload.check(b'{"a":\n  [1') == (
-        f"Unexpected end-of-input: expected close marker for Array (start marker at {start})" + at(2, 5))
+def test_a_nested_unclosed_value_names_its_own_start(story):
+    """The message points at the innermost value that is open, not at the whole payload."""
+    story.given("an object with an array that is not closed on its second line")
+    with story.when("it is checked") as check:
+        check.value = payload.check(b'{"a":\n  [1')
+    with story.then("the array's start is named"):
+        start = payload.SOURCE.format(line=2, column=3)
+        assert check.value == f"Unexpected end-of-input: expected close marker for Array (start marker at {start})" + at(2, 5)
