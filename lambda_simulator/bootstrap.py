@@ -305,6 +305,9 @@ def enter_environment(root: str) -> dict:
     # and a mapped path would be mapped once more.
     runtime = os.environ.get("AWS_EXECUTION_ENV", "").replace("AWS_Lambda_python", "") or "3.12"
     site_dir, opt_dir = f"/opt/python/lib/python{runtime}/site-packages", "/opt/python"
+    if env.get("_SIM_BOTO3"):                 # boto3 of the parent process, where the runtime's own is on Lambda
+        MOUNTS["/var/runtime"] = env["_SIM_BOTO3"]
+        sys.path[:] = [env["_SIM_BOTO3"] if d == "/var/runtime" else d for d in sys.path]
     missing = [d for d in (site_dir, opt_dir) if not (env.get("_SIM_OPT") and os.path.isdir(real_path(d)))]
     install_mounts()
     sys.path.insert(0, "/var/task")
@@ -320,6 +323,7 @@ def main():
     """One execution environment: the module is loaded on the first request and kept for the next ones. Requests come
     as JSON lines on stdin; for each one the result goes to its result file and a line to the done pipe."""
     root, handler, done_fd = os.path.realpath(sys.argv[1]), sys.argv[2], int(sys.argv[3])
+    services = load_services() if os.environ.get("_SIM_SERVICES") else None
     env = enter_environment(root)
     requests = os.fdopen(os.dup(0), "rb")
     lock = threading.Lock()
@@ -335,6 +339,19 @@ def main():
             if end:
                 os._exit(0)
 
+    asking = threading.Lock()
+
+    def ask(call: str) -> bytes:
+        """Send a boto3 call to the parent process and wait for its answer; it answers one call at a time."""
+        with asking:
+            with lock:
+                rest = f"call {call}\n".encode()
+                while rest:
+                    rest = rest[os.write(done_fd, rest):]
+            return requests.readline()
+
+    if services is not None:
+        services.install(env["_SIM_SERVICES"].split(","), ask)
     while True:
         line = requests.readline()
         if not line:
@@ -383,6 +400,16 @@ def main():
             os._exit(code)
         watchdog.cancel()
         send_result(result, request_id, finish)
+
+
+def load_services():
+    """services.py, the file beside this one, under a name no handler uses."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("_lambda_simulator_services", os.path.join(os.path.dirname(
+        os.path.abspath(__file__)), "services.py"))
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
 
 
 def load_handler(handler: str, root: str) -> tuple:

@@ -78,3 +78,56 @@ with Simulator():
     out = lam.invoke(FunctionName="slow")
     assert out["FunctionError"] == "Unhandled" and "Sandbox.Timedout" in out["Payload"].read().decode()
 ```
+
+## A pipeline: upload, queue, function, table
+
+A file arrives in S3, S3 tells a queue, the queue invokes a function, and the function writes to a table. All of it runs in the
+test, with the simulators of
+[S3](https://github.com/phungmanhcuong/aws-s3-simulator), [SQS](https://github.com/phungmanhcuong/aws-sqs-simulator) and
+[DynamoDB](https://github.com/phungmanhcuong/aws-dynamodb-simulator).
+
+```python
+import dynamodb_simulator
+import s3_simulator
+import sqs_simulator
+
+COUNT_WORDS = """
+import json
+import boto3
+from urllib.parse import unquote_plus
+
+s3 = boto3.client("s3")
+table = boto3.resource("dynamodb").Table("files")
+
+def handler(event, context):
+    for message in event["Records"]:
+        for record in json.loads(message["body"]).get("Records", []):       # S3's test message has none
+            key = unquote_plus(record["s3"]["object"]["key"])
+            text = s3.get_object(Bucket=record["s3"]["bucket"]["name"], Key=key)["Body"].read().decode()
+            table.put_item(Item={"key": key, "words": len(text.split())})
+"""
+QUEUE = "arn:aws:sqs:us-east-1:123456789012:uploads"
+
+def aws(service):
+    return boto3.client(service, region_name="us-east-1", aws_access_key_id="test", aws_secret_access_key="test")
+
+with sqs_simulator.Simulator() as queues, dynamodb_simulator.Simulator() as tables, \
+        s3_simulator.Simulator(sqs=queues), Simulator(sqs=queues, handler_services=["s3", "dynamodb"]) as sim:
+    aws("sqs").create_queue(QueueName="uploads")
+    aws("dynamodb").create_table(TableName="files", BillingMode="PAY_PER_REQUEST",
+                                 AttributeDefinitions=[{"AttributeName": "key", "AttributeType": "S"}],
+                                 KeySchema=[{"AttributeName": "key", "KeyType": "HASH"}])
+    aws("s3").create_bucket(Bucket="docs")
+    aws("s3").put_bucket_notification_configuration(Bucket="docs", NotificationConfiguration={
+        "QueueConfigurations": [{"QueueArn": QUEUE, "Events": ["s3:ObjectCreated:*"]}]})
+    client().create_function(FunctionName="count", Runtime="python3.12", Role=ROLE, Handler="app.handler",
+                             Code={"ZipFile": zipped({"app.py": COUNT_WORDS})})
+    client().create_event_source_mapping(FunctionName="count", EventSourceArn=QUEUE)
+
+    aws("s3").put_object(Bucket="docs", Key="my notes.txt", Body=b"one two three")
+    sim.poll()                                                               # the queue invokes the function
+    assert tables.items("files") == [{"key": "my notes.txt", "words": 3}]
+```
+
+`sim.poll()` says when the queue is read, so the test runs the same way every time. When the function fails, the message stays in
+the queue: `queues.clock.advance(31)` ends its visibility timeout, and the next `poll()` delivers it again.

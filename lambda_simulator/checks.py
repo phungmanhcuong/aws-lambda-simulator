@@ -5,6 +5,10 @@ from __future__ import annotations
 # Lambda. An empty value (no dead-letter target, no subnets) asks for nothing and is let through.
 FUNCTION = ("DeadLetterConfig", "FileSystemConfigs", "ImageConfig", "KMSKeyArn", "VpcConfig", "RuntimeConfig",
             "CapacityProviderConfig", "DurableConfig", "TenancyConfig", "AcceleratorConfig")
+MAPPING = ("KMSKeyArn", "MetricsConfig", "LoggingConfig", "ScalingConfig", "ParallelizationFactor", "DestinationConfig",
+           "MaximumRecordAgeInSeconds", "BisectBatchOnFunctionError", "TumblingWindowInSeconds", "SourceAccessConfigurations",
+           "AmazonManagedKafkaEventSourceConfig", "SelfManagedKafkaEventSourceConfig", "DocumentDBEventSourceConfig",
+           "ProvisionedPollerConfig")
 NOT_SIMULATED = {
     "CreateFunction": (*FUNCTION, "CodeSigningConfigArn", "PublishTo"),
     "UpdateFunctionConfiguration": FUNCTION,
@@ -14,12 +18,8 @@ NOT_SIMULATED = {
     "InvokeWithResponseStream": ("TenantId",),
     "AddPermission": ("EventSourceToken", "InvokedViaFunctionUrl"),
     "ListFunctions": ("MasterRegion",),
-    "CreateEventSourceMapping": (
-        "FilterCriteria", "KMSKeyArn", "MetricsConfig", "LoggingConfig", "ScalingConfig", "ParallelizationFactor",
-        "StartingPositionTimestamp", "DestinationConfig", "MaximumRecordAgeInSeconds", "BisectBatchOnFunctionError",
-        "MaximumRetryAttempts", "Tags", "TumblingWindowInSeconds", "Topics", "Queues", "SourceAccessConfigurations",
-        "SelfManagedEventSource", "AmazonManagedKafkaEventSourceConfig", "SelfManagedKafkaEventSourceConfig",
-        "DocumentDBEventSourceConfig", "ProvisionedPollerConfig"),
+    "CreateEventSourceMapping": (*MAPPING, "StartingPositionTimestamp", "Tags", "Topics", "Queues", "SelfManagedEventSource"),
+    "UpdateEventSourceMapping": MAPPING,
 }
 
 ARCHITECTURES = ("x86_64", "arm64")
@@ -51,8 +51,6 @@ def not_simulated(operation: str, params: dict) -> list:
     found = [name for name in NOT_SIMULATED.get(operation, ()) if _asks(params.get(name))]
     if _value(params, "SnapStart.ApplyOn") == "PublishedVersions":
         found.append("SnapStart")
-    if operation == "CreateEventSourceMapping" and params.get("Enabled") is False:
-        found.append("Enabled=False")
     return found
 
 

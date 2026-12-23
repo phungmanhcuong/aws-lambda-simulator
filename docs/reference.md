@@ -3,7 +3,8 @@
 ## `Simulator`
 
 ```python
-Simulator(python=None, version="3.12", seed=None, role_can_invoke=False)
+Simulator(python=None, version="3.12", seed=None, role_can_invoke=False,
+          sqs=None, dynamodb=None, handler_services=())
 ```
 
 | Member | Meaning |
@@ -11,6 +12,9 @@ Simulator(python=None, version="3.12", seed=None, role_can_invoke=False)
 | `python` | The interpreter that runs handlers. Default: the one running the simulator (`sys.executable`) |
 | `version` | The Python runtime of a function that names none: 3.11, 3.12, 3.13 or 3.14 |
 | `seed` | Repeat the same choices when an alias with weights picks a version |
+| `sqs`, `dynamodb` | Where `poll()` finds queues and streams: a started aws-sqs-simulator or aws-dynamodb-simulator `Simulator`, or a boto3 client |
+| `poll()` | Deliver what waits in the sources of the enabled event source mappings, one pass over each. Returns one entry per batch: `UUID`, `EventSourceArn`, `FunctionName`, `Version`, `Records` (a count), `Failed` (ids) |
+| `handler_services` | The boto3 services whose calls inside a handler go to the simulators of the test, e.g. `["s3", "dynamodb"]` |
 | `start()` / `stop()` | Begin and end serving Lambda calls; also `with Simulator():`. `stop()` removes the unpacked code |
 | `calls` | The calls served so far: `[(operation name, parameters), ...]` |
 | `engine` | The state (`engine.functions`, `engine.invocations`, `engine.delivered`, `engine.layers`), for assertions in tests |
@@ -36,7 +40,7 @@ us-east-1 in the environment for the test) and `lambda_client`.
 | Permissions | `AddPermission`, `RemovePermission`, `GetPolicy` (the policy document is built and returned; nothing is enforced) |
 | Layers | `PublishLayerVersion`, `GetLayerVersion`, `ListLayerVersions`, `DeleteLayerVersion`; the Layers of a function put each layer's python directory on the import path |
 | Streaming | `InvokeWithResponseStream` (a Python function's response comes as one payload chunk and a completion event, as on real Lambda) |
-| Event source mappings | `CreateEventSourceMapping`, `GetEventSourceMapping`, `DeleteEventSourceMapping`, `ListEventSourceMappings` for SQS queues: stored and validated as real Lambda validates them; the queue is not polled |
+| Event source mappings | `CreateEventSourceMapping`, `UpdateEventSourceMapping`, `GetEventSourceMapping`, `DeleteEventSourceMapping`, `ListEventSourceMappings` for SQS queues and DynamoDB streams, with filters, partial batch failures, and a retry limit for streams; `sim.poll()` delivers |
 | Provisioned concurrency | `PutProvisionedConcurrencyConfig`, `GetProvisionedConcurrencyConfig`, `DeleteProvisionedConcurrencyConfig`, `ListProvisionedConcurrencyConfigs` (stored; ready at the next call) |
 | Concurrency | `PutFunctionConcurrency`, `GetFunctionConcurrency`, `DeleteFunctionConcurrency` |
 | Tags | `TagResource`, `UntagResource`, `ListTags` |

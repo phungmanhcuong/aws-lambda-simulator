@@ -5,6 +5,21 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-23
+
+### Added
+- Queues and streams invoke functions: `Simulator(sqs=, dynamodb=)` and `sim.poll()`. Batches, filters,
+  `ReportBatchItemFailures`, retries through the queue's visibility timeout and dead-letter queue; streams in order, with
+  `MaximumRetryAttempts`. `UpdateEventSourceMapping`, mappings of DynamoDB streams, `Enabled=False`.
+- boto3 inside a handler reaches the simulators of the test: `Simulator(handler_services=["s3", "dynamodb"])`. A named service
+  without a running simulator raises `NotSimulated`; nothing is sent to AWS.
+- [Recipe](docs/recipes.md#a-pipeline-upload-queue-function-table): an upload to S3 that becomes a DynamoDB item.
+- Every test is a story (Given / When / Then), collected in [docs/stories.md](docs/stories.md).
+
+### Changed
+- `CreateEventSourceMapping` checks the queue when `sqs=` is given: it must exist, and hide messages at least as long as the
+  function may run. The same mapping twice is refused, and so is a batch size above 10 without a batching window.
+
 ## [0.5.0] - 2026-12-23
 
 ### Added

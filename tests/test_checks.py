@@ -37,8 +37,8 @@ def create(lam, name="fn", source="def handler(event, context):\n    return even
     ("update_function_configuration", {"SnapStart": {"ApplyOn": "PublishedVersions"}}),
     ("update_function_configuration", {"VpcConfig": {"SubnetIds": ["subnet-1"]}}),
     ("invoke", {"TenantId": "t"}),
-    ("create_event_source_mapping", {"EventSourceArn": QUEUE, "FilterCriteria": {"Filters": [{"Pattern": "{}"}]}}),
-    ("create_event_source_mapping", {"EventSourceArn": QUEUE, "Enabled": False}),
+    ("create_event_source_mapping", {"EventSourceArn": QUEUE, "ScalingConfig": {"MaximumConcurrency": 2}}),
+    ("create_event_source_mapping", {"EventSourceArn": QUEUE, "DestinationConfig": {"OnFailure": {"Destination": QUEUE}}}),
 ], ids=lambda x: x if isinstance(x, str) else "-".join(x))
 def test_an_option_that_is_not_simulated(story, lam, call, params):
     """An option without an effect here stops the test, so nobody relies on it by mistake."""
