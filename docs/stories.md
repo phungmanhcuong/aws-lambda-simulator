@@ -12,8 +12,8 @@
 | Queues and streams invoke a function | 19 | 55 | 55 | 0 | 0 |
 | The payload of Invoke | 4 | 58 | 58 | 0 | 0 |
 | The simulator in a test | 18 | 20 | 20 | 0 | 0 |
-| boto3 inside a handler | 10 | 11 | 11 | 0 | 0 |
-| **Total** | 104 | 275 | 275 | 0 | 0 |
+| boto3 inside a handler | 11 | 12 | 12 | 0 | 0 |
+| **Total** | 105 | 276 | 276 | 0 | 0 |
 
 ## Agreement with real Lambda
 
@@ -762,7 +762,7 @@ What a request may say, and what happens to an option that is not simulated.
 | invoke-params1-logType | invoke | {'LogType': 'Head'} | logType | ✅ |
 | update_function_configuration-params2-loggingConfig.logFormat | update_function_configuration | {'LoggingConfig': {'LogFormat': 'XML'}} | loggingConfig.logFormat | ✅ |
 | update_function_configuration-params3-tracingConfig.mode | update_function_configuration | {'TracingConfig': {'Mode': 'On'}} | tracingConfig.mode | ✅ |
-| update_function_code-params4-architectures | update_function_code | {'ZipFile': b'PK\x03\x04\x14\x00\x00\x00\x00\x00\x8ej\x97]v\xa1[G\x05\x00\x00\x00\x05\x00\x00\x00\x06\x00\x00\x00app.pyx = 1PK\x01\x02\x14\x03\x14\x00\x00\x00\x00\x00\x8ej\x97]v\xa1[G\x05\x00\x00\x00\x05\x00\x00\x00\x06\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x80\x01\x00\x00\x00\x00app.pyPK\x05\x06\x00\x00\x00\x00\x01\x00\x01\x004\x00\x00\x00)\x00\x00\x00\x00\x00', 'Architectures': ['i386']} | architectures | ✅ |
+| update_function_code-params4-architectures | update_function_code | {'ZipFile': b'PK\x03\x04\x14\x00\x00\x00\x00\x00ae\x9a]v\xa1[G\x05\x00\x00\x00\x05\x00\x00\x00\x06\x00\x00\x00app.pyx = 1PK\x01\x02\x14\x03\x14\x00\x00\x00\x00\x00ae\x9a]v\xa1[G\x05\x00\x00\x00\x05\x00\x00\x00\x06\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x80\x01\x00\x00\x00\x00app.pyPK\x05\x06\x00\x00\x00\x00\x01\x00\x01\x004\x00\x00\x00)\x00\x00\x00\x00\x00', 'Architectures': ['i386']} | architectures | ✅ |
 
 <details><summary>Details</summary>
 
@@ -1672,6 +1672,19 @@ boto3 inside a handler reaches the simulators of the test: `Simulator(handler_se
 <details><summary>Details</summary>
 
 - Test: [`tests/test_handler_services.py`](../tests/test_handler_services.py) `test_calls_from_threads_of_the_handler`
+
+</details>
+
+### ✅ Many calls stay far from the function's timeout: only the first one to a service has to make a client
+
+- **Given** a function that writes 20 objects
+- **When** it is invoked twice
+- **Then** all objects are there
+- **Then** each invocation made one client
+
+<details><summary>Details</summary>
+
+- Test: [`tests/test_handler_services.py`](../tests/test_handler_services.py) `test_many_calls_of_one_invocation`
 
 </details>
 

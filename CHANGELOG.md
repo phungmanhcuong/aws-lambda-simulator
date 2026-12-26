@@ -5,6 +5,12 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.6.1] - 2026-12-26
+
+### Fixed
+- boto3 calls inside a handler (`handler_services`) took about 0.1 s each, so that some 20 of them reached the default timeout
+  of 3 seconds. An invocation makes one client per service now; 20 calls take 0.02 s instead of 2.9 s.
+
 ## [0.6.0] - 2026-12-23
 
 ### Added

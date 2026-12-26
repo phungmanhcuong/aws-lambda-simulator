@@ -97,18 +97,27 @@ class NoSimulator(Exception):
     """A handler called a service that no running simulator answers."""
 
 
-def perform(request: str) -> str:
-    """Make the call a child asked for, and return its answer. Raises NoSimulator instead of reaching AWS."""
+def _client(service: str, region: str):
     import boto3
+    client = boto3.session.Session().client(service, region_name=region, aws_access_key_id="testing", aws_secret_access_key="testing")
+
+    def stop(event_name="", **kw):
+        operation = event_name.rsplit(".", 1)[-1]
+        raise NoSimulator(f"the handler called {service}.{operation}, and no simulator of {service} is running")
+    client.meta.events.register_last("before-send", stop)
+    return client
+
+
+def perform(request: str, clients: dict) -> str:
+    """Make the call a child asked for, and return its answer. Raises NoSimulator instead of reaching AWS. `clients` holds
+    the clients of one invocation by service and region: to make one takes far longer than a simulated call."""
     from botocore.exceptions import ClientError
     call = json.loads(request)
     service, operation = call["service"], call["operation"]
-    client = boto3.session.Session().client(service, region_name=call["region"] or "us-east-1", aws_access_key_id="testing",
-                                            aws_secret_access_key="testing")
-
-    def stop(**kw):
-        raise NoSimulator(f"the handler called {service}.{operation}, and no simulator of {service} is running")
-    client.meta.events.register_last("before-send", stop)
+    key = service, call["region"] or "us-east-1"
+    if key not in clients:
+        clients[key] = _client(*key)
+    client = clients[key]
     try:
         parsed = client._make_api_call(operation, unpack(call["params"]))
     except ClientError as e:

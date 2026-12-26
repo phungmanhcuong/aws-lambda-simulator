@@ -37,7 +37,7 @@ was copied from what real AWS Lambda returned for the same calls, and those reco
 ## Installation
 
 ```bash
-pip install "aws-lambda-simulator @ git+https://github.com/phungmanhcuong/aws-lambda-simulator@v0.6.0"
+pip install "aws-lambda-simulator @ git+https://github.com/phungmanhcuong/aws-lambda-simulator@v0.6.1"
 ```
 
 Python 3.10+. The only dependency is `boto3`.
