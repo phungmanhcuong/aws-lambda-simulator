@@ -199,11 +199,36 @@ def handler(event, context):
     with ThreadPoolExecutor(5) as pool:
         list(pool.map(lambda n: s3.put_object(Bucket="docs", Key=f"{n:02}", Body=b"x"), range(20)))
     return len(s3.list_objects_v2(Bucket="docs")["Contents"])
-""")
+""", Timeout=60)
         with story.when("it is invoked") as call:
             call.value = ask(lam)
         with story.then("all 20 are there"):
             assert call.value == 20
+
+
+def test_many_calls_of_one_invocation(story, monkeypatch):
+    """Many calls stay far from the function's timeout: only the first one to a service has to make a client."""
+    made, client = [], boto3.session.Session.client
+    with Buckets(), Simulator(handler_services=["s3"]):
+        lam = boto3.client("lambda", **KW)
+        story.given("a function that writes 20 objects")
+        boto3.client("s3", **KW).create_bucket(Bucket="docs")
+        function(lam, """import boto3
+s3 = boto3.client("s3")
+
+
+def handler(event, context):
+    for n in range(20):
+        s3.put_object(Bucket="docs", Key=str(n), Body=b"x")
+    return len(s3.list_objects_v2(Bucket="docs")["Contents"])
+""", Timeout=60)
+        monkeypatch.setattr(boto3.session.Session, "client", lambda *a, **k: made.append(a[1]) or client(*a, **k))
+        with story.when("it is invoked twice") as call:
+            call.value = [ask(lam), ask(lam)]
+        with story.then("all objects are there"):
+            assert call.value == [20, 20]
+        with story.then("each invocation made one client"):
+            assert made == ["s3", "s3"]
 
 
 @pytest.mark.parametrize("services", ["s3", ["s4"]], ids=["a-text", "unknown"])

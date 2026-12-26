@@ -986,6 +986,7 @@ class Sandbox:
         except (BrokenPipeError, OSError):
             pass
         end, read, signal = time.monotonic() + limit, b"", None
+        clients: dict = {}                    # for the boto3 calls of this invocation
         while signal is None:                 # lines from the child: boto3 calls to answer, then that it is done
             ready, _, _ = select.select([self.done], [], [], max(0.0, end - time.monotonic()))
             part = os.read(self.done, 1 << 16) if ready else b""
@@ -994,7 +995,7 @@ class Sandbox:
             *lines, read = (read + part).split(b"\n")
             for line in lines:
                 if line.startswith(b"call "):
-                    self._answer(line[5:])
+                    self._answer(line[5:], clients)
                 else:
                     signal = line
         output = Path(request["log"]).read_text(errors="replace") if os.path.exists(request["log"]) else ""
@@ -1011,11 +1012,11 @@ class Sandbox:
             self.proc.wait()
         return outcome, output
 
-    def _answer(self, request: bytes):
+    def _answer(self, request: bytes, clients: dict):
         """Make the boto3 call a handler asked for and give it the answer. When that is not possible the handler is stopped:
         the error is for the test, and must not be lost in an `except` of the handler."""
         try:
-            answer = perform(request.decode())
+            answer = perform(request.decode(), clients)
         except BaseException:
             self.proc.kill()
             self.proc.wait()
